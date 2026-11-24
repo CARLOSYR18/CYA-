@@ -4,7 +4,7 @@ import {
   ArrowLeft, User, Phone, Mail, MapPin, Building2,
   FileText, Check, ShieldCheck, CheckCircle2, AlertTriangle,
   CreditCard, Search, Tag, Briefcase, DollarSign,
-  Shield, CheckCircle, ExternalLink, HelpCircle
+  Shield, CheckCircle, ExternalLink, HelpCircle, ChevronDown
 } from 'lucide-react'
 import AppLayout from '../components/layout/AppLayout'
 import { useFormLeaveGuard } from '../hooks/useFormLeaveGuard'
@@ -46,6 +46,8 @@ export default function NewClient() {
   const [error, setError] = useState('')
   const [sunatStatus, setSunatStatus] = useState(null) // null | 'valid' | 'invalid'
   const [validatingDoc, setValidatingDoc] = useState(false)
+  const [mobileDeliveryOpen, setMobileDeliveryOpen] = useState(false)
+  const [mobileCreditOpen, setMobileCreditOpen] = useState(false)
 
   // Auto-detect doc type from number length & pattern
   const handleDocNumberChange = (value) => {
@@ -135,6 +137,8 @@ export default function NewClient() {
           setAddress(data.address || '')
           setContactName(data.contact_name || '')
           setNotes(data.notes || '')
+          if (data.address || data.district || data.reference) setMobileDeliveryOpen(true)
+          if (data.notes || data.credit_limit || (data.payment_term && data.payment_term !== 'CONTADO')) setMobileCreditOpen(true)
         }
       } catch (err) {
         setError('No se pudo cargar la información del expediente del cliente.')
@@ -305,6 +309,14 @@ export default function NewClient() {
             </button>
           </div>
         </div>
+
+        {/* Global Error Banner */}
+        {error && (
+          <div className="p-3 rounded-xl bg-rose-50 dark:bg-rose-950/20 border border-rose-200 dark:border-rose-900/40 text-rose-700 dark:text-rose-400 text-xs flex items-center gap-2 animate-shake">
+            <AlertTriangle size={15} className="shrink-0 text-rose-600" />
+            <span>{error}</span>
+          </div>
+        )}
 
         {/* ═════════════════════════════════════════════════════════
             1. MAIN FORM GRID: LEFT (7 COLS) + RIGHT (5 COLS)
@@ -550,24 +562,38 @@ export default function NewClient() {
                 </div>
               </div>
 
-              {/* SECTION 3: Domicilio Fiscal & Logística de Despacho */}
-              <div className="bg-white dark:bg-[#141417] rounded-2xl border border-slate-200/80 dark:border-zinc-800 p-3.5 sm:p-5 shadow-xs space-y-3.5 sm:space-y-4">
-                <div className="flex items-center gap-2 sm:gap-2.5 pb-2.5 sm:pb-3 border-b border-slate-100 dark:border-zinc-800">
-                  <div className="w-7 h-7 sm:w-8 sm:h-8 rounded-xl bg-purple-50 dark:bg-purple-950/50 text-purple-600 dark:text-purple-400 flex items-center justify-center shrink-0">
-                    <MapPin size={15} />
+              {/* SECTION 3: Domicilio Fiscal & Logística de Despacho (Colapsable en móvil) */}
+              <div className="bg-white dark:bg-[#141417] rounded-2xl border border-slate-200/80 dark:border-zinc-800 shadow-xs overflow-hidden">
+                <button
+                  type="button"
+                  onClick={() => setMobileDeliveryOpen((prev) => !prev)}
+                  className="w-full p-3.5 sm:p-5 flex items-center justify-between text-left cursor-pointer transition-colors hover:bg-slate-50/50 dark:hover:bg-zinc-800/40"
+                >
+                  <div className="flex items-center gap-2 sm:gap-2.5 min-w-0">
+                    <div className="w-7 h-7 sm:w-8 sm:h-8 rounded-xl bg-purple-50 dark:bg-purple-950/50 text-purple-600 dark:text-purple-400 flex items-center justify-center shrink-0">
+                      <MapPin size={15} />
+                    </div>
+                    <div className="min-w-0">
+                      <div className="flex items-center gap-2">
+                        <h2 className="text-xs sm:text-sm font-bold text-slate-900 dark:text-white truncate">
+                          3. Domicilio Fiscal & Dirección de Entrega
+                        </h2>
+                        <span className="text-[10px] font-semibold px-1.5 py-0.2 rounded bg-purple-50 dark:bg-purple-950/40 text-purple-600 dark:text-purple-300 lg:hidden shrink-0">
+                          Opcional
+                        </span>
+                      </div>
+                      <p className="text-[10px] sm:text-[11px] text-slate-400 dark:text-zinc-500 line-clamp-1">
+                        {address ? `${address}${district ? ` · ${district}` : ''}` : 'Ubicación para guía de remisión y despacho a almacén.'}
+                      </p>
+                    </div>
                   </div>
-                  <div>
-                    <h2 className="text-xs sm:text-sm font-bold text-slate-900 dark:text-white">
-                      3. Domicilio Fiscal & Dirección de Entrega
-                    </h2>
-                    <p className="text-[10px] sm:text-[11px] text-slate-400 dark:text-zinc-500 line-clamp-1 sm:line-clamp-none">
-                      Ubicación para consignación en guía de remisión y despacho a almacén.
-                    </p>
+                  <div className="text-slate-400 lg:hidden pl-2 shrink-0">
+                    <ChevronDown size={16} className={`transition-transform duration-200 ${mobileDeliveryOpen ? 'rotate-180 text-[#1B4FD8]' : ''}`} />
                   </div>
-                </div>
+                </button>
 
-                <div className="space-y-3.5">
-                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div className={`${mobileDeliveryOpen ? 'block' : 'hidden'} lg:block p-3.5 pt-0 sm:p-5 sm:pt-0 space-y-3.5 border-t border-slate-100 lg:border-t-0 dark:border-zinc-800`}>
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-2 lg:pt-0">
                     <div className="sm:col-span-2">
                       <label className="block text-xs font-bold text-slate-700 dark:text-zinc-300 mb-1">
                         Dirección Completa (Calle, Avenida, Jr., Mz., Lote)
@@ -604,7 +630,7 @@ export default function NewClient() {
                     </label>
                     <input
                       type="text"
-                      placeholder="Ej. Frente a almacén central, portón plomo. Recepción de mercadería de 8:00 a 13:00 hrs."
+                      placeholder="Ej. Frente a almacén central, portón plomo. Recepción de 8:00 a 13:00 hrs."
                       value={reference}
                       onChange={(e) => setReference(e.target.value)}
                       className="w-full px-3.5 py-2 rounded-xl border border-slate-200/90 dark:border-zinc-700 bg-slate-50/60 dark:bg-zinc-800/60 text-xs sm:text-sm font-medium text-slate-900 dark:text-white placeholder:text-slate-400 focus:bg-white dark:focus:bg-zinc-800 focus:border-[#1B4FD8] focus:ring-2 focus:ring-blue-500/10 outline-none transition-all"
@@ -618,23 +644,44 @@ export default function NewClient() {
             {/* ─── RIGHT COLUMN: ENTERPRISE COMMERCIAL CONTROLS (5 COLS) ─── */}
             <div className="lg:col-span-5 space-y-3.5">
               
-              {/* PANEL 1: Perfil Comercial & Condiciones Financieras */}
-              <div className="bg-white dark:bg-[#141417] rounded-2xl border border-slate-200/80 dark:border-zinc-800 p-3.5 sm:p-5 shadow-xs space-y-3.5 sm:space-y-4">
-                <div className="flex items-center justify-between pb-2.5 sm:pb-3 border-b border-slate-100 dark:border-zinc-800">
-                  <div className="flex items-center gap-2">
-                    <CreditCard size={15} className="text-[#1B4FD8] dark:text-blue-400" />
-                    <h3 className="text-xs font-bold uppercase tracking-wider text-slate-800 dark:text-zinc-200">
-                      Condiciones Comerciales & Crédito
-                    </h3>
+              {/* PANEL 1: Perfil Comercial & Condiciones Financieras (Colapsable en móvil) */}
+              <div className="bg-white dark:bg-[#141417] rounded-2xl border border-slate-200/80 dark:border-zinc-800 shadow-xs overflow-hidden">
+                <button
+                  type="button"
+                  onClick={() => setMobileCreditOpen((prev) => !prev)}
+                  className="w-full p-3.5 sm:p-5 flex items-center justify-between text-left cursor-pointer transition-colors hover:bg-slate-50/50 dark:hover:bg-zinc-800/40"
+                >
+                  <div className="flex items-center gap-2 sm:gap-2.5 min-w-0">
+                    <div className="w-7 h-7 sm:w-8 sm:h-8 rounded-xl bg-blue-50 dark:bg-blue-950/50 text-[#1B4FD8] dark:text-blue-400 flex items-center justify-center shrink-0">
+                      <CreditCard size={15} />
+                    </div>
+                    <div className="min-w-0">
+                      <div className="flex items-center gap-2">
+                        <h3 className="text-xs sm:text-sm font-bold text-slate-900 dark:text-white truncate">
+                          4. Condiciones Comerciales & Crédito
+                        </h3>
+                        <span className="text-[10px] font-semibold px-1.5 py-0.2 rounded bg-blue-50 dark:bg-blue-950/40 text-[#1B4FD8] dark:text-blue-300 lg:hidden shrink-0">
+                          Opcional
+                        </span>
+                      </div>
+                      <p className="text-[10px] sm:text-[11px] text-slate-400 dark:text-zinc-500 line-clamp-1">
+                        {suggestedSegment} · {paymentTerm === 'CONTADO' ? 'Contado Inmediato' : 'Crédito Autorizado'}
+                      </p>
+                    </div>
                   </div>
-                  <span className="text-[10px] font-mono font-semibold px-2 py-0.5 rounded-full bg-slate-100 dark:bg-zinc-800 text-slate-600 dark:text-zinc-400">
-                    POLÍTICA ERP
-                  </span>
-                </div>
+                  <div className="flex items-center gap-2 pl-2 shrink-0">
+                    <span className="hidden sm:inline-block text-[10px] font-mono font-semibold px-2 py-0.5 rounded-full bg-slate-100 dark:bg-zinc-800 text-slate-600 dark:text-zinc-400">
+                      POLÍTICA ERP
+                    </span>
+                    <div className="text-slate-400 lg:hidden">
+                      <ChevronDown size={16} className={`transition-transform duration-200 ${mobileCreditOpen ? 'rotate-180 text-[#1B4FD8]' : ''}`} />
+                    </div>
+                  </div>
+                </button>
 
-                <div className="space-y-3.5">
+                <div className={`${mobileCreditOpen ? 'block' : 'hidden'} lg:block p-3.5 pt-0 sm:p-5 sm:pt-0 space-y-3.5 border-t border-slate-100 lg:border-t-0 dark:border-zinc-800`}>
                   {/* Clasificación de Segmento Comercial */}
-                  <div>
+                  <div className="pt-2 lg:pt-0">
                     <label className="block text-xs font-bold text-slate-700 dark:text-zinc-300 mb-1.5">
                       Segmento Comercial de Cartera
                     </label>
@@ -651,7 +698,7 @@ export default function NewClient() {
                             key={seg.id}
                             type="button"
                             onClick={() => setSuggestedSegment(seg.id)}
-                            className={`p-2.5 rounded-xl border text-left transition-all cursor-pointer ${
+                            className={`p-2 sm:p-2.5 rounded-xl border text-left transition-all cursor-pointer ${
                               active
                                 ? 'bg-blue-50/70 dark:bg-blue-950/30 border-[#1B4FD8] text-[#1B4FD8] dark:text-blue-300 shadow-2xs font-semibold'
                                 : 'bg-slate-50/50 dark:bg-zinc-800/40 border-slate-200/80 dark:border-zinc-700 text-slate-600 dark:text-zinc-400 hover:bg-slate-100 dark:hover:bg-zinc-800'
@@ -733,8 +780,8 @@ export default function NewClient() {
                 </div>
               </div>
 
-              {/* PANEL 2: Resumen Ejecutivo de la Ficha Comercial & Acciones */}
-              <div className="bg-white dark:bg-[#141417] rounded-2xl border border-slate-200/80 dark:border-zinc-800 p-5 shadow-xs space-y-4">
+              {/* PANEL 2: Resumen Ejecutivo de la Ficha Comercial (Desktop ONLY) */}
+              <div className="hidden lg:block bg-white dark:bg-[#141417] rounded-2xl border border-slate-200/80 dark:border-zinc-800 p-5 shadow-xs space-y-4">
                 <div className="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-zinc-800">
                   <div className="flex items-center gap-2">
                     <FileText size={16} className="text-[#1B4FD8] dark:text-blue-400" />
@@ -799,7 +846,7 @@ export default function NewClient() {
                   </div>
                 )}
 
-                {/* Botones de acción principales */}
+                {/* Botones de acción principales (Desktop) */}
                 <div className="pt-2 space-y-2">
                   <button
                     type="button"
@@ -862,6 +909,26 @@ export default function NewClient() {
 
         {/* Modal de confirmación para descartar cambios */}
         {DiscardModalComponent}
+
+        {/* Sticky Mobile Save Bar (< lg) */}
+        <div className="fixed bottom-0 inset-x-0 bg-white/95 dark:bg-[#141417]/95 backdrop-blur-xl border-t border-slate-200 dark:border-zinc-800 p-3 z-40 lg:hidden shadow-[0_-8px_25px_rgba(0,0,0,0.08)] flex items-center gap-2.5">
+          <button
+            type="button"
+            onClick={() => requestLeave('/clientes')}
+            className="py-2.5 px-4 rounded-xl border border-slate-200 dark:border-zinc-700 bg-white dark:bg-zinc-800 text-slate-700 dark:text-zinc-300 font-semibold text-xs active:scale-95 transition-all cursor-pointer"
+          >
+            Cancelar
+          </button>
+          <button
+            type="button"
+            onClick={handleSubmit}
+            disabled={isProcessing}
+            className="flex-1 h-11 px-4 rounded-xl bg-gradient-to-r from-[#1B4FD8] to-blue-600 hover:from-blue-700 hover:to-blue-800 text-white font-bold text-xs shadow-md shadow-blue-600/30 transition-all flex items-center justify-center gap-2 active:scale-95 disabled:opacity-60 cursor-pointer"
+          >
+            <Check size={16} strokeWidth={2.5} />
+            <span>{isEditing ? 'Guardar Cambios' : 'Guardar Cliente'}</span>
+          </button>
+        </div>
 
       </div>
     </AppLayout>
