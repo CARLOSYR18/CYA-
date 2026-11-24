@@ -8,7 +8,9 @@ async function resolveCurrentUserId(explicitUserId) {
   if (explicitUserId) return explicitUserId
   if (!isSupabaseConfigured || !supabase) return null
   try {
-    const { data: { session } } = await supabase.auth.getSession()
+    const sessionPromise = supabase.auth.getSession()
+    const timeoutPromise = new Promise((resolve) => setTimeout(() => resolve({ data: { session: null } }), 1500))
+    const { data: { session } } = await Promise.race([sessionPromise, timeoutPromise])
     return session?.user?.id || null
   } catch {
     return null

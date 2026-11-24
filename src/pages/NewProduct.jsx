@@ -167,7 +167,10 @@ export default function NewProduct() {
           }
           // Auto generate SKU si no fue generado aún
           if (!form.sku) {
-            const newSku = await productsService.generateSku(prods)
+            const newSku = await Promise.race([
+              productsService.generateSku(prods),
+              new Promise((r) => setTimeout(() => r('SKU-001'), 1500))
+            ])
             setForm(prev => ({ ...prev, sku: prev.sku || newSku }))
           }
         } else {
@@ -325,42 +328,55 @@ export default function NewProduct() {
         ...(!form.is_kit && !isEditing ? { stock: Number(form.stock) || 0 } : {})
       }
 
-      if (isEditing && originalProduct) {
-        await productsService.update(originalProduct.id, payload)
-        // If stock changed manually, register inventory movement safely
-        if (!form.is_kit) {
-          const oldStock = Number(originalProduct.stock) || 0
-          const newStock = Number(form.stock) || 0
-          const delta = newStock - oldStock
-          if (delta !== 0) {
+      const savePromise = (async () => {
+        if (isEditing && originalProduct) {
+          await productsService.update(originalProduct.id, payload)
+          // If stock changed manually, register inventory movement safely
+          if (!form.is_kit) {
+            const oldStock = Number(originalProduct.stock) || 0
+            const newStock = Number(form.stock) || 0
+            const delta = newStock - oldStock
+            if (delta !== 0) {
+              try {
+                await Promise.race([
+                  inventoryMovementsService.register({
+                    product_id: originalProduct.id,
+                    type: delta > 0 ? 'entrada' : 'salida',
+                    quantity: Math.abs(delta),
+                    reason: 'Ajuste manual desde edición de producto',
+                    user_id: user?.id || null,
+                  }),
+                  new Promise((r) => setTimeout(r, 2000))
+                ])
+              } catch (mErr) {
+                console.warn('Aviso registrando movimiento de stock:', mErr)
+              }
+            }
+          }
+        } else {
+          const created = await productsService.create(payload)
+          if (!form.is_kit && Number(payload.stock) > 0 && created?.id) {
             try {
-              await inventoryMovementsService.register({
-                product_id: originalProduct.id,
-                type: delta > 0 ? 'entrada' : 'salida',
-                quantity: Math.abs(delta),
-                reason: 'Ajuste manual desde edición de producto',
-                user_id: user?.id || null,
-              })
+              await Promise.race([
+                inventoryMovementsService.recordInitialStock({
+                  product_id: created.id,
+                  quantity: Number(payload.stock),
+                  reason: 'Stock inicial al registrar producto',
+                  user_id: user?.id || null,
+                }),
+                new Promise((r) => setTimeout(r, 2000))
+              ])
             } catch (mErr) {
-              console.warn('Aviso registrando movimiento de stock:', mErr)
+              console.warn('Aviso registrando movimiento inicial:', mErr)
             }
           }
         }
-      } else {
-        const created = await productsService.create(payload)
-        if (!form.is_kit && Number(payload.stock) > 0 && created?.id) {
-          try {
-            await inventoryMovementsService.recordInitialStock({
-              product_id: created.id,
-              quantity: Number(payload.stock),
-              reason: 'Stock inicial al registrar producto',
-              user_id: user?.id || null,
-            })
-          } catch (mErr) {
-            console.warn('Aviso registrando movimiento inicial:', mErr)
-          }
-        }
-      }
+      })()
+
+      await Promise.race([
+        savePromise,
+        new Promise((_, reject) => setTimeout(() => reject(new Error('Tiempo de espera agotado al guardar en base de datos.')), 6000))
+      ])
 
       setProcessingStep(3) // 100%
       await new Promise((r) => setTimeout(r, 350))
@@ -509,7 +525,7 @@ export default function NewProduct() {
           <div className="lg:col-span-7 space-y-4">
 
             {/* CARD 1: IDENTIFICACIÓN Y DESCRIPCIÓN */}
-            <div className="bg-white dark:bg-[#141417] rounded-2xl border border-slate-200/90 dark:border-zinc-800 p-5 shadow-2xs space-y-4">
+            <div className="bg-white dark:bg-[#141417] rounded-2xl border border-slate-200/90 dark:border-zinc-800 p-3.5 sm:p-5 shadow-2xs space-y-4">
               <div className="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-zinc-800">
                 <div className="flex items-center gap-2.5">
                   <div className="w-8 h-8 rounded-xl bg-blue-50 dark:bg-blue-950/50 text-[#1B4FD8] dark:text-blue-400 flex items-center justify-center shrink-0">
@@ -653,7 +669,7 @@ export default function NewProduct() {
             </div>
 
             {/* CARD 2: PRECIOS, COSTOS & EXISTENCIAS */}
-            <div className="bg-white dark:bg-[#141417] rounded-2xl border border-slate-200/90 dark:border-zinc-800 p-5 shadow-2xs space-y-4">
+            <div className="bg-white dark:bg-[#141417] rounded-2xl border border-slate-200/90 dark:border-zinc-800 p-3.5 sm:p-5 shadow-2xs space-y-4">
               <div className="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-zinc-800">
                 <div className="flex items-center gap-2.5">
                   <div className="w-8 h-8 rounded-xl bg-emerald-50 dark:bg-emerald-950/50 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0">
@@ -762,7 +778,7 @@ export default function NewProduct() {
             </div>
 
             {/* CARD 3: COMBO / KIT (TOGGLE PROFESIONAL) */}
-            <div className="bg-white dark:bg-[#141417] rounded-2xl border border-slate-200/90 dark:border-zinc-800 p-5 shadow-2xs space-y-4">
+            <div className="bg-white dark:bg-[#141417] rounded-2xl border border-slate-200/90 dark:border-zinc-800 p-3.5 sm:p-5 shadow-2xs space-y-4">
               <div className="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-zinc-800">
                 <div className="flex items-center gap-2.5">
                   <div className="w-8 h-8 rounded-xl bg-purple-50 dark:bg-purple-950/50 text-[#5550F2] dark:text-purple-400 flex items-center justify-center shrink-0">
@@ -862,7 +878,7 @@ export default function NewProduct() {
           <div className="lg:col-span-5 space-y-4">
 
             {/* CARD: FOTOGRAFÍA DEL PRODUCTO */}
-            <div className="bg-white dark:bg-[#141417] rounded-2xl border border-slate-200/90 dark:border-zinc-800 p-5 shadow-2xs space-y-3.5">
+            <div className="bg-white dark:bg-[#141417] rounded-2xl border border-slate-200/90 dark:border-zinc-800 p-3.5 sm:p-5 shadow-2xs space-y-3.5">
               <div className="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-zinc-800">
                 <span className="text-xs font-bold text-slate-700 dark:text-zinc-300 flex items-center gap-1.5">
                   <Camera size={15} className="text-[#1B4FD8]" />
@@ -931,7 +947,7 @@ export default function NewProduct() {
             </div>
 
             {/* CARD: VISTA PREVIA DE FICHA EN CATÁLOGO (RÉPLICA SENIOR ENTERPRISE EXACTA) */}
-            <div className="bg-white dark:bg-[#141417] rounded-2xl border border-slate-200/90 dark:border-zinc-800 p-5 shadow-2xs space-y-3.5">
+            <div className="hidden lg:block bg-white dark:bg-[#141417] rounded-2xl border border-slate-200/90 dark:border-zinc-800 p-5 shadow-2xs space-y-3.5">
               <div className="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-zinc-800">
                 <span className="text-xs font-bold text-slate-700 dark:text-zinc-300 flex items-center gap-1.5">
                   <Sparkles size={15} className="text-amber-500" />
@@ -1170,9 +1186,42 @@ export default function NewProduct() {
                   }}
                 />
               </div>
+
+              {/* Escape hatch for mobile / network drops */}
+              <button
+                type="button"
+                onClick={() => {
+                  setIsProcessing(false)
+                  setProcessingStep(0)
+                  navigate('/productos')
+                }}
+                className="mt-2 text-[11px] text-slate-400 hover:text-slate-600 dark:hover:text-zinc-300 underline cursor-pointer"
+              >
+                Cerrar y continuar a productos
+              </button>
             </div>
           </div>
         )}
+
+        {/* Apple-style sticky mobile bottom action bar */}
+        <div className="lg:hidden fixed bottom-0 left-0 right-0 z-40 bg-white/95 dark:bg-[#141417]/95 backdrop-blur-md p-3 border-t border-slate-200 dark:border-zinc-800 flex items-center gap-2 shadow-lg">
+          <button
+            type="button"
+            onClick={() => requestLeave('/productos')}
+            className="flex-1 py-2.5 rounded-xl border border-slate-200 dark:border-zinc-700 text-slate-700 dark:text-zinc-200 text-xs font-semibold text-center cursor-pointer hover:bg-slate-50 dark:hover:bg-zinc-800"
+          >
+            Cancelar
+          </button>
+          <button
+            type="button"
+            onClick={handleSubmit}
+            disabled={isProcessing || limitReached}
+            className="flex-2 py-2.5 rounded-xl bg-[#1B4FD8] hover:bg-[#163FBF] text-white text-xs font-bold flex items-center justify-center gap-1.5 shadow-sm shadow-blue-600/30 cursor-pointer disabled:opacity-60"
+          >
+            <Check size={16} strokeWidth={2.5} />
+            <span>{isEditing ? 'Guardar Cambios' : 'Crear Producto'}</span>
+          </button>
+        </div>
 
         {/* Modal de confirmación para descartar cambios */}
         {DiscardModalComponent}

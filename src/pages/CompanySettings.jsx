@@ -968,8 +968,8 @@ export default function CompanySettings() {
               {/* ─── RIGHT COLUMN: LIVE THERMAL TICKET MOCKUP & ACTIONS (5 COLS) ─── */}
               <div className="lg:col-span-5 space-y-4 lg:sticky lg:top-6">
 
-                {/* CARD 1: LIVE THERMAL RECEIPT MOCKUP */}
-                <div className="bg-white dark:bg-[#141417] rounded-xl border border-slate-200/90 dark:border-zinc-800/90 p-4 sm:p-5 shadow-2xs space-y-3.5">
+                {/* CARD 1: LIVE THERMAL RECEIPT MOCKUP (HIDDEN ON MOBILE, VISIBLE ON DESKTOP) */}
+                <div className="hidden lg:block bg-white dark:bg-[#141417] rounded-xl border border-slate-200/90 dark:border-zinc-800/90 p-4 sm:p-5 shadow-2xs space-y-3.5">
                   <div className="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-zinc-800">
                     <div className="flex items-center gap-2">
                       <Printer size={16} className="text-[#1B4FD8] dark:text-blue-400" />
@@ -1158,6 +1158,27 @@ export default function CompanySettings() {
 
               </div>
 
+            </div>
+
+            {/* Sticky Mobile Bottom Save Bar */}
+            <div className="lg:hidden fixed bottom-0 left-0 right-0 z-40 bg-white/95 dark:bg-[#141417]/95 backdrop-blur-md p-3 border-t border-slate-200 dark:border-zinc-800 flex items-center justify-end gap-2 shadow-lg">
+              <button
+                type="submit"
+                disabled={saving || !form.name.trim()}
+                className="w-full py-2.5 px-4 rounded-xl bg-[#1B4FD8] hover:bg-[#163FBF] text-white font-bold text-xs flex items-center justify-center gap-2 shadow-sm shadow-blue-600/25 active:scale-98 transition-all cursor-pointer disabled:opacity-50"
+              >
+                {saving ? (
+                  <>
+                    <div className="w-4 h-4 rounded-full border-2 border-white border-t-transparent animate-spin" />
+                    <span>Guardando…</span>
+                  </>
+                ) : (
+                  <>
+                    <Save size={15} />
+                    <span>Guardar Cambios</span>
+                  </>
+                )}
+              </button>
             </div>
           </form>
         )}

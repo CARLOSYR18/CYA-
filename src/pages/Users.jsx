@@ -372,7 +372,7 @@ export default function Users() {
            ═════════════════════════════════════════════════════════ */}
         <div className="space-y-3">
           {/* Breadcrumb */}
-          <div className="flex items-center gap-1.5 text-[11px] font-bold text-slate-400 dark:text-zinc-500 uppercase tracking-wider">
+          <div className="hidden sm:flex items-center gap-1.5 text-[11px] font-bold text-slate-400 dark:text-zinc-500 uppercase tracking-wider">
             <Home size={12} className="text-slate-400" />
             <span>/</span>
             <span>MÓDULO DE ADMINISTRACIÓN</span>
@@ -383,46 +383,46 @@ export default function Users() {
           </div>
 
           {/* Title & Actions Row */}
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4">
             <div>
               <div className="flex items-center gap-2.5 flex-wrap">
-                <h1 className="text-2xl sm:text-[26px] font-black text-slate-900 dark:text-white tracking-tight">
-                  Equipo y Permisos de Acceso
+                <h1 className="text-xl sm:text-[26px] font-black text-slate-900 dark:text-white tracking-tight">
+                  Equipo y Permisos
                 </h1>
                 <span className="hidden sm:inline-flex items-center gap-1.5 text-[11px] font-mono font-bold px-2.5 py-0.5 rounded-full bg-blue-50 text-[#1B4FD8] dark:bg-blue-950/40 dark:text-blue-300 border border-blue-200/80 dark:border-blue-900/40">
                   <span className="w-1.5 h-1.5 rounded-full bg-[#1B4FD8] animate-pulse" />
-                  {users.length} CUENTAS AUDITADAS
+                  {users.length} CUENTAS
                 </span>
               </div>
-              <p className="text-xs sm:text-sm text-slate-500 dark:text-zinc-400 mt-0.5">
+              <p className="hidden sm:block text-xs sm:text-sm text-slate-500 dark:text-zinc-400 mt-0.5">
                 Controla los colaboradores de tu empresa, asigna roles de administración o ventas y audita cuentas activas.
               </p>
             </div>
 
-            <div className="flex items-center gap-2.5 shrink-0">
+            <div className="flex items-center gap-2 shrink-0 flex-wrap sm:flex-nowrap w-full sm:w-auto justify-between sm:justify-end">
               {/* Toggle KPI Metrics */}
               <button
                 onClick={() => setShowMetrics((prev) => !prev)}
-                className="px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-zinc-700 bg-white dark:bg-zinc-800 hover:bg-slate-50 dark:hover:bg-zinc-700 text-slate-700 dark:text-zinc-200 text-xs sm:text-sm font-semibold flex items-center gap-2 transition-colors cursor-pointer shadow-xs"
+                className="px-2.5 sm:px-3.5 py-2 sm:py-2.5 rounded-xl border border-slate-200 dark:border-zinc-700 bg-white dark:bg-zinc-800 hover:bg-slate-50 dark:hover:bg-zinc-700 text-slate-700 dark:text-zinc-200 text-xs sm:text-sm font-semibold flex items-center gap-1.5 transition-colors cursor-pointer shadow-xs"
                 title="Mostrar u ocultar métricas clave"
               >
-                <TrendingUp size={16} className="text-slate-400 dark:text-zinc-400" />
-                <span className="hidden sm:inline">{showMetrics ? 'Ocultar KPIs' : 'Ver KPIs'}</span>
+                <TrendingUp size={15} className="text-slate-400 dark:text-zinc-400" />
+                <span>{showMetrics ? 'KPIs' : 'Ver KPIs'}</span>
               </button>
 
               {/* Refresh Button */}
               <button
                 onClick={loadAll}
-                className="p-2.5 rounded-xl border border-slate-200 dark:border-zinc-700 bg-white dark:bg-zinc-800 hover:bg-slate-50 dark:hover:bg-zinc-700 text-slate-600 dark:text-zinc-300 transition-colors cursor-pointer shadow-xs"
+                className="p-2 sm:p-2.5 rounded-xl border border-slate-200 dark:border-zinc-700 bg-white dark:bg-zinc-800 hover:bg-slate-50 dark:hover:bg-zinc-700 text-slate-600 dark:text-zinc-300 transition-colors cursor-pointer shadow-xs"
                 title="Actualizar colaboradores"
               >
-                <RefreshCw size={16} className={loading ? 'animate-spin' : ''} />
+                <RefreshCw size={15} className={loading ? 'animate-spin' : ''} />
               </button>
 
               {/* Export Excel */}
               <button
                 onClick={handleExportExcel}
-                className="px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-zinc-700 bg-white dark:bg-zinc-800 hover:bg-slate-50 dark:hover:bg-zinc-700 text-slate-700 dark:text-zinc-200 text-xs sm:text-sm font-semibold flex items-center gap-2 transition-colors cursor-pointer shadow-xs"
+                className="hidden sm:flex px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-zinc-700 bg-white dark:bg-zinc-800 hover:bg-slate-50 dark:hover:bg-zinc-700 text-slate-700 dark:text-zinc-200 text-xs sm:text-sm font-semibold items-center gap-2 transition-colors cursor-pointer shadow-xs"
                 title="Descargar directorio de usuarios en Excel / CSV"
               >
                 <FileSpreadsheet size={16} className="text-emerald-600 dark:text-emerald-400" />
@@ -432,9 +432,9 @@ export default function Users() {
               {/* Primary New User Button */}
               <button
                 onClick={handleOpenCreate}
-                className="px-4 py-2.5 rounded-xl bg-[#1B4FD8] hover:bg-[#163FBF] active:scale-95 text-white text-xs sm:text-sm font-bold flex items-center gap-2 shadow-md shadow-blue-500/25 transition-all cursor-pointer"
+                className="flex-1 sm:flex-none px-3.5 sm:px-4 py-2 sm:py-2.5 rounded-xl bg-[#1B4FD8] hover:bg-[#163FBF] active:scale-95 text-white text-xs sm:text-sm font-bold flex items-center justify-center gap-1.5 shadow-md shadow-blue-500/25 transition-all cursor-pointer"
               >
-                <Plus size={16} strokeWidth={2.5} />
+                <Plus size={15} strokeWidth={2.5} />
                 <span>+ Nuevo Usuario</span>
               </button>
             </div>
@@ -442,10 +442,10 @@ export default function Users() {
         </div>
 
         {/* ═════════════════════════════════════════════════════════
-            1. 4 EXECUTIVE KPIS (SENIOR ENTERPRISE EXACT STANDARD)
+            1. 4 EXECUTIVE KPIS (2x2 en móvil)
            ═════════════════════════════════════════════════════════ */}
         {showMetrics && (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 animate-fade-in">
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-4 animate-fade-in">
 
             {/* Card 1: Colaboradores Registrados */}
             <div className="bg-white dark:bg-[#141417] rounded-xl border border-slate-200/90 dark:border-zinc-800/90 p-4 shadow-2xs hover:border-slate-300 dark:hover:border-zinc-700 transition-all flex flex-col justify-between">
@@ -967,9 +967,80 @@ export default function Users() {
             />
           </div>
         ) : viewMode === 'table' ? (
-          /* ─── 4A. TABLE VIEW ─── */
+          /* ─── 4A. TABLE VIEW / RESPONSIVE VIEW ─── */
           <div className="bg-white dark:bg-[#141417] rounded-2xl border border-slate-200/80 dark:border-zinc-800 overflow-hidden shadow-xs">
-            <div className="overflow-x-auto">
+            {/* Mobile Users Card List (md:hidden) */}
+            <div className="md:hidden divide-y divide-slate-100 dark:divide-zinc-800 p-3 space-y-3">
+              {filtered.map((u) => {
+                const isSelf = currentAuthUser?.email === u.email
+
+                return (
+                  <div key={u.id} className="pt-3 first:pt-0 space-y-2">
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="flex items-center gap-2.5 min-w-0">
+                        <div className={`w-9 h-9 rounded-xl bg-gradient-to-br ${u.avatarStyle.bg} flex items-center justify-center font-black text-xs text-white shrink-0 shadow-xs`}>
+                          {getInitials(u.full_name || u.email)}
+                        </div>
+                        <div className="min-w-0">
+                          <p className="font-extrabold text-slate-900 dark:text-white text-xs truncate">
+                            {getDisplayUserName(u)} {isSelf && <span className="text-[10px] text-blue-600 font-bold">(Tú)</span>}
+                          </p>
+                          <span className="text-[10px] text-slate-400 font-mono truncate block">
+                            {u.email}
+                          </span>
+                        </div>
+                      </div>
+
+                      <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-lg text-[10px] font-black shrink-0 ${
+                        u.role === 'superadmin' || u.is_platform_admin
+                          ? 'bg-amber-50 text-amber-800 border border-amber-300 dark:bg-amber-950/40 dark:text-amber-200'
+                          : u.role === 'admin'
+                          ? 'bg-blue-50 text-blue-700 border border-blue-200 dark:bg-blue-950/40 dark:text-blue-300'
+                          : 'bg-purple-50 text-purple-700 border border-purple-200 dark:bg-purple-950/40 dark:text-purple-300'
+                      }`}>
+                        {u.role === 'superadmin' || u.is_platform_admin ? 'Super Admin' : u.role === 'admin' ? 'Admin' : 'Empleado'}
+                      </span>
+                    </div>
+
+                    <div className="flex items-center justify-between text-[11px] text-slate-500 dark:text-zinc-400 pt-1 border-t border-slate-50 dark:border-zinc-850">
+                      <button
+                        type="button"
+                        onClick={(e) => toggleActive(u, e)}
+                        className={`inline-flex items-center gap-1 text-[11px] font-bold ${
+                          u.active !== false ? 'text-emerald-600' : 'text-slate-400'
+                        }`}
+                      >
+                        {u.active !== false ? <ToggleRight size={15} /> : <ToggleLeft size={15} />}
+                        <span>{u.active !== false ? 'Activo' : 'Inactivo'}</span>
+                      </button>
+
+                      <div className="flex items-center gap-1.5">
+                        <button
+                          type="button"
+                          onClick={() => navigate(`/usuarios/editar/${u.id}`)}
+                          className="p-1 text-slate-500 hover:text-blue-600 cursor-pointer"
+                          title="Editar"
+                        >
+                          <Pencil size={13} />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => { setDeleteError(''); setConfirmDelete(u) }}
+                          disabled={isSelf}
+                          className="p-1 text-slate-400 hover:text-rose-600 cursor-pointer disabled:opacity-30"
+                          title="Eliminar"
+                        >
+                          <Trash2 size={13} />
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                )
+              })}
+            </div>
+
+            {/* Desktop Table (hidden md:block) */}
+            <div className="hidden md:block overflow-x-auto">
               <table className="w-full text-left border-collapse">
                 <thead>
                   <tr className="border-b border-slate-200/80 dark:border-zinc-800 bg-slate-50/70 dark:bg-zinc-800/50 text-[11px] font-bold text-slate-500 dark:text-zinc-400 uppercase tracking-wider">

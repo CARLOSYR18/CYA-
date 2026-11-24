@@ -519,7 +519,7 @@ export default function Categories() {
            ═════════════════════════════════════════════════════════ */}
         <div className="space-y-3">
           {/* Breadcrumb */}
-          <div className="flex items-center gap-1.5 text-[11px] font-bold text-slate-400 dark:text-zinc-500 uppercase tracking-wider">
+          <div className="hidden sm:flex items-center gap-1.5 text-[11px] font-bold text-slate-400 dark:text-zinc-500 uppercase tracking-wider">
             <span className="hover:text-[#1B4FD8] cursor-pointer" onClick={() => navigate('/inventario')}>
               MÓDULO DE INVENTARIO
             </span>
@@ -534,60 +534,61 @@ export default function Categories() {
           </div>
 
           {/* Title & Actions Row */}
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4">
             <div>
               <div className="flex items-center gap-2.5 flex-wrap">
-                <h1 className="text-2xl sm:text-[26px] font-black text-slate-900 dark:text-white tracking-tight">
-                  Catálogo Maestro de Familias & Categorías
+                <h1 className="text-xl sm:text-[26px] font-black text-slate-900 dark:text-white tracking-tight">
+                  Familias & Categorías
                 </h1>
                 <span className="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-blue-50 dark:bg-blue-500/10 text-[#1B4FD8] dark:text-blue-400 border border-blue-200/80 dark:border-blue-500/20 font-mono">
                   <span className="w-1.5 h-1.5 rounded-full bg-[#1B4FD8] animate-pulse" />
-                  {stats.totalCategories} FAMILIAS REGISTRADAS
+                  {stats.totalCategories} FAMILIAS
                 </span>
               </div>
-              <p className="text-xs sm:text-sm text-slate-500 dark:text-zinc-400 mt-0.5">
+              <p className="hidden sm:block text-xs sm:text-sm text-slate-500 dark:text-zinc-400 mt-0.5">
                 Administración centralizada de familias, existencias físicas agrupadas y control de líneas de catálogo.
               </p>
             </div>
 
-            <div className="flex items-center gap-2.5 shrink-0">
+            <div className="flex items-center gap-2 shrink-0 w-full sm:w-auto justify-between sm:justify-end">
               {/* Toggle Metrics */}
               <button
                 onClick={() => setShowMetrics((prev) => !prev)}
-                className="px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-zinc-700 bg-white dark:bg-zinc-800 hover:bg-slate-50 dark:hover:bg-zinc-700 text-slate-700 dark:text-zinc-200 text-xs sm:text-sm font-semibold flex items-center gap-2 transition-colors cursor-pointer shadow-xs"
+                className="px-2.5 sm:px-3.5 py-2 sm:py-2.5 rounded-xl border border-slate-200 dark:border-zinc-700 bg-white dark:bg-zinc-800 hover:bg-slate-50 dark:hover:bg-zinc-700 text-slate-700 dark:text-zinc-200 text-xs sm:text-sm font-semibold flex items-center gap-1.5 sm:gap-2 transition-colors cursor-pointer shadow-xs"
                 title="Mostrar u ocultar métricas y gráficas"
               >
-                <TrendingUp size={16} className="text-slate-400 dark:text-zinc-400" />
-                <span className="hidden sm:inline">{showMetrics ? 'Ocultar KPIs' : 'Ver KPIs'}</span>
+                <TrendingUp size={15} className="text-slate-400 dark:text-zinc-400" />
+                <span>{showMetrics ? 'KPIs' : 'Ver KPIs'}</span>
               </button>
 
               {/* Export Excel */}
               <button
                 onClick={handleExportExcel}
-                className="px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-zinc-700 bg-white dark:bg-zinc-800 hover:bg-slate-50 dark:hover:bg-zinc-700 text-slate-700 dark:text-zinc-200 text-xs sm:text-sm font-semibold flex items-center gap-2 transition-colors cursor-pointer shadow-xs"
+                className="px-2.5 sm:px-3.5 py-2 sm:py-2.5 rounded-xl border border-slate-200 dark:border-zinc-700 bg-white dark:bg-zinc-800 hover:bg-slate-50 dark:hover:bg-zinc-700 text-slate-700 dark:text-zinc-200 text-xs sm:text-sm font-semibold flex items-center gap-1.5 sm:gap-2 transition-colors cursor-pointer shadow-xs"
                 title="Descargar catálogo de categorías en Excel / CSV"
               >
-                <FileSpreadsheet size={16} className="text-emerald-600 dark:text-emerald-400" />
-                <span>Exportar Excel</span>
+                <FileSpreadsheet size={15} className="text-emerald-600 dark:text-emerald-400" />
+                <span className="hidden xs:inline">Exportar Excel</span>
+                <span className="xs:hidden">Excel</span>
               </button>
 
               {/* Primary New Category Button */}
               <button
                 onClick={openCreate}
-                className="px-4 py-2.5 rounded-xl bg-[#1B4FD8] hover:bg-[#163FBF] active:scale-95 text-white text-xs sm:text-sm font-bold flex items-center gap-2 shadow-md shadow-blue-600/25 transition-all cursor-pointer"
+                className="flex-1 sm:flex-none px-3.5 sm:px-4 py-2 sm:py-2.5 rounded-xl bg-[#1B4FD8] hover:bg-[#163FBF] active:scale-95 text-white text-xs sm:text-sm font-bold flex items-center justify-center gap-1.5 shadow-md shadow-blue-600/25 transition-all cursor-pointer"
               >
-                <Plus size={16} strokeWidth={2.5} />
-                <span>Registrar Categoría</span>
+                <Plus size={15} strokeWidth={2.5} />
+                <span>+ Categoría</span>
               </button>
             </div>
           </div>
         </div>
 
         {/* ═════════════════════════════════════════════════════════
-            1. 4 FINANCIAL & INVENTORY TELEMETRY CARDS (SENIOR ERP GRADE)
+            1. 4 FINANCIAL & INVENTORY TELEMETRY CARDS (2x2 en móvil)
            ═════════════════════════════════════════════════════════ */}
         {showMetrics && (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5 animate-fade-in">
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-3.5 animate-fade-in">
 
             {/* Card 1: SKUs / Familias en Catálogo */}
             <div className="bg-white dark:bg-[#141417] rounded-xl border border-slate-200/90 dark:border-zinc-800/90 p-4 shadow-2xs hover:border-slate-300 dark:hover:border-zinc-700 transition-all flex flex-col justify-between">

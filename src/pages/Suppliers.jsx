@@ -423,7 +423,7 @@ export default function Suppliers() {
            ═════════════════════════════════════════════════════════ */}
         <div className="space-y-2">
           {/* Executive Breadcrumb */}
-          <div className="flex items-center gap-1.5 text-[11px] font-bold text-slate-400 dark:text-zinc-500 uppercase tracking-wider">
+          <div className="hidden sm:flex items-center gap-1.5 text-[11px] font-bold text-slate-400 dark:text-zinc-500 uppercase tracking-wider">
             <span>MÓDULO DE ADQUISICIONES</span>
             <span>/</span>
             <span>CADENA DE SUMINISTRO & LOGÍSTICA</span>
@@ -432,63 +432,64 @@ export default function Suppliers() {
           </div>
 
           {/* Title & Actions Row */}
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4">
             <div>
               <div className="flex items-center gap-2.5">
-                <h1 className="text-xl sm:text-2xl font-bold text-slate-900 dark:text-white tracking-tight">
-                  Directorio de Proveedores & Aliados Comerciales
+                <h1 className="text-lg sm:text-2xl font-bold text-slate-900 dark:text-white tracking-tight">
+                  Directorio de Proveedores
                 </h1>
                 <span className="hidden sm:inline-flex items-center gap-1 text-[10px] font-mono font-semibold px-2 py-0.5 rounded-md bg-blue-50 text-[#1B4FD8] dark:bg-blue-950/40 dark:text-blue-300 border border-blue-200/80 dark:border-blue-900/40">
                   <span className="w-1.5 h-1.5 rounded-full bg-[#1B4FD8] animate-pulse" />
-                  {stats.totalSuppliers} PROVEEDORES EN CARTERA
+                  {stats.totalSuppliers} PROVEEDORES
                 </span>
               </div>
-              <p className="text-xs text-slate-500 dark:text-zinc-400 mt-0.5 max-w-2xl">
+              <p className="hidden sm:block text-xs text-slate-500 dark:text-zinc-400 mt-0.5 max-w-2xl">
                 Control de cadena de suministro, homologación B2B, auditoría de órdenes de compra y contacto directo.
               </p>
             </div>
 
-            <div className="flex items-center gap-2 shrink-0">
+            <div className="flex items-center gap-2 shrink-0 w-full sm:w-auto justify-between sm:justify-end">
               {/* Toggle Metrics */}
               <button
                 type="button"
                 onClick={() => setShowMetrics((prev) => !prev)}
-                className="px-3.5 py-2 rounded-xl border border-slate-200 dark:border-zinc-700 bg-white dark:bg-zinc-800 hover:bg-slate-50 dark:hover:bg-zinc-700 text-slate-700 dark:text-zinc-200 text-xs font-semibold flex items-center gap-2 transition-colors cursor-pointer shadow-2xs"
+                className="px-2.5 sm:px-3.5 py-2 rounded-xl border border-slate-200 dark:border-zinc-700 bg-white dark:bg-zinc-800 hover:bg-slate-50 dark:hover:bg-zinc-700 text-slate-700 dark:text-zinc-200 text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer shadow-2xs"
                 title="Mostrar u ocultar métricas y gráficas"
               >
                 <TrendingUp size={15} className="text-slate-400 dark:text-zinc-400" />
-                <span className="hidden sm:inline">{showMetrics ? 'Ocultar KPIs' : 'Ver KPIs'}</span>
+                <span>{showMetrics ? 'KPIs' : 'Ver KPIs'}</span>
               </button>
 
               {/* Export Excel */}
               <button
                 type="button"
                 onClick={handleExportExcel}
-                className="px-3.5 py-2 rounded-xl border border-slate-200 dark:border-zinc-700 bg-white dark:bg-zinc-800 hover:bg-slate-50 dark:hover:bg-zinc-700 text-slate-700 dark:text-zinc-200 text-xs font-semibold flex items-center gap-2 transition-colors cursor-pointer shadow-2xs"
+                className="px-2.5 sm:px-3.5 py-2 rounded-xl border border-slate-200 dark:border-zinc-700 bg-white dark:bg-zinc-800 hover:bg-slate-50 dark:hover:bg-zinc-700 text-slate-700 dark:text-zinc-200 text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer shadow-2xs"
                 title="Descargar directorio de proveedores en Excel / CSV"
               >
                 <FileSpreadsheet size={15} className="text-emerald-600 dark:text-emerald-400" />
-                <span>Exportar Excel</span>
+                <span className="hidden xs:inline">Exportar Excel</span>
+                <span className="xs:hidden">Excel</span>
               </button>
 
               {/* + Registrar Proveedor Primary Button */}
               <button
                 type="button"
                 onClick={() => navigate('/proveedores/nuevo')}
-                className="px-4 py-2 rounded-xl bg-[#1B4FD8] hover:bg-[#163FBF] active:scale-95 text-white text-xs font-bold flex items-center gap-2 shadow-sm shadow-blue-600/25 transition-all cursor-pointer"
+                className="flex-1 sm:flex-none px-3.5 sm:px-4 py-2 rounded-xl bg-[#1B4FD8] hover:bg-[#163FBF] active:scale-95 text-white text-xs font-bold flex items-center justify-center gap-1.5 shadow-sm shadow-blue-600/25 transition-all cursor-pointer"
               >
                 <Plus size={15} strokeWidth={2.5} />
-                <span>Registrar Proveedor</span>
+                <span>+ Proveedor</span>
               </button>
             </div>
           </div>
         </div>
 
         {/* ═════════════════════════════════════════════════════════
-            1. 4 FINANCIAL & SCM TELEMETRY CARDS (SENIOR ERP GRADE)
+            1. 4 FINANCIAL & SCM TELEMETRY CARDS (2x2 en móvil)
            ═════════════════════════════════════════════════════════ */}
         {showMetrics && (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5 animate-fade-in">
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-3.5 animate-fade-in">
 
             {/* Card 1: Cartera de Proveedores */}
             <div className="bg-white dark:bg-[#141417] rounded-xl border border-slate-200/90 dark:border-zinc-800/90 p-4 shadow-2xs hover:border-slate-300 dark:hover:border-zinc-700 transition-all flex flex-col justify-between">
@@ -1184,9 +1185,61 @@ export default function Suppliers() {
             })}
           </div>
         ) : (
-          /* ─── TABLE VIEW ─── */
+          /* ─── TABLE VIEW / RESPONSIVE CARD VIEW ─── */
           <div className="bg-white dark:bg-[#141417] rounded-2xl border border-slate-200/80 dark:border-zinc-800 overflow-hidden shadow-xs">
-            <div className="overflow-x-auto">
+            {/* Mobile Cards (md:hidden) */}
+            <div className="md:hidden divide-y divide-slate-100 dark:divide-zinc-800 p-3 space-y-3">
+              {filtered.map((s) => {
+                const waUrl = getWhatsAppUrl(s.phone, s.contact_name || s.name)
+                return (
+                  <div key={s.id} className="pt-3 first:pt-0 space-y-2">
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="flex items-center gap-2.5 min-w-0">
+                        <div className={`w-8 h-8 rounded-lg bg-gradient-to-br ${s.avatarStyle.bg} flex items-center justify-center font-bold text-xs text-white shrink-0`}>
+                          {getInitials(s.name)}
+                        </div>
+                        <div className="min-w-0">
+                          <button
+                            type="button"
+                            onClick={() => setSelectedSupplier(s)}
+                            className="font-bold text-slate-900 dark:text-zinc-100 text-xs truncate block text-left"
+                          >
+                            {s.name}
+                          </button>
+                          <span className="text-[10px] text-slate-400 font-mono">
+                            {s.ruc ? `RUC: ${s.ruc}` : 'Sin RUC'}
+                          </span>
+                        </div>
+                      </div>
+                      <span className="font-mono font-bold text-xs text-[#1B4FD8] dark:text-blue-400 shrink-0">
+                        {fmt(s.totalSpent)}
+                      </span>
+                    </div>
+
+                    <div className="flex items-center justify-between text-[11px] text-slate-500 dark:text-zinc-400 pt-1 border-t border-slate-50 dark:border-zinc-850">
+                      <span>{s.ordersCount} órdenes</span>
+                      <div className="flex items-center gap-2">
+                        {waUrl && (
+                          <a href={waUrl} target="_blank" rel="noopener noreferrer" className="text-emerald-600 font-medium flex items-center gap-1">
+                            <MessageCircle size={12} /> WhatsApp
+                          </a>
+                        )}
+                        <button
+                          type="button"
+                          onClick={() => setSelectedSupplier(s)}
+                          className="text-[#1B4FD8] font-semibold text-[11px]"
+                        >
+                          Ver ficha →
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                )
+              })}
+            </div>
+
+            {/* Desktop Table (hidden md:block) */}
+            <div className="hidden md:block overflow-x-auto">
               <table className="w-full text-left border-collapse text-xs sm:text-sm">
                 <thead>
                   <tr className="border-b border-slate-200 dark:border-zinc-800 bg-slate-50/70 dark:bg-zinc-800/50 text-[11px] font-bold text-slate-400 uppercase tracking-wider">

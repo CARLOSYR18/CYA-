@@ -1264,115 +1264,118 @@ export default function Products() {
                 return (
                   <div
                     key={p.id}
-                    className="bg-white dark:bg-[#141417] rounded-2xl border border-slate-200/90 dark:border-zinc-800 hover:border-[#1B4FD8]/50 hover:shadow-[0_10px_28px_rgba(0,0,0,0.06)] hover:-translate-y-0.5 transition-all duration-200 p-4 sm:p-5 flex flex-col md:flex-row gap-4 sm:gap-6 items-start md:items-center justify-between group overflow-hidden"
+                    className="bg-white dark:bg-[#141417] rounded-2xl border border-slate-200/90 dark:border-zinc-800 hover:border-[#1B4FD8]/50 hover:shadow-[0_10px_28px_rgba(0,0,0,0.06)] hover:-translate-y-0.5 transition-all duration-200 p-3.5 sm:p-5 flex flex-col md:flex-row gap-3.5 sm:gap-6 items-start md:items-center justify-between group overflow-hidden"
                   >
-                    {/* ─── COLUMNA 1: FOTO DEL ARTÍCULO (MERCADO LIBRE) ─── */}
-                    <div className="w-full md:w-44 h-44 shrink-0 rounded-xl bg-gradient-to-b from-slate-50/70 to-white dark:from-zinc-900 dark:to-zinc-900/60 border border-slate-100 dark:border-zinc-800 flex items-center justify-center p-3 relative overflow-hidden">
-                      {/* Floating SKU pill */}
-                      <div className="absolute top-2.5 left-2.5 z-10">
-                        <span className="font-mono text-[10.5px] font-bold text-slate-700 dark:text-zinc-300 bg-white/95 dark:bg-zinc-800/95 backdrop-blur-md border border-slate-200/90 dark:border-zinc-700 px-2 py-0.5 rounded-md shadow-2xs">
-                          {p.sku || `PROD-000${idx + 1}`}
-                        </span>
-                      </div>
-
-                      {/* Floating zoom eye on hover */}
-                      {p.image_url && (
-                        <button
-                          type="button"
-                          onClick={() => openLightbox(p)}
-                          className="absolute bottom-2.5 right-2.5 z-10 w-7 h-7 rounded-lg bg-white/95 dark:bg-zinc-800/95 backdrop-blur-md border border-slate-200 dark:border-zinc-700 text-slate-500 hover:text-[#1B4FD8] flex items-center justify-center shadow-2xs opacity-0 group-hover:opacity-100 transition-opacity cursor-pointer"
-                          title="Ampliar imagen"
-                        >
-                          <Eye size={13} />
-                        </button>
-                      )}
-
-                      {/* Product Image */}
-                      <div
-                        onClick={() => openLightbox(p)}
-                        className={`w-full h-full flex items-center justify-center ${p.image_url ? 'cursor-pointer' : ''}`}
-                      >
-                        {p.image_url ? (
-                          <img
-                            src={p.image_url}
-                            alt={p.name}
-                            className="max-h-full max-w-full object-contain transition-transform duration-300 group-hover:scale-105"
-                          />
-                        ) : (
-                          <div className="flex flex-col items-center justify-center text-slate-300 dark:text-zinc-600">
-                            <ImageOff size={32} strokeWidth={1.5} />
-                            <span className="text-[10.5px] font-medium text-slate-400 dark:text-zinc-500 mt-1">
-                              Sin fotografía
-                            </span>
-                          </div>
-                        )}
-                      </div>
-                    </div>
-
-                    {/* ─── COLUMNA 2: DETALLES CENTRALES (MERCADO LIBRE) ─── */}
-                    <div className="flex-1 min-w-0 space-y-2.5 w-full">
-                      {/* Categoría & Proveedor & Combo/Kit */}
-                      <div className="flex items-center gap-2 flex-wrap">
-                        <span className="text-[11px] font-bold text-slate-400 dark:text-zinc-500 uppercase tracking-wider">
-                          {cat}
-                        </span>
-                        <span className="text-slate-300 dark:text-zinc-600">·</span>
-                        <span className="text-[11px] font-semibold text-slate-500 dark:text-zinc-400 uppercase tracking-wider">
-                          {sup}
-                        </span>
-                        {p.is_kit && (
-                          <span className="px-2 py-0.5 rounded-md text-[10px] font-extrabold bg-[#5550F2] text-white shadow-xs tracking-wide">
-                            COMBO / KIT
+                    {/* Contenedor flexible responsivo: fila en móvil y desktop */}
+                    <div className="flex flex-row gap-3 sm:gap-5 items-start sm:items-center flex-1 min-w-0 w-full">
+                      {/* ─── COLUMNA 1: FOTO DEL ARTÍCULO (MÓVIL COMPACTA) ─── */}
+                      <div className="w-20 h-20 sm:w-28 sm:h-28 md:w-44 md:h-44 shrink-0 rounded-xl bg-gradient-to-b from-slate-50/70 to-white dark:from-zinc-900 dark:to-zinc-900/60 border border-slate-100 dark:border-zinc-800 flex items-center justify-center p-1.5 sm:p-3 relative overflow-hidden">
+                        {/* Floating SKU pill */}
+                        <div className="absolute top-1 sm:top-2.5 left-1 sm:left-2.5 z-10">
+                          <span className="font-mono text-[9px] sm:text-[10.5px] font-bold text-slate-700 dark:text-zinc-300 bg-white/95 dark:bg-zinc-800/95 backdrop-blur-md border border-slate-200/90 dark:border-zinc-700 px-1.5 sm:px-2 py-0.5 rounded-md shadow-2xs">
+                            {p.sku || `PROD-000${idx + 1}`}
                           </span>
+                        </div>
+
+                        {/* Floating zoom eye on hover */}
+                        {p.image_url && (
+                          <button
+                            type="button"
+                            onClick={() => openLightbox(p)}
+                            className="hidden sm:flex absolute bottom-2.5 right-2.5 z-10 w-7 h-7 rounded-lg bg-white/95 dark:bg-zinc-800/95 backdrop-blur-md border border-slate-200 dark:border-zinc-700 text-slate-500 hover:text-[#1B4FD8] items-center justify-center shadow-2xs opacity-0 group-hover:opacity-100 transition-opacity cursor-pointer"
+                            title="Ampliar imagen"
+                          >
+                            <Eye size={13} />
+                          </button>
                         )}
-                      </div>
 
-                      {/* Título del Producto */}
-                      <h3
-                        onClick={() => navigate(`/productos/editar/${p.id}`)}
-                        className="font-bold text-slate-900 dark:text-white text-base sm:text-lg leading-snug hover:text-[#1B4FD8] dark:hover:text-blue-400 transition-colors cursor-pointer line-clamp-2"
-                        title={p.name}
-                      >
-                        {p.name}
-                      </h3>
-
-                      {/* Estado de Stock (Badge con Dot) */}
-                      <div className="flex items-center gap-3 flex-wrap">
-                        <span
-                          className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-bold ${
-                            isOutOfStock
-                              ? 'bg-rose-50 text-rose-700 border border-rose-200/80 dark:bg-rose-950/40 dark:text-rose-400 dark:border-rose-900/40'
-                              : isLowStock
-                              ? 'bg-amber-50 text-amber-700 border border-amber-200/80 dark:bg-amber-950/40 dark:text-amber-400 dark:border-amber-900/40'
-                              : 'bg-emerald-50 text-emerald-700 border border-emerald-200/80 dark:bg-emerald-950/40 dark:text-emerald-400 dark:border-emerald-900/40'
-                          }`}
+                        {/* Product Image */}
+                        <div
+                          onClick={() => openLightbox(p)}
+                          className={`w-full h-full flex items-center justify-center ${p.image_url ? 'cursor-pointer' : ''}`}
                         >
-                          <span
-                            className={`w-1.5 h-1.5 rounded-full ${
-                              isOutOfStock ? 'bg-rose-500' : isLowStock ? 'bg-amber-500 animate-pulse' : 'bg-emerald-500'
-                            }`}
-                          />
-                          <span>{isOutOfStock ? 'Agotado (Sin Stock)' : isLowStock ? 'Stock Bajo (Reposición)' : 'Disponible en Almacén'}</span>
-                        </span>
-
-                        <span className="text-xs text-slate-500 dark:text-zinc-400 font-medium">
-                          Existencias: <strong className="font-mono text-slate-900 dark:text-white font-bold">{stock} {p.unit || 'uds.'}</strong>
-                        </span>
+                          {p.image_url ? (
+                            <img
+                              src={p.image_url}
+                              alt={p.name}
+                              className="max-h-full max-w-full object-contain transition-transform duration-300 group-hover:scale-105"
+                            />
+                          ) : (
+                            <div className="flex flex-col items-center justify-center text-slate-300 dark:text-zinc-600">
+                              <ImageOff size={22} strokeWidth={1.5} />
+                              <span className="hidden sm:inline text-[10px] font-medium text-slate-400 dark:text-zinc-500 mt-1">
+                                Sin foto
+                              </span>
+                            </div>
+                          )}
+                        </div>
                       </div>
 
-                      {/* Barra de Salud de Stock */}
-                      <div className="w-full max-w-xs space-y-1 pt-1">
-                        <div className="w-full h-1.5 rounded-full bg-slate-100 dark:bg-zinc-800 overflow-hidden">
-                          <div
-                            style={{ width: `${stockRatio}%` }}
-                            className={`h-full rounded-full transition-all duration-300 ${
+                      {/* ─── COLUMNA 2: DETALLES CENTRALES ─── */}
+                      <div className="flex-1 min-w-0 space-y-1 sm:space-y-2">
+                        {/* Categoría & Proveedor & Combo/Kit */}
+                        <div className="flex items-center gap-1.5 sm:gap-2 flex-wrap">
+                          <span className="text-[10px] sm:text-[11px] font-bold text-slate-400 dark:text-zinc-500 uppercase tracking-wider truncate">
+                            {cat}
+                          </span>
+                          <span className="text-slate-300 dark:text-zinc-600">·</span>
+                          <span className="text-[10px] sm:text-[11px] font-semibold text-slate-500 dark:text-zinc-400 uppercase tracking-wider truncate">
+                            {sup}
+                          </span>
+                          {p.is_kit && (
+                            <span className="px-1.5 py-0.2 rounded text-[9px] font-extrabold bg-[#5550F2] text-white shadow-xs tracking-wide">
+                              KIT
+                            </span>
+                          )}
+                        </div>
+
+                        {/* Título del Producto */}
+                        <h3
+                          onClick={() => navigate(`/productos/editar/${p.id}`)}
+                          className="font-bold text-slate-900 dark:text-white text-sm sm:text-lg leading-snug hover:text-[#1B4FD8] dark:hover:text-blue-400 transition-colors cursor-pointer line-clamp-2"
+                          title={p.name}
+                        >
+                          {p.name}
+                        </h3>
+
+                        {/* Estado de Stock (Badge con Dot) */}
+                        <div className="flex items-center gap-2 sm:gap-3 flex-wrap">
+                          <span
+                            className={`inline-flex items-center gap-1 sm:gap-1.5 px-2 sm:px-2.5 py-0.5 rounded-full text-[10px] sm:text-xs font-bold ${
                               isOutOfStock
-                                ? 'bg-rose-500'
+                                ? 'bg-rose-50 text-rose-700 border border-rose-200/80 dark:bg-rose-950/40 dark:text-rose-400 dark:border-rose-900/40'
                                 : isLowStock
-                                ? 'bg-amber-500'
-                                : 'bg-emerald-500'
+                                ? 'bg-amber-50 text-amber-700 border border-amber-200/80 dark:bg-amber-950/40 dark:text-amber-400 dark:border-amber-900/40'
+                                : 'bg-emerald-50 text-emerald-700 border border-emerald-200/80 dark:bg-emerald-950/40 dark:text-emerald-400 dark:border-emerald-900/40'
                             }`}
-                          />
+                          >
+                            <span
+                              className={`w-1.5 h-1.5 rounded-full ${
+                                isOutOfStock ? 'bg-rose-500' : isLowStock ? 'bg-amber-500 animate-pulse' : 'bg-emerald-500'
+                              }`}
+                            />
+                            <span>{isOutOfStock ? 'Agotado' : isLowStock ? 'Stock Bajo' : 'Disponible'}</span>
+                          </span>
+
+                          <span className="text-[11px] sm:text-xs text-slate-500 dark:text-zinc-400 font-medium">
+                            Stock: <strong className="font-mono text-slate-900 dark:text-white font-bold">{stock} {p.unit || 'uds.'}</strong>
+                          </span>
+                        </div>
+
+                        {/* Barra de Salud de Stock */}
+                        <div className="w-full max-w-xs space-y-1 pt-0.5">
+                          <div className="w-full h-1 sm:h-1.5 rounded-full bg-slate-100 dark:bg-zinc-800 overflow-hidden">
+                            <div
+                              style={{ width: `${stockRatio}%` }}
+                              className={`h-full rounded-full transition-all duration-300 ${
+                                isOutOfStock
+                                  ? 'bg-rose-500'
+                                  : isLowStock
+                                  ? 'bg-amber-500'
+                                  : 'bg-emerald-500'
+                              }`}
+                            />
+                          </div>
                         </div>
                       </div>
                     </div>

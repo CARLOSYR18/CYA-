@@ -352,52 +352,53 @@ export default function Purchases() {
           {/* Breadcrumb + Scope */}
           <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
             <div>
-              <div className="flex items-center gap-1.5 text-[11px] font-bold text-slate-400 dark:text-zinc-500 uppercase tracking-wider">
+              <div className="hidden sm:flex items-center gap-1.5 text-[11px] font-bold text-slate-400 dark:text-zinc-500 uppercase tracking-wider">
                 <span>MÓDULO DE ADQUISICIONES</span>
                 <span>/</span>
                 <span className="text-slate-600 dark:text-zinc-400">GESTIÓN DE COMPRAS Y PROVEEDORES</span>
               </div>
               <div className="flex items-center gap-2.5 mt-1">
-                <h1 className="text-xl sm:text-2xl font-bold text-slate-900 dark:text-white tracking-tight">
-                  Compras & Abastecimiento a Proveedores
+                <h1 className="text-lg sm:text-2xl font-bold text-slate-900 dark:text-white tracking-tight">
+                  Compras & Abastecimiento
                 </h1>
                 <span className="hidden sm:inline-flex items-center gap-1 text-[10px] font-mono font-semibold px-2 py-0.5 rounded-md bg-blue-50 text-[#1B4FD8] dark:bg-blue-950/40 dark:text-blue-300 border border-blue-200/80 dark:border-blue-900/40">
                   <span className="w-1.5 h-1.5 rounded-full bg-[#1B4FD8] animate-pulse" />
                   {stats.totalCount} ÓRDENES REGISTRADAS
                 </span>
               </div>
-              <p className="text-xs text-slate-500 dark:text-zinc-400 mt-1 max-w-2xl">
+              <p className="hidden sm:block text-xs text-slate-500 dark:text-zinc-400 mt-1 max-w-2xl">
                 Control de órdenes de compra, seguimiento de recepciones de almacén y registro de adquisiciones comerciales.
               </p>
             </div>
 
-            <div className="flex items-center gap-2 shrink-0">
+            <div className="flex items-center gap-2 shrink-0 w-full sm:w-auto justify-between sm:justify-end">
               {/* Excel Button */}
               <button
                 onClick={handleExportExcel}
-                className="px-3.5 py-2 rounded-xl border border-slate-200 dark:border-zinc-700 bg-white dark:bg-zinc-800 hover:bg-slate-50 dark:hover:bg-zinc-700 text-slate-700 dark:text-zinc-200 text-xs font-semibold flex items-center gap-2 transition-colors cursor-pointer shadow-xs"
+                className="px-3 py-2 rounded-xl border border-slate-200 dark:border-zinc-700 bg-white dark:bg-zinc-800 hover:bg-slate-50 dark:hover:bg-zinc-700 text-slate-700 dark:text-zinc-200 text-xs font-semibold flex items-center gap-1.5 sm:gap-2 transition-colors cursor-pointer shadow-xs"
                 title="Exportar compras a Excel / CSV"
               >
                 <FileSpreadsheet size={15} className="text-emerald-600 dark:text-emerald-400" />
-                <span>Exportar Excel</span>
+                <span className="hidden xs:inline">Exportar Excel</span>
+                <span className="xs:hidden">Excel</span>
               </button>
 
               {/* + Nueva Orden de Compra Button */}
               <button
                 onClick={() => navigate('/compras/nueva')}
-                className="px-4 py-2 rounded-xl bg-[#1B4FD8] hover:bg-[#163FBF] active:scale-95 text-white text-xs font-bold flex items-center gap-1.5 shadow-xs transition-all cursor-pointer"
+                className="flex-1 sm:flex-none px-3.5 sm:px-4 py-2 rounded-xl bg-[#1B4FD8] hover:bg-[#163FBF] active:scale-95 text-white text-xs font-bold flex items-center justify-center gap-1.5 shadow-xs transition-all cursor-pointer"
               >
                 <Plus size={15} strokeWidth={2.5} />
-                <span>+ Nueva Orden de Compra</span>
+                <span>+ Nueva Compra</span>
               </button>
             </div>
           </div>
         </div>
 
         {/* ═════════════════════════════════════════════════════════
-            1. 4 TELEMETRY FINANCIAL KPI CARDS
+            1. 4 TELEMETRY FINANCIAL KPI CARDS (2x2 en móvil)
            ═════════════════════════════════════════════════════════ */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-3.5">
           
           {/* Card 1: Compras Totales */}
           <div className="bg-white dark:bg-[#141417] rounded-2xl border border-slate-200/80 dark:border-zinc-800 p-4 shadow-xs hover:border-slate-300 dark:hover:border-zinc-700 transition-all flex flex-col justify-between">
@@ -904,7 +905,76 @@ export default function Purchases() {
             </div>
           ) : (
             <div className="overflow-x-auto">
-              <table className="w-full text-left border-collapse">
+              {/* Vista Móvil: Tarjetas Táctiles (< md) */}
+              <div className="md:hidden divide-y divide-slate-100 dark:divide-zinc-800">
+                {paginatedPurchases.map((p, idx) => {
+                  const isPending = p.status === 'pendiente'
+                  const totalAmount = purchasesService.purchaseTotal(p)
+                  const sup = getSupplier(p.supplier_id)
+                  const orderNum = p.id ? `OC-${String(p.id).slice(-4)}` : `OC-${String(idx + 1).padStart(4, '0')}`
+
+                  return (
+                    <div
+                      key={p.id || idx}
+                      onClick={() => setViewing(p)}
+                      className="p-3.5 space-y-2 active:bg-slate-50/80 dark:active:bg-zinc-800/40 transition-colors cursor-pointer"
+                    >
+                      <div className="flex items-center justify-between">
+                        <div className="flex items-center gap-2">
+                          <span className="font-mono font-bold text-xs text-[#1B4FD8] dark:text-blue-400">
+                            {orderNum}
+                          </span>
+                          <span
+                            className={`inline-flex items-center gap-1 px-2 py-0.2 rounded-full text-[10px] font-bold ${
+                              isPending
+                                ? 'bg-amber-50 text-amber-700 border border-amber-200/80 dark:bg-amber-500/10 dark:text-amber-400'
+                                : 'bg-emerald-50 text-emerald-700 border border-emerald-200/80 dark:bg-emerald-500/10 dark:text-emerald-400'
+                            }`}
+                          >
+                            {isPending ? 'Pendiente' : 'Recibido'}
+                          </span>
+                        </div>
+                        <span className="text-[11px] font-mono text-slate-400">
+                          {formatDatePE(p.created_at)}
+                        </span>
+                      </div>
+
+                      <div className="flex items-center justify-between gap-2">
+                        <div className="min-w-0">
+                          <p className="font-bold text-xs text-slate-900 dark:text-white uppercase truncate">
+                            {sup?.name || supplierName(p.supplier_id)}
+                          </p>
+                          <p className="text-[10px] text-slate-400">
+                            {p.items?.length || 0} producto(s)
+                          </p>
+                        </div>
+                        <div className="text-right shrink-0">
+                          <span className="font-mono font-black text-sm text-slate-900 dark:text-white">
+                            S/ {fmtNumberOnly(totalAmount)}
+                          </span>
+                        </div>
+                      </div>
+
+                      {isPending && (
+                        <div className="pt-1 flex items-center justify-end" onClick={(e) => e.stopPropagation()}>
+                          <button
+                            type="button"
+                            disabled={receivingId === p.id}
+                            onClick={() => handleReceive(p)}
+                            className="w-full py-1.5 px-3 rounded-lg text-emerald-700 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-500/15 border border-emerald-200 dark:border-emerald-500/30 hover:bg-emerald-100 text-xs font-bold flex items-center justify-center gap-1.5 transition-all cursor-pointer"
+                          >
+                            <CheckCircle2 size={13} />
+                            <span>{receivingId === p.id ? 'Recibiendo…' : 'Marcar como Recibido'}</span>
+                          </button>
+                        </div>
+                      )}
+                    </div>
+                  )
+                })}
+              </div>
+
+              {/* Vista Desktop: Tabla Tradicional (md+) */}
+              <table className="hidden md:table w-full text-left border-collapse">
                 <thead>
                   <tr className="border-b border-slate-100 dark:border-zinc-800/80 bg-slate-50/70 dark:bg-zinc-800/30 text-[11px] font-bold text-slate-500 dark:text-zinc-400 uppercase tracking-wider">
                     <th className="py-3.5 px-4 text-center w-28">N° Orden</th>

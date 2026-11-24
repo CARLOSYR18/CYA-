@@ -1113,7 +1113,57 @@ export default function Clients() {
         ) : (
           /* ─── EXECUTIVE TABLE VIEW ─── */
           <div className="bg-white dark:bg-[#141417] rounded-2xl border border-slate-200/80 dark:border-zinc-800 overflow-hidden shadow-[0_2px_12px_rgba(0,0,0,0.03)]">
-            <div className="overflow-x-auto">
+            {/* Mobile Card List (md:hidden) */}
+            <div className="md:hidden divide-y divide-slate-100 dark:divide-zinc-800 p-3 space-y-3">
+              {paginatedClients.map((c, idx) => {
+                const avatar = AVATAR_PALETTE[idx % AVATAR_PALETTE.length]
+                const waUrl = getWhatsAppUrl(c.phone, c.name)
+
+                return (
+                  <div key={c.id} onClick={() => setSelected(c)} className="pt-3 first:pt-0 space-y-2 cursor-pointer">
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="flex items-center gap-2.5 min-w-0">
+                        <div className={`w-9 h-9 rounded-xl bg-gradient-to-br ${avatar.bg} ${avatar.text} flex items-center justify-center font-bold text-xs shrink-0 shadow-xs`}>
+                          {getInitials(c.name)}
+                        </div>
+                        <div className="min-w-0">
+                          <p className="font-bold text-slate-900 dark:text-white text-xs truncate">
+                            {c.name}
+                          </p>
+                          <span className="text-[10px] text-slate-400 font-mono">
+                            {c.phone || (c.ruc || c.document_number ? `Doc: ${c.ruc || c.document_number}` : 'Sin teléfono')}
+                          </span>
+                        </div>
+                      </div>
+                      <span className="font-mono font-bold text-xs text-slate-900 dark:text-white shrink-0">
+                        {fmt(c.totalSpent)}
+                      </span>
+                    </div>
+
+                    <div className="flex items-center justify-between text-[11px] text-slate-500 dark:text-zinc-400 pt-1 border-t border-slate-50 dark:border-zinc-850">
+                      <span>{c.salesCount || 0} compras</span>
+                      <div className="flex items-center gap-2" onClick={(e) => e.stopPropagation()}>
+                        {waUrl && (
+                          <a href={waUrl} target="_blank" rel="noopener noreferrer" className="text-emerald-600 font-medium flex items-center gap-1">
+                            <MessageCircle size={12} /> WhatsApp
+                          </a>
+                        )}
+                        <button
+                          type="button"
+                          onClick={() => setSelected(c)}
+                          className="text-[#1B4FD8] font-semibold text-[11px]"
+                        >
+                          Ver ficha →
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                )
+              })}
+            </div>
+
+            {/* Desktop Table (hidden md:block) */}
+            <div className="hidden md:block overflow-x-auto">
               <table className="w-full text-left border-collapse">
                 <thead>
                   <tr className="border-b border-slate-100 dark:border-zinc-800/80 bg-slate-50/70 dark:bg-zinc-800/30 text-[11px] font-bold text-slate-500 dark:text-zinc-400 uppercase tracking-wider">

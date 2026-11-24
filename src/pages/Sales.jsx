@@ -716,7 +716,7 @@ export default function Sales() {
               </p>
             </div>
 
-            <div className="flex items-center gap-2 shrink-0">
+            <div className="flex items-center gap-1.5 sm:gap-2 shrink-0 flex-wrap sm:flex-nowrap">
               {/* Date Filter Dropdown */}
               <div className="relative inline-flex items-center bg-white dark:bg-[#141417] border border-slate-200 dark:border-zinc-800 rounded-lg px-2.5 sm:px-3 py-1.5 sm:py-2 shadow-xs hover:border-slate-300 dark:hover:border-zinc-700 transition-colors">
                 <Calendar size={13} className="text-slate-500 mr-1.5 shrink-0" />
@@ -744,7 +744,7 @@ export default function Sales() {
                 title="Cierre de caja y arqueo de turno"
               >
                 <CreditCard size={13} className="text-amber-600 dark:text-amber-400" />
-                <span>Arqueo</span>
+                <span>Arqueo Caja</span>
               </button>
 
               {/* Exportar Excel (Hidden on mobile) */}
@@ -761,7 +761,7 @@ export default function Sales() {
               {/* + Nueva Venta Primary Action */}
               <button
                 onClick={() => navigate('/ventas/nueva')}
-                className="px-3 sm:px-4 py-1.5 sm:py-2 rounded-lg bg-[#1B4FD8] hover:bg-[#163FBF] text-white text-xs font-bold flex items-center gap-1.5 shadow-xs transition-all active:scale-95 cursor-pointer"
+                className="px-3.5 sm:px-4 py-1.5 sm:py-2 rounded-lg bg-[#1B4FD8] hover:bg-[#163FBF] text-white text-xs font-bold flex items-center justify-center gap-1.5 shadow-xs transition-all active:scale-95 cursor-pointer flex-1 sm:flex-none"
               >
                 <Plus size={14} strokeWidth={2.5} />
                 <span>Nueva Venta</span>

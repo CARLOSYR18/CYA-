@@ -122,10 +122,13 @@ export const productsService = {
       const isUuid = typeof productId === 'string' && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(productId)
       if (isUuid) {
         try {
-          await supabase
-            .from('products')
-            .update({ stock: newStock })
-            .eq('id', productId)
+          await Promise.race([
+            supabase
+              .from('products')
+              .update({ stock: newStock })
+              .eq('id', productId),
+            new Promise((_, reject) => setTimeout(() => reject(new Error('Timeout adjustStock')), 2500))
+          ])
         } catch (err) {
           console.warn('Aviso adjustStock remoto:', err)
         }

@@ -474,7 +474,104 @@ export default function NewPurchase() {
             </button>
           </div>
 
-          <div className="max-h-[320px] overflow-x-auto overflow-y-auto">
+          {/* Mobile Items View (md:hidden) */}
+          <div className="md:hidden p-3 divide-y divide-slate-100 dark:divide-zinc-800 space-y-3">
+            {items.map((it, idx) => {
+              const prod = products.find(p => p.id === it.product_id)
+              const lineTotal = (Number(it.unit_cost) || 0) * (Number(it.quantity) || 0)
+
+              return (
+                <div key={idx} className="pt-3 first:pt-0 space-y-2.5">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-[11px] font-bold text-slate-400 font-mono">#{idx + 1} Artículo</span>
+                    {items.length > 1 && (
+                      <button
+                        type="button"
+                        onClick={() => removeItemRow(idx)}
+                        className="text-xs text-rose-500 hover:text-rose-700 flex items-center gap-1 cursor-pointer"
+                      >
+                        <Trash2 size={13} /> Eliminar
+                      </button>
+                    )}
+                  </div>
+
+                  {/* Product selector */}
+                  <select
+                    value={it.product_id}
+                    onChange={(e) => updateItem(idx, { product_id: e.target.value })}
+                    required
+                    className="w-full bg-slate-50/80 dark:bg-zinc-800 border border-slate-200 dark:border-zinc-700 rounded-xl px-3 py-2 text-xs text-slate-900 dark:text-white font-medium outline-none focus:border-[#1B4FD8]"
+                  >
+                    <option value="">Selecciona un producto del catálogo…</option>
+                    {products.map(p => (
+                      <option key={p.id} value={p.id}>
+                        {p.sku ? `[${p.sku}] ` : ''}{p.name}
+                      </option>
+                    ))}
+                  </select>
+
+                  <div className="grid grid-cols-2 gap-2 items-center">
+                    {/* Stepper Cantidad */}
+                    <div>
+                      <span className="text-[10px] uppercase font-bold text-slate-400 block mb-1">Cantidad</span>
+                      <div className="flex items-center gap-1">
+                        <button
+                          type="button"
+                          onClick={() => stepQuantity(idx, -1)}
+                          className="w-8 h-8 rounded-lg bg-slate-100 dark:bg-zinc-800 text-slate-600 dark:text-zinc-200 flex items-center justify-center cursor-pointer"
+                        >
+                          <Minus size={12} />
+                        </button>
+                        <input
+                          type="number"
+                          min="1"
+                          value={it.quantity}
+                          onChange={(e) => updateItem(idx, { quantity: e.target.value })}
+                          required
+                          className="w-12 bg-slate-50 dark:bg-zinc-800 border border-slate-200 dark:border-zinc-700 rounded-lg py-1 text-center text-xs font-bold font-mono text-slate-900 dark:text-white"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => stepQuantity(idx, 1)}
+                          className="w-8 h-8 rounded-lg bg-slate-100 dark:bg-zinc-800 text-slate-600 dark:text-zinc-200 flex items-center justify-center cursor-pointer"
+                        >
+                          <Plus size={12} />
+                        </button>
+                      </div>
+                    </div>
+
+                    {/* Costo Unitario */}
+                    <div>
+                      <span className="text-[10px] uppercase font-bold text-slate-400 block mb-1">Costo Unit. (S/)</span>
+                      <div className="relative">
+                        <span className="absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400 font-mono text-xs">S/</span>
+                        <input
+                          type="number"
+                          step="0.01"
+                          min="0"
+                          value={it.unit_cost}
+                          onChange={(e) => updateItem(idx, { unit_cost: e.target.value })}
+                          placeholder="0.00"
+                          required
+                          className="w-full bg-slate-50 dark:bg-zinc-800 border border-slate-200 dark:border-zinc-700 rounded-xl pl-7 pr-2.5 py-1 text-right text-xs font-mono font-bold text-slate-900 dark:text-white"
+                        />
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="flex items-center justify-between text-xs pt-1 border-t border-slate-100 dark:border-zinc-800">
+                    <span className="text-slate-400 text-[11px]">
+                      {prod ? `Stock actual: ${prod.stock} ${prod.unit || 'uds.'}` : 'Subtotal:'}
+                    </span>
+                    <span className="font-mono font-bold text-slate-900 dark:text-white">{fmt(lineTotal)}</span>
+                  </div>
+                </div>
+              )
+            })}
+          </div>
+
+          {/* Desktop Table (hidden md:block) */}
+          <div className="hidden md:block max-h-[320px] overflow-x-auto overflow-y-auto">
             <table className="w-full text-left border-collapse text-xs sm:text-sm">
               <thead className="sticky top-0 z-10 bg-slate-50/90 dark:bg-[#18181b] border-b border-slate-200 dark:border-zinc-800 text-[11px] font-bold text-slate-500 uppercase tracking-wider">
                 <tr>
@@ -1071,6 +1168,32 @@ export default function NewPurchase() {
 
         {/* Modal de confirmación para descartar cambios */}
         {DiscardModalComponent}
+
+        {/* Sticky Mobile Bottom Action Bar */}
+        <div className="lg:hidden fixed bottom-0 left-0 right-0 z-40 bg-white/95 dark:bg-[#141417]/95 backdrop-blur-md p-3 border-t border-slate-200 dark:border-zinc-800 flex items-center justify-between gap-2 shadow-lg">
+          <div>
+            <span className="text-[10px] uppercase font-bold text-slate-400 block leading-tight">Total Compra</span>
+            <span className="text-base font-black font-mono text-[#1B4FD8] dark:text-blue-400">{fmt(total)}</span>
+          </div>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => requestLeave('/compras')}
+              className="px-3 py-2 rounded-xl border border-slate-200 dark:border-zinc-700 text-slate-700 dark:text-zinc-200 text-xs font-semibold cursor-pointer"
+            >
+              Cancelar
+            </button>
+            <button
+              type="button"
+              disabled={isProcessing}
+              onClick={handleSubmit}
+              className="px-4 py-2 rounded-xl bg-[#1B4FD8] hover:bg-[#163FBF] text-white text-xs font-bold flex items-center gap-1.5 shadow-sm shadow-blue-600/30 cursor-pointer disabled:opacity-60"
+            >
+              <Check size={15} strokeWidth={2.5} />
+              <span>Procesar</span>
+            </button>
+          </div>
+        </div>
 
       </div>
     </AppLayout>
