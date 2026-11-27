@@ -780,11 +780,11 @@ export default function Sales() {
             <div>
               <div className="flex items-center justify-between text-slate-500 dark:text-zinc-400 mb-1 sm:mb-2">
                 <span className="text-[10px] sm:text-[11px] font-bold uppercase tracking-wider truncate">Total Facturado</span>
-                <span className="hidden xs:inline-flex items-center gap-0.5 text-[10px] sm:text-[11px] font-bold text-emerald-600 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/40 px-1.5 py-0.2 rounded">
+                <span className="hidden sm:inline-flex items-center gap-0.5 text-[10px] sm:text-[11px] font-bold text-emerald-600 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/40 px-1.5 py-0.2 rounded">
                   +14.8%
                 </span>
               </div>
-              <h3 className="text-base xs:text-lg sm:text-[24px] font-black text-slate-900 dark:text-white tracking-tight font-mono truncate">
+              <h3 className="text-base sm:text-[24px] font-black text-slate-900 dark:text-white tracking-tight font-mono truncate">
                 {loading ? '…' : fmtMoney(stats.totalAmount)}
               </h3>
             </div>

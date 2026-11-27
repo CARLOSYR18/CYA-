@@ -242,7 +242,7 @@ export default function CompanySettings() {
            ═════════════════════════════════════════════════════════ */}
         <div className="bg-white dark:bg-[#141417] p-4 sm:p-5 rounded-xl border border-slate-200/90 dark:border-zinc-800/90 shadow-2xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div>
-            <div className="flex items-center gap-1.5 text-[11px] font-bold text-slate-400 dark:text-zinc-500 uppercase tracking-wider mb-1">
+            <div className="hidden sm:flex items-center gap-1.5 text-[11px] font-bold text-slate-400 dark:text-zinc-500 uppercase tracking-wider mb-1">
               <span>ADMINISTRACIÓN</span>
               <span>/</span>
               <span>CONFIGURACIÓN CORPORATIVA</span>

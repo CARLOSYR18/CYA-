@@ -595,7 +595,7 @@ export default function EmployeeActivity() {
            ═════════════════════════════════════════════════════════ */}
         <div className="space-y-3">
           {/* Breadcrumb */}
-          <div className="flex items-center gap-1.5 text-[11px] font-bold text-slate-400 dark:text-zinc-500 uppercase tracking-wider">
+          <div className="hidden sm:flex items-center gap-1.5 text-[11px] font-bold text-slate-400 dark:text-zinc-500 uppercase tracking-wider">
             <Home size={12} className="text-slate-400" />
             <span>/</span>
             <span>MÓDULO DE ADMINISTRACIÓN</span>
@@ -621,44 +621,46 @@ export default function EmployeeActivity() {
               </p>
             </div>
 
-            <div className="flex items-center gap-2.5 shrink-0">
+            <div className="flex items-center gap-1.5 sm:gap-2.5 flex-wrap sm:flex-nowrap shrink-0">
               {/* Toggle Metrics */}
               <button
                 onClick={() => setShowMetrics((v) => !v)}
-                className="px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-zinc-700 bg-white dark:bg-zinc-800 hover:bg-slate-50 dark:hover:bg-zinc-700 text-slate-700 dark:text-zinc-200 text-xs sm:text-sm font-semibold flex items-center gap-2 transition-colors cursor-pointer shadow-xs"
+                className="px-3 py-2 sm:px-3.5 sm:py-2.5 rounded-xl border border-slate-200 dark:border-zinc-700 bg-white dark:bg-zinc-800 hover:bg-slate-50 dark:hover:bg-zinc-700 text-slate-700 dark:text-zinc-200 text-xs sm:text-sm font-semibold flex items-center gap-1.5 sm:gap-2 transition-colors cursor-pointer shadow-xs"
                 title="Mostrar u ocultar analítica"
               >
-                <TrendingUp size={16} className="text-slate-400 dark:text-zinc-400" />
-                <span className="hidden sm:inline">{showMetrics ? 'Ocultar KPIs' : 'Ver KPIs'}</span>
+                <TrendingUp size={15} className="text-slate-400 dark:text-zinc-400" />
+                <span>{showMetrics ? 'Ocultar' : 'Ver KPIs'}</span>
               </button>
 
               {/* Refresh Button */}
               <button
                 onClick={loadAll}
-                className="p-2.5 rounded-xl border border-slate-200 dark:border-zinc-700 bg-white dark:bg-zinc-800 hover:bg-slate-50 dark:hover:bg-zinc-700 text-slate-600 dark:text-zinc-300 transition-colors cursor-pointer shadow-xs"
+                className="p-2 sm:p-2.5 rounded-xl border border-slate-200 dark:border-zinc-700 bg-white dark:bg-zinc-800 hover:bg-slate-50 dark:hover:bg-zinc-700 text-slate-600 dark:text-zinc-300 transition-colors cursor-pointer shadow-xs"
                 title="Actualizar registro de auditoría"
               >
-                <RefreshCw size={16} className={loading ? 'animate-spin' : ''} />
+                <RefreshCw size={15} className={loading ? 'animate-spin' : ''} />
               </button>
 
               {/* Export Excel Button */}
               <button
                 onClick={handleExportExcel}
-                className="px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-zinc-700 bg-white dark:bg-zinc-800 hover:bg-slate-50 dark:hover:bg-zinc-700 text-slate-700 dark:text-zinc-200 text-xs sm:text-sm font-semibold flex items-center gap-2 transition-colors cursor-pointer shadow-xs"
+                className="px-3 py-2 sm:px-3.5 sm:py-2.5 rounded-xl border border-slate-200 dark:border-zinc-700 bg-white dark:bg-zinc-800 hover:bg-slate-50 dark:hover:bg-zinc-700 text-slate-700 dark:text-zinc-200 text-xs sm:text-sm font-semibold flex items-center gap-1.5 sm:gap-2 transition-colors cursor-pointer shadow-xs"
                 title="Descargar reporte en Excel / CSV"
               >
-                <FileSpreadsheet size={16} className="text-emerald-600 dark:text-emerald-400" />
-                <span>Exportar Excel</span>
+                <FileSpreadsheet size={15} className="text-emerald-600 dark:text-emerald-400" />
+                <span className="hidden sm:inline">Exportar Excel</span>
+                <span className="sm:hidden">Excel</span>
               </button>
 
               {/* Primary Action Button */}
               <button
                 onClick={() => navigate('/usuarios')}
-                className="px-4 py-2.5 rounded-xl bg-[#1B4FD8] hover:bg-[#163FBF] active:scale-95 text-white text-xs sm:text-sm font-bold flex items-center gap-2 shadow-md shadow-blue-500/25 transition-all cursor-pointer"
+                className="px-3.5 py-2 sm:px-4 sm:py-2.5 rounded-xl bg-[#1B4FD8] hover:bg-[#163FBF] active:scale-95 text-white text-xs sm:text-sm font-bold flex items-center gap-1.5 sm:gap-2 shadow-md shadow-blue-500/25 transition-all cursor-pointer"
                 title="Gestionar usuarios y roles"
               >
-                <Plus size={16} strokeWidth={2.5} />
-                <span>Nuevo Colaborador</span>
+                <Plus size={15} strokeWidth={2.5} />
+                <span className="hidden sm:inline">Nuevo Colaborador</span>
+                <span className="sm:hidden">Nuevo</span>
               </button>
             </div>
           </div>
@@ -668,7 +670,7 @@ export default function EmployeeActivity() {
             1. 4 TELEMETRY CARDS (SENIOR ENTERPRISE EXACT STANDARD)
            ═════════════════════════════════════════════════════════ */}
         {showMetrics && (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 animate-fade-in">
+          <div className="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-4 animate-fade-in">
 
             {/* KPI 1: Ventas por Empleados */}
             <div className="bg-white dark:bg-[#141417] rounded-xl border border-slate-200/90 dark:border-zinc-800/90 p-4 shadow-2xs hover:border-slate-300 dark:hover:border-zinc-700 transition-all flex flex-col justify-between">
@@ -1229,7 +1231,8 @@ export default function EmployeeActivity() {
         ) : viewMode === 'table' ? (
           /* ─── 4A. TABLA EJECUTIVA CON MINIATURAS DELIMITADAS ─── */
           <div className="bg-white dark:bg-[#141417] rounded-2xl border border-slate-200/80 dark:border-zinc-800 shadow-xs overflow-hidden">
-            <div className="overflow-x-auto">
+            {/* Desktop Table View */}
+            <div className="hidden md:block overflow-x-auto">
               <table className="w-full text-left border-collapse">
                 <thead>
                   <tr className="border-b border-slate-200/80 dark:border-zinc-800 bg-slate-50/70 dark:bg-zinc-800/40 text-[11px] font-bold text-slate-500 dark:text-zinc-400 uppercase tracking-wider">
@@ -1407,6 +1410,123 @@ export default function EmployeeActivity() {
                   })}
                 </tbody>
               </table>
+            </div>
+
+            {/* Mobile Card List View (Visible only on mobile/tablet) */}
+            <div className="md:hidden divide-y divide-slate-100 dark:divide-zinc-800">
+              {paginatedActivities.map((act) => {
+                const { date, time } = formatExactDate(act.createdAt)
+                const rel = formatRelativeTime(act.createdAt)
+                const prod = act.product
+
+                return (
+                  <div
+                    key={act.id}
+                    onClick={() => setDetailItem(act)}
+                    className="p-3.5 hover:bg-slate-50 dark:hover:bg-zinc-800/40 active:bg-slate-100 transition-colors cursor-pointer space-y-2.5"
+                  >
+                    {/* Top Row: Collaborator, Role Badge & Timestamp */}
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="flex items-center gap-2.5 min-w-0">
+                        {act.user.isAi ? (
+                          <div className="w-8 h-8 rounded-full overflow-hidden border border-emerald-300 dark:border-emerald-700 shadow-2xs shrink-0 bg-slate-100">
+                            <img src="/assistant-avatar.jpg" alt="Asistente IA" className="w-full h-full object-cover object-top" />
+                          </div>
+                        ) : (
+                          <div className={`w-8 h-8 rounded-full flex items-center justify-center text-white text-[11px] font-black shadow-2xs bg-gradient-to-tr ${getAvatarGradient(act.user.name)} shrink-0`}>
+                            {act.user.initials}
+                          </div>
+                        )}
+                        <div className="min-w-0">
+                          <p className="font-extrabold text-slate-900 dark:text-white truncate text-xs">
+                            {act.user.name}
+                          </p>
+                          <span className={`inline-block text-[9px] font-bold px-1.5 py-0.2 rounded ${
+                            act.user.isAi
+                              ? 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300'
+                              : act.user.role === 'admin'
+                              ? 'bg-blue-50 dark:bg-blue-950/40 text-blue-700 dark:text-blue-300'
+                              : 'bg-purple-50 dark:bg-purple-950/40 text-purple-700 dark:text-purple-300'
+                          }`}>
+                            {getRoleLabel(act.user.role, act.user.isAi)}
+                          </span>
+                        </div>
+                      </div>
+                      <div className="text-right shrink-0">
+                        <span className="text-[10px] font-bold text-[#1B4FD8] dark:text-blue-400 block">
+                          {rel}
+                        </span>
+                        <span className="text-[9.5px] text-slate-400 font-mono">
+                          {time}
+                        </span>
+                      </div>
+                    </div>
+
+                    {/* Middle Row: Product info and badge */}
+                    <div className="flex items-start gap-2.5 bg-slate-50/80 dark:bg-zinc-800/40 rounded-xl p-2 border border-slate-100 dark:border-zinc-800">
+                      <div className="w-10 h-10 rounded-lg bg-white dark:bg-zinc-800 border border-slate-200/80 dark:border-zinc-700 p-1 flex items-center justify-center shrink-0 shadow-2xs overflow-hidden">
+                        {prod?.image_url ? (
+                          <img
+                            src={prod.image_url}
+                            alt={prod.name}
+                            className="w-full h-full object-contain"
+                            onError={(e) => { e.currentTarget.style.display = 'none' }}
+                          />
+                        ) : (
+                          <Package size={16} className="text-slate-400" />
+                        )}
+                      </div>
+                      <div className="min-w-0 flex-1">
+                        <div className="flex items-center gap-1.5 flex-wrap mb-0.5">
+                          {act.category === 'VENTA' ? (
+                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-blue-50 dark:bg-blue-950/40 text-[#1B4FD8] dark:text-blue-300 border border-blue-200 dark:border-blue-800">
+                              <ShoppingCart size={11} /> Venta
+                            </span>
+                          ) : act.category === 'SALIDA' ? (
+                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-rose-50 dark:bg-rose-950/40 text-rose-700 dark:text-rose-300 border border-rose-200 dark:border-rose-800">
+                              <ArrowUpRight size={11} /> Salida
+                            </span>
+                          ) : (
+                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800">
+                              <ArrowDownLeft size={11} /> Ingreso
+                            </span>
+                          )}
+                          {act.reference && (
+                            <span className="font-mono text-[9.5px] bg-white dark:bg-zinc-800 text-slate-500 px-1.5 py-0.5 rounded border border-slate-200 dark:border-zinc-700">
+                              {act.reference}
+                            </span>
+                          )}
+                        </div>
+                        <p className="font-bold text-slate-900 dark:text-white text-xs truncate">
+                          {act.description}
+                        </p>
+                        <p className="text-[11px] text-slate-500 dark:text-zinc-400 truncate">
+                          {act.details}
+                        </p>
+                      </div>
+                    </div>
+
+                    {/* Bottom Row: Impact / Amount & Audit Pill */}
+                    <div className="flex items-center justify-between text-xs pt-0.5">
+                      <div className="flex items-center gap-1.5">
+                        <span className="text-[10px] uppercase font-bold text-slate-400">Impacto:</span>
+                        <span className={`font-black font-mono text-xs ${
+                          act.category === 'VENTA'
+                            ? 'text-emerald-600 dark:text-emerald-400'
+                            : act.category === 'SALIDA'
+                            ? 'text-rose-600 dark:text-rose-400'
+                            : 'text-[#1B4FD8] dark:text-blue-400'
+                        }`}>
+                          {act.amount != null ? `+${formatMoney(act.amount)}` : act.quantity != null ? `${act.isEntry ? '+' : '-'}${act.quantity} uds.` : '—'}
+                        </span>
+                      </div>
+                      <span className="inline-flex items-center gap-1 text-[10px] font-bold text-emerald-600 dark:text-emerald-400">
+                        <CheckCircle size={12} /> Auditado
+                      </span>
+                    </div>
+                  </div>
+                )
+              })}
             </div>
           </div>
         ) : (

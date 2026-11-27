@@ -314,7 +314,7 @@ export default function NewMovement() {
               <ArrowLeft size={17} />
             </button>
             <div>
-              <div className="flex items-center gap-1.5 text-[11px] font-bold text-slate-400 dark:text-zinc-500 uppercase tracking-wider">
+              <div className="hidden sm:flex items-center gap-1.5 text-[11px] font-bold text-slate-400 dark:text-zinc-500 uppercase tracking-wider">
                 <span className="hover:text-[#1B4FD8] cursor-pointer" onClick={() => requestLeave('/movimientos')}>
                   MÓDULO DE INVENTARIO
                 </span>
@@ -343,7 +343,7 @@ export default function NewMovement() {
               onClick={() => requestLeave('/movimientos')}
               className="px-4 py-2.5 rounded-xl border border-slate-200 dark:border-zinc-700 text-slate-600 dark:text-zinc-300 hover:bg-slate-50 dark:hover:bg-zinc-800 text-xs font-semibold transition-colors cursor-pointer"
             >
-              Cancelar [Esc]
+              Cancelar <span className="hidden sm:inline">[Esc]</span>
             </button>
             <button
               type="button"
@@ -352,7 +352,8 @@ export default function NewMovement() {
               className="px-5 py-2.5 rounded-xl bg-[#1B4FD8] hover:bg-[#163FBF] active:scale-95 text-white text-xs font-bold flex items-center gap-2 shadow-sm shadow-blue-600/25 transition-all cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
             >
               <Check size={16} strokeWidth={2.5} />
-              <span>{isEditing ? 'Guardar Cambios [F2]' : 'Registrar en Kardex [F2]'}</span>
+              <span className="sm:hidden">{isEditing ? 'Guardar' : 'Registrar'}</span>
+              <span className="hidden sm:inline">{isEditing ? 'Guardar Cambios [F2]' : 'Registrar en Kardex [F2]'}</span>
             </button>
           </div>
         </div>
@@ -1047,6 +1048,37 @@ export default function NewMovement() {
       )}
       {/* Modal de confirmación para descartar cambios */}
       {DiscardModalComponent}
+
+      {/* Sticky Mobile Bottom Action Bar */}
+      <div className="lg:hidden fixed bottom-0 left-0 right-0 z-40 bg-white/95 dark:bg-[#141417]/95 backdrop-blur-md p-3 border-t border-slate-200 dark:border-zinc-800 flex items-center justify-between gap-2 shadow-lg">
+        <div className="min-w-0 flex-1">
+          <span className="text-[10px] uppercase font-bold text-slate-400 block leading-tight truncate">
+            {type === 'entrada' ? 'Ingreso a Almacén' : 'Salida de Almacén'}
+          </span>
+          <span className="text-xs font-bold text-slate-800 dark:text-zinc-200 truncate block">
+            {quantity} unidades · {reason}
+          </span>
+        </div>
+        <div className="flex items-center gap-2 shrink-0">
+          <button
+            type="button"
+            onClick={() => requestLeave('/movimientos')}
+            className="px-3 py-2 rounded-xl border border-slate-200 dark:border-zinc-700 text-slate-700 dark:text-zinc-200 text-xs font-semibold cursor-pointer"
+          >
+            Cancelar
+          </button>
+          <button
+            type="button"
+            disabled={isProcessing || isInsufficientStock || !productId}
+            onClick={handleSubmit}
+            className="px-4 py-2 rounded-xl bg-[#1B4FD8] hover:bg-[#163FBF] text-white text-xs font-bold flex items-center gap-1.5 shadow-sm shadow-blue-600/30 cursor-pointer disabled:opacity-50"
+          >
+            <Check size={15} strokeWidth={2.5} />
+            <span>{isEditing ? 'Guardar' : 'Registrar'}</span>
+          </button>
+        </div>
+      </div>
+
     </AppLayout>
   )
 }

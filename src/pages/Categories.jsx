@@ -568,8 +568,8 @@ export default function Categories() {
                 title="Descargar catálogo de categorías en Excel / CSV"
               >
                 <FileSpreadsheet size={15} className="text-emerald-600 dark:text-emerald-400" />
-                <span className="hidden xs:inline">Exportar Excel</span>
-                <span className="xs:hidden">Excel</span>
+                <span className="hidden sm:inline">Exportar Excel</span>
+                <span className="sm:hidden">Excel</span>
               </button>
 
               {/* Primary New Category Button */}

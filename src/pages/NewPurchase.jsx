@@ -309,7 +309,7 @@ export default function NewPurchase() {
               <ArrowLeft size={16} />
             </button>
             <div>
-              <div className="flex items-center gap-1.5 text-[11px] font-bold text-slate-400 dark:text-zinc-500 uppercase tracking-wider">
+              <div className="hidden sm:flex items-center gap-1.5 text-[11px] font-bold text-slate-400 dark:text-zinc-500 uppercase tracking-wider">
                 <span className="hover:text-[#1B4FD8] cursor-pointer" onClick={() => requestLeave('/compras')}>MÓDULO DE ADQUISICIONES</span>
                 <span>/</span>
                 <span className="hover:text-[#1B4FD8] cursor-pointer" onClick={() => requestLeave('/compras')}>COMPRAS</span>
@@ -390,7 +390,7 @@ export default function NewPurchase() {
                   required
                   className="w-full bg-slate-50/70 dark:bg-zinc-800/80 border border-slate-200/80 dark:border-zinc-700 rounded-xl px-3 py-2 text-xs sm:text-sm text-slate-900 dark:text-white outline-none focus:border-[#1B4FD8] focus:bg-white dark:focus:bg-zinc-900 font-medium cursor-pointer"
                 >
-                  <option value="">Selecciona un proveedor registrado del catálogo…</option>
+                  <option value="">Seleccionar proveedor registrado…</option>
                   {suppliers.map(s => (
                     <option key={s.id} value={s.id}>
                       {s.name} {s.ruc ? `— RUC: ${s.ruc}` : ''} {s.phone ? `(${s.phone})` : ''}

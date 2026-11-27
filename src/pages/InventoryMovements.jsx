@@ -636,8 +636,8 @@ export default function InventoryMovements() {
                 title="Descargar Kardex en formato CSV / Excel"
               >
                 <FileSpreadsheet size={15} className="text-emerald-600 dark:text-emerald-400" />
-                <span className="hidden xs:inline">Exportar Excel</span>
-                <span className="xs:hidden">Excel</span>
+                <span className="hidden sm:inline">Exportar Excel</span>
+                <span className="sm:hidden">Excel</span>
               </button>
 
               {/* Registrar Movimiento Primary Button */}
