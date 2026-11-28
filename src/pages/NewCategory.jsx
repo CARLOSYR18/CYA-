@@ -790,7 +790,7 @@ export default function NewCategory() {
               {name.trim() || 'Nueva Categoría'}
             </span>
             <span className="text-xs font-bold text-slate-800 dark:text-zinc-200 truncate block">
-              {colorTheme?.label || 'Familia'}
+              {selectedTheme?.label || 'Familia'}
             </span>
           </div>
           <div className="flex items-center gap-2 shrink-0">
