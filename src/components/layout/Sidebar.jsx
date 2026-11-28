@@ -589,7 +589,7 @@ export default function Sidebar({ isOpen, onClose, isCollapsed = false, onToggle
               <p className="text-[13px] font-bold text-slate-900 dark:text-zinc-100 mt-2 leading-tight">¿Necesitas ayuda?</p>
               <p className="text-[11px] text-slate-500 dark:text-zinc-400 mt-0.5">Contáctanos en soporte</p>
               <a
-                href="https://wa.me/51987654321?text=Hola,%20necesito%20soporte%20con%20el%20sistema%20ERP"
+                href="https://wa.me/51940557521?text=Hola,%20necesito%20soporte%20con%20el%20sistema%20ERP"
                 target="_blank"
                 rel="noreferrer"
                 className="mt-3 w-full py-2.5 px-4 rounded-xl bg-blue-600 hover:bg-blue-700 active:scale-[0.98] text-white font-semibold text-xs flex items-center justify-center gap-1.5 shadow-md shadow-blue-600/30 transition-all cursor-pointer"
