@@ -13,6 +13,7 @@ import AppLayout from '../components/layout/AppLayout'
 import EmptyState from '../components/ui/EmptyState'
 import Modal from '../components/ui/Modal'
 import PageHeaderBadge from '../components/ui/PageHeaderBadge'
+import CustomSelect from '../components/ui/CustomSelect'
 import { getClientsHistory } from '../lib/clientHistory'
 import { clientsService } from '../services/clientsService'
 
@@ -543,16 +544,19 @@ export default function Clients() {
                 <span className="hidden sm:inline-block font-mono font-bold text-xs text-blue-700 dark:text-blue-400 bg-blue-50 dark:bg-blue-950/40 px-2 py-0.5 rounded-md border border-blue-200/60 dark:border-blue-900/40">
                   {fmt(stats.totalSpentAll)}
                 </span>
-                <div className="inline-flex items-center bg-slate-50 dark:bg-zinc-800/80 border border-slate-200/80 dark:border-zinc-700 rounded-lg px-2 py-0.5 text-xs">
-                  <select
+                <div className="w-[145px] shrink-0">
+                  <CustomSelect
+                    compact
+                    align="right"
+                    searchable={false}
                     value={chartPeriod}
                     onChange={(e) => setChartPeriod(e.target.value)}
-                    className="bg-transparent text-xs text-slate-600 dark:text-zinc-300 font-semibold outline-none cursor-pointer"
-                  >
-                    <option value="6MONTHS" className="dark:bg-zinc-900">Últimos 6 meses</option>
-                    <option value="30DAYS" className="dark:bg-zinc-900">Últimos 30 días</option>
-                    <option value="YEAR" className="dark:bg-zinc-900">Este año</option>
-                  </select>
+                    options={[
+                      { value: '6MONTHS', label: 'Últimos 6 meses' },
+                      { value: '30DAYS', label: 'Últimos 30 días' },
+                      { value: 'YEAR', label: 'Este año' }
+                    ]}
+                  />
                 </div>
               </div>
             </div>
@@ -855,19 +859,20 @@ export default function Clients() {
             {/* Sort & View Mode Controls */}
             <div className="flex flex-wrap items-center gap-2">
               {/* Sort Selector */}
-              <div className="flex items-center gap-1.5 bg-slate-50 dark:bg-zinc-800/60 border border-slate-200/80 dark:border-zinc-700 rounded-lg px-2.5 py-1.5">
-                <ArrowUpDown size={13} className="text-slate-400 dark:text-zinc-500 shrink-0" />
-                <span className="text-[11px] text-slate-400 dark:text-zinc-500 font-medium shrink-0">Ordenar:</span>
-                <select
+              <div className="w-[165px] shrink-0">
+                <CustomSelect
+                  compact
+                  icon={ArrowUpDown}
+                  searchable={false}
                   value={sortBy}
                   onChange={(e) => setSortBy(e.target.value)}
-                  className="bg-transparent text-xs text-slate-700 dark:text-zinc-200 font-semibold outline-none cursor-pointer"
-                >
-                  <option value="spent" className="dark:bg-[#141417]">Mayor inversión</option>
-                  <option value="sales" className="dark:bg-[#141417]">Más compras</option>
-                  <option value="recent" className="dark:bg-[#141417]">Más reciente</option>
-                  <option value="name" className="dark:bg-[#141417]">Nombre A-Z</option>
-                </select>
+                  options={[
+                    { value: 'spent', label: 'Mayor inversión' },
+                    { value: 'sales', label: 'Más compras' },
+                    { value: 'recent', label: 'Más reciente' },
+                    { value: 'name', label: 'Nombre A-Z' }
+                  ]}
+                />
               </div>
 
               {/* View Mode Toggle */}
@@ -1334,15 +1339,20 @@ export default function Clients() {
               {/* Page Size Select */}
               <div className="flex items-center gap-1.5 pl-2 border-l border-slate-200 dark:border-zinc-700">
                 <span className="text-[11px] text-slate-400">Mostrar:</span>
-                <select
-                  value={pageSize}
-                  onChange={(e) => setPageSize(Number(e.target.value))}
-                  className="bg-slate-50 dark:bg-zinc-800 border border-slate-200 dark:border-zinc-700 rounded-lg px-2 py-0.5 text-xs text-slate-700 dark:text-zinc-200 font-semibold outline-none cursor-pointer"
-                >
-                  <option value={12} className="dark:bg-[#141417]">12</option>
-                  <option value={24} className="dark:bg-[#141417]">24</option>
-                  <option value={48} className="dark:bg-[#141417]">48</option>
-                </select>
+                <div className="w-[70px]">
+                  <CustomSelect
+                    compact
+                    align="right"
+                    searchable={false}
+                    value={String(pageSize)}
+                    onChange={(e) => setPageSize(Number(e.target.value))}
+                    options={[
+                      { value: '12', label: '12' },
+                      { value: '24', label: '24' },
+                      { value: '48', label: '48' }
+                    ]}
+                  />
+                </div>
               </div>
             </div>
 

@@ -178,7 +178,7 @@ export default function Topbar({ title, onOpenSidebar, isCollapsed = false, onTo
 
         <div className="flex items-center gap-2 sm:gap-2.5 min-w-0">
           <div className="hidden sm:block w-[3px] h-5 rounded-full bg-blue-600 shrink-0" />
-          <h1 className="font-display font-bold text-[15px] sm:text-[17px] text-slate-800 dark:text-slate-100 tracking-tight truncate max-w-[140px] xs:max-w-[190px] sm:max-w-none">
+          <h1 className="font-display font-bold text-[15px] sm:text-[17px] text-slate-800 dark:text-slate-100 tracking-tight truncate max-w-[160px] sm:max-w-none">
             {title}
           </h1>
         </div>

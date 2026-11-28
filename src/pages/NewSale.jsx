@@ -944,7 +944,7 @@ export default function NewSale() {
 
                       {/* Cantidad Stepper */}
                       <td className="py-2.5 px-3">
-                        <div className="flex items-center justify-center border border-slate-200 dark:border-zinc-700 rounded-lg bg-slate-50 dark:bg-zinc-800 overflow-hidden w-26 mx-auto">
+                        <div className="flex items-center justify-center border border-slate-200 dark:border-zinc-700 rounded-lg bg-slate-50 dark:bg-zinc-800 overflow-hidden w-24 mx-auto">
                           <button
                             type="button"
                             onClick={() => updateItem(idx, { quantity: Math.max(1, Number(it.quantity || 1) - 1) })}

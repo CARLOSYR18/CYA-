@@ -13,6 +13,7 @@ import AppLayout from '../components/layout/AppLayout'
 import Modal from '../components/ui/Modal'
 import EmptyState from '../components/ui/EmptyState'
 import PageHeaderBadge from '../components/ui/PageHeaderBadge'
+import CustomSelect from '../components/ui/CustomSelect'
 import { categoriesService } from '../services/categoriesService'
 import { productsService } from '../services/productsService'
 
@@ -591,26 +592,27 @@ export default function Categories() {
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-3.5 animate-fade-in">
 
             {/* Card 1: SKUs / Familias en Catálogo */}
-            <div className="bg-white dark:bg-[#141417] rounded-xl border border-slate-200/90 dark:border-zinc-800/90 p-4 shadow-2xs hover:border-slate-300 dark:hover:border-zinc-700 transition-all flex flex-col justify-between">
+            <div className="bg-white dark:bg-[#141417] rounded-xl border border-slate-200/90 dark:border-zinc-800/90 p-3 sm:p-4 shadow-2xs hover:border-slate-300 dark:hover:border-zinc-700 transition-all flex flex-col justify-between min-w-0">
               <div>
-                <div className="flex items-center justify-between text-xs mb-1">
-                  <span className="font-bold text-slate-500 dark:text-zinc-400 uppercase tracking-wider text-[11px]">
-                    SKUS EN CATÁLOGO
+                <div className="flex items-center justify-between gap-1 text-xs mb-1">
+                  <span className="font-bold text-slate-500 dark:text-zinc-400 uppercase tracking-wider text-[10px] sm:text-[11px] truncate min-w-0 flex-1">
+                    SKUS CATÁLOGO
                   </span>
-                  <span className="text-[10px] font-mono font-semibold px-1.5 py-0.5 rounded bg-blue-50 text-[#1B4FD8] dark:bg-blue-950/40 dark:text-blue-300 border border-blue-200/60 dark:border-blue-900/40">
-                    CATÁLOGO MAESTRO
+                  <span className="text-[9px] sm:text-[10px] font-mono font-semibold px-1.5 py-0.5 rounded bg-blue-50 text-[#1B4FD8] dark:bg-blue-950/40 dark:text-blue-300 border border-blue-200/60 dark:border-blue-900/40 shrink-0 whitespace-nowrap">
+                    <span className="hidden sm:inline">CATÁLOGO MAESTRO</span>
+                    <span className="sm:hidden">CATÁLOGO</span>
                   </span>
                 </div>
-                <div className="text-2xl font-bold font-mono text-slate-900 dark:text-white tracking-tight mt-1">
+                <div className="text-lg sm:text-2xl font-bold font-mono text-slate-900 dark:text-white tracking-tight mt-0.5 sm:mt-1 truncate">
                   {loading ? '…' : stats.classifiedProducts}
-                  <span className="text-xs font-sans font-normal text-slate-400 ml-1.5">artículos</span>
+                  <span className="text-[10px] sm:text-xs font-sans font-normal text-slate-400 ml-1">artículos</span>
                 </div>
               </div>
 
-              <div className="mt-3 pt-2.5 border-t border-slate-100 dark:border-zinc-800 text-[11px] text-slate-500 dark:text-zinc-400">
-                <div className="flex items-center justify-between">
-                  <span>Familias: <strong className="text-slate-800 dark:text-zinc-200 font-mono">{stats.totalCategories}</strong></span>
-                  <span>Activas: <strong className="text-slate-800 dark:text-zinc-200 font-mono">{stats.activeCategoriesCount}</strong></span>
+              <div className="mt-2.5 sm:mt-3 pt-2 sm:pt-2.5 border-t border-slate-100 dark:border-zinc-800 text-[10px] sm:text-[11px] text-slate-500 dark:text-zinc-400">
+                <div className="flex items-center justify-between gap-1">
+                  <span className="truncate">Familias: <strong className="text-slate-800 dark:text-zinc-200 font-mono">{stats.totalCategories}</strong></span>
+                  <span className="truncate">Activas: <strong className="text-slate-800 dark:text-zinc-200 font-mono">{stats.activeCategoriesCount}</strong></span>
                 </div>
                 {/* Segmented bar */}
                 <div className="w-full bg-slate-100 dark:bg-zinc-800 h-1.5 rounded-full overflow-hidden mt-1.5 flex">
@@ -629,67 +631,69 @@ export default function Categories() {
             </div>
 
             {/* Card 2: Valor del Inventario */}
-            <div className="bg-white dark:bg-[#141417] rounded-xl border border-slate-200/90 dark:border-zinc-800/90 p-4 shadow-2xs hover:border-slate-300 dark:hover:border-zinc-700 transition-all flex flex-col justify-between">
+            <div className="bg-white dark:bg-[#141417] rounded-xl border border-slate-200/90 dark:border-zinc-800/90 p-3 sm:p-4 shadow-2xs hover:border-slate-300 dark:hover:border-zinc-700 transition-all flex flex-col justify-between min-w-0">
               <div>
-                <div className="flex items-center justify-between text-xs mb-1">
-                  <span className="font-bold text-slate-500 dark:text-zinc-400 uppercase tracking-wider text-[11px]">
-                    VALOR DEL INVENTARIO
+                <div className="flex items-center justify-between gap-1 text-xs mb-1">
+                  <span className="font-bold text-slate-500 dark:text-zinc-400 uppercase tracking-wider text-[10px] sm:text-[11px] truncate min-w-0 flex-1">
+                    VALOR INVENTARIO
                   </span>
-                  <span className="text-[10px] font-mono font-semibold px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300 border border-emerald-200/60 dark:border-emerald-900/40">
-                    CAPITAL ACTIVO
+                  <span className="text-[9px] sm:text-[10px] font-mono font-semibold px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300 border border-emerald-200/60 dark:border-emerald-900/40 shrink-0 whitespace-nowrap">
+                    <span className="hidden sm:inline">CAPITAL ACTIVO</span>
+                    <span className="sm:hidden">CAPITAL</span>
                   </span>
                 </div>
-                <div className="text-2xl font-bold font-mono text-slate-900 dark:text-white tracking-tight mt-1">
+                <div className="text-lg sm:text-2xl font-bold font-mono text-slate-900 dark:text-white tracking-tight mt-0.5 sm:mt-1 truncate">
                   {loading ? '…' : fmt(stats.totalValuation)}
                 </div>
               </div>
 
-              <div className="mt-3 pt-2.5 border-t border-slate-100 dark:border-zinc-800 flex items-center justify-between text-[11px] text-slate-500 dark:text-zinc-400">
-                <span className="flex items-center gap-1 text-emerald-600 dark:text-emerald-400 font-semibold">
-                  <TrendingUp size={12} /> +15.2% valorizado
+              <div className="mt-2.5 sm:mt-3 pt-2 sm:pt-2.5 border-t border-slate-100 dark:border-zinc-800 flex items-center justify-between gap-1 text-[10px] sm:text-[11px] text-slate-500 dark:text-zinc-400">
+                <span className="flex items-center gap-0.5 text-emerald-600 dark:text-emerald-400 font-semibold truncate">
+                  <TrendingUp size={11} className="shrink-0" /> +15.2%
                 </span>
-                <span className="font-mono text-slate-400">100% en almacén</span>
+                <span className="font-mono text-slate-400 truncate">En almacén</span>
               </div>
             </div>
 
             {/* Card 3: Unidades en Almacén */}
-            <div className="bg-white dark:bg-[#141417] rounded-xl border border-slate-200/90 dark:border-zinc-800/90 p-4 shadow-2xs hover:border-slate-300 dark:hover:border-zinc-700 transition-all flex flex-col justify-between">
+            <div className="bg-white dark:bg-[#141417] rounded-xl border border-slate-200/90 dark:border-zinc-800/90 p-3 sm:p-4 shadow-2xs hover:border-slate-300 dark:hover:border-zinc-700 transition-all flex flex-col justify-between min-w-0">
               <div>
-                <div className="flex items-center justify-between text-xs mb-1">
-                  <span className="font-bold text-slate-500 dark:text-zinc-400 uppercase tracking-wider text-[11px]">
-                    UNIDADES EN ALMACÉN
+                <div className="flex items-center justify-between gap-1 text-xs mb-1">
+                  <span className="font-bold text-slate-500 dark:text-zinc-400 uppercase tracking-wider text-[10px] sm:text-[11px] truncate min-w-0 flex-1">
+                    UNIDADES
                   </span>
-                  <span className="text-[10px] font-mono font-semibold px-1.5 py-0.5 rounded bg-purple-50 text-purple-700 dark:bg-purple-950/40 dark:text-purple-300 border border-purple-200/60 dark:border-purple-900/40">
-                    STOCK AUDITADO
+                  <span className="text-[9px] sm:text-[10px] font-mono font-semibold px-1.5 py-0.5 rounded bg-purple-50 text-purple-700 dark:bg-purple-950/40 dark:text-purple-300 border border-purple-200/60 dark:border-purple-900/40 shrink-0 whitespace-nowrap">
+                    <span className="hidden sm:inline">STOCK AUDITADO</span>
+                    <span className="sm:hidden">STOCK</span>
                   </span>
                 </div>
-                <div className="text-2xl font-bold font-mono text-slate-900 dark:text-white tracking-tight mt-1">
+                <div className="text-lg sm:text-2xl font-bold font-mono text-slate-900 dark:text-white tracking-tight mt-0.5 sm:mt-1 truncate">
                   {loading ? '…' : `${fmtN(stats.totalStock)}`}
-                  <span className="text-xs font-sans font-normal text-slate-400 ml-1.5">unidades</span>
+                  <span className="text-[10px] sm:text-xs font-sans font-normal text-slate-400 ml-1">uds.</span>
                 </div>
               </div>
 
-              <div className="mt-3 pt-2.5 border-t border-slate-100 dark:border-zinc-800 flex items-center justify-between text-[11px] text-slate-500 dark:text-zinc-400">
-                <span>Control Kardex central</span>
-                <span className="font-mono font-semibold text-slate-700 dark:text-zinc-300">
-                  {stats.totalCategories} familias activas
+              <div className="mt-2.5 sm:mt-3 pt-2 sm:pt-2.5 border-t border-slate-100 dark:border-zinc-800 flex items-center justify-between gap-1 text-[10px] sm:text-[11px] text-slate-500 dark:text-zinc-400">
+                <span className="truncate">Control Kardex</span>
+                <span className="font-mono font-semibold text-slate-700 dark:text-zinc-300 shrink-0">
+                  {stats.totalCategories} fam.
                 </span>
               </div>
             </div>
 
             {/* Card 4: Alertas de Stock */}
-            <div className="bg-white dark:bg-[#141417] rounded-xl border border-slate-200/90 dark:border-zinc-800/90 p-4 shadow-2xs hover:border-slate-300 dark:hover:border-zinc-700 transition-all flex flex-col justify-between">
+            <div className="bg-white dark:bg-[#141417] rounded-xl border border-slate-200/90 dark:border-zinc-800/90 p-3 sm:p-4 shadow-2xs hover:border-slate-300 dark:hover:border-zinc-700 transition-all flex flex-col justify-between min-w-0">
               <div>
-                <div className="flex items-center justify-between text-xs mb-1">
-                  <span className="font-bold text-slate-500 dark:text-zinc-400 uppercase tracking-wider text-[11px]">
-                    ALERTAS DE STOCK
+                <div className="flex items-center justify-between gap-1 text-xs mb-1">
+                  <span className="font-bold text-slate-500 dark:text-zinc-400 uppercase tracking-wider text-[10px] sm:text-[11px] truncate min-w-0 flex-1">
+                    ALERTAS STOCK
                   </span>
-                  <span className={`text-[10px] font-mono font-semibold px-1.5 py-0.5 rounded border ${
+                  <span className={`text-[9px] sm:text-[10px] font-mono font-semibold px-1.5 py-0.5 rounded border shrink-0 whitespace-nowrap ${
                     stats.alertCategoriesCount > 0
                       ? 'bg-rose-50 text-rose-700 dark:bg-rose-950/40 dark:text-rose-300 border-rose-200/60 dark:border-rose-900/40'
                       : 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300 border-emerald-200/60 dark:border-emerald-900/40'
                   }`}>
-                    {stats.alertCategoriesCount > 0 ? 'NIVEL CRÍTICO' : 'STOCK ÓPTIMO'}
+                    {stats.alertCategoriesCount > 0 ? 'CRÍTICO' : 'ÓPTIMO'}
                   </span>
                 </div>
                 <div className={`text-2xl font-bold font-mono tracking-tight mt-1 ${
@@ -729,16 +733,19 @@ export default function Categories() {
                       Rotación & Capital de Inventario
                     </h3>
                   </div>
-                  <div className="inline-flex items-center bg-slate-50 dark:bg-zinc-800/80 border border-slate-200/80 dark:border-zinc-700 rounded-lg px-2 py-0.5 text-xs">
-                    <select
+                  <div className="w-[148px] shrink-0">
+                    <CustomSelect
+                      compact
+                      align="right"
+                      searchable={false}
                       value={chartMetric}
                       onChange={(e) => setChartMetric(e.target.value)}
-                      className="bg-transparent text-xs text-slate-600 dark:text-zinc-300 font-semibold outline-none cursor-pointer"
-                    >
-                      <option value="VALUATION" className="dark:bg-zinc-900">Últimos 6 meses</option>
-                      <option value="STOCK" className="dark:bg-zinc-900">Últimos 30 días</option>
-                      <option value="SKUS" className="dark:bg-zinc-900">Este año</option>
-                    </select>
+                      options={[
+                        { value: 'VALUATION', label: 'Últimos 6 meses' },
+                        { value: 'STOCK', label: 'Últimos 30 días' },
+                        { value: 'SKUS', label: 'Este año' }
+                      ]}
+                    />
                   </div>
                 </div>
 
@@ -1060,19 +1067,20 @@ export default function Categories() {
 
             {/* Sort & View Mode */}
             <div className="flex items-center justify-between lg:justify-end gap-2 w-full lg:w-auto">
-              <div className="flex items-center gap-1.5 bg-slate-50 dark:bg-zinc-800/80 border border-slate-200 dark:border-zinc-700 rounded-xl px-2.5 py-1.5">
-                <ArrowUpDown size={13} className="text-slate-400 dark:text-zinc-500 shrink-0" />
-                <span className="text-[11px] text-slate-400 dark:text-zinc-500 font-medium shrink-0">Ordenar:</span>
-                <select
+              <div className="w-[175px] sm:w-[195px] shrink-0">
+                <CustomSelect
+                  compact
+                  icon={ArrowUpDown}
+                  searchable={false}
                   value={sortBy}
                   onChange={(e) => setSortBy(e.target.value)}
-                  className="bg-transparent text-xs text-slate-700 dark:text-zinc-200 font-semibold outline-none cursor-pointer"
-                >
-                  <option value="valuation" className="dark:bg-zinc-900">Mayor valor S/</option>
-                  <option value="products" className="dark:bg-zinc-900">Más productos (SKUs)</option>
-                  <option value="stock" className="dark:bg-zinc-900">Mayor stock</option>
-                  <option value="name" className="dark:bg-zinc-900">Nombre A-Z</option>
-                </select>
+                  options={[
+                    { value: 'valuation', label: 'Mayor valor S/' },
+                    { value: 'products', label: 'Más productos (SKUs)' },
+                    { value: 'stock', label: 'Mayor stock' },
+                    { value: 'name', label: 'Nombre A-Z' }
+                  ]}
+                />
               </div>
 
               {/* View Switch */}

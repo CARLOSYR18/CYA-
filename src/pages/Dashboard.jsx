@@ -1346,7 +1346,7 @@ function DashboardContent() {
                     <TrendingUp size={14} />
                   </div>
                 </div>
-                <div className="text-base xs:text-lg sm:text-[26px] font-black text-slate-900 dark:text-white tracking-tight mt-1 sm:mt-1.5 font-sans truncate">
+                <div className="text-base sm:text-[26px] font-black text-slate-900 dark:text-white tracking-tight mt-1 sm:mt-1.5 font-sans truncate">
                   {formatMoney(currentMonthMetrics.facturacionMes)}
                 </div>
                 <div className="flex items-center gap-1 text-[10px] sm:text-[11px] font-bold text-emerald-600 dark:text-emerald-400 mt-0.5 sm:mt-1 truncate">
@@ -1393,7 +1393,7 @@ function DashboardContent() {
                     <Wallet size={14} />
                   </div>
                 </div>
-                <div className="text-base xs:text-lg sm:text-[26px] font-black text-slate-900 dark:text-white tracking-tight mt-1 sm:mt-1.5 font-sans truncate">
+                <div className="text-base sm:text-[26px] font-black text-slate-900 dark:text-white tracking-tight mt-1 sm:mt-1.5 font-sans truncate">
                   {formatMoney(currentMonthMetrics.capitalInventario)}
                 </div>
                 <div className="flex items-center gap-1 text-[10px] sm:text-[11px] font-bold text-indigo-600 dark:text-indigo-400 mt-0.5 sm:mt-1 truncate">
@@ -1439,7 +1439,7 @@ function DashboardContent() {
                     <Boxes size={14} />
                   </div>
                 </div>
-                <div className="text-base xs:text-lg sm:text-[26px] font-black text-slate-900 dark:text-white tracking-tight mt-1 sm:mt-1.5 font-sans truncate">
+                <div className="text-base sm:text-[26px] font-black text-slate-900 dark:text-white tracking-tight mt-1 sm:mt-1.5 font-sans truncate">
                   {currentMonthMetrics.totalSkus} SKUs
                 </div>
                 <div className="flex items-center gap-1 text-[10px] sm:text-[11px] font-bold text-cyan-600 dark:text-cyan-400 mt-0.5 sm:mt-1 truncate">
@@ -1509,7 +1509,7 @@ function DashboardContent() {
                     <DollarSign size={14} />
                   </div>
                 </div>
-                <div className="text-base xs:text-lg sm:text-[26px] font-black text-slate-900 dark:text-white tracking-tight mt-1 sm:mt-1.5 font-sans truncate">
+                <div className="text-base sm:text-[26px] font-black text-slate-900 dark:text-white tracking-tight mt-1 sm:mt-1.5 font-sans truncate">
                   {formatMoney(currentMonthMetrics.facturacionMes)}
                 </div>
                 <div className="flex items-center gap-1 text-[10px] sm:text-[11px] font-bold text-purple-600 dark:text-purple-400 mt-0.5 sm:mt-1 truncate">

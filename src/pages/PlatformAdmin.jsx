@@ -20,6 +20,7 @@ import {
 } from 'lucide-react'
 import AppLayout from '../components/layout/AppLayout'
 import Modal from '../components/ui/Modal'
+import CustomSelect from '../components/ui/CustomSelect'
 import { useAuth } from '../context/AuthContext'
 import { platformAdminService } from '../services/platformAdminService'
 import { PLAN_PRICING } from '../lib/planLimits'
@@ -521,33 +522,35 @@ export default function PlatformAdmin() {
             <form onSubmit={handleSavePlan} className="space-y-4 pt-2">
               <div>
                 <label className="label">Plan asignado</label>
-                <select
+                <CustomSelect
+                  searchable={false}
                   value={editPlan}
                   onChange={(e) => setEditPlan(e.target.value)}
-                  className="field"
-                >
-                  <option value="free">Free (Gratuito)</option>
-                  <option value="pro">Pro (Ilimitado)</option>
-                </select>
+                  options={[
+                    { value: 'free', label: 'Free (Gratuito)' },
+                    { value: 'pro', label: 'Pro (Ilimitado)' }
+                  ]}
+                />
               </div>
 
               {editPlan === 'pro' && (
                 <div className="space-y-4 p-4 rounded-2xl bg-slate-50 border border-slate-200/80 animate-fade-in">
                   <div>
                     <label className="label">Periodo del Plan</label>
-                    <select
+                    <CustomSelect
+                      searchable={false}
                       value={editPeriod}
                       onChange={(e) => {
                         const p = e.target.value
                         setEditPeriod(p)
                         setEditMonths(p === 'anual' ? 12 : p === 'semestral' ? 6 : 3)
                       }}
-                      className="field"
-                    >
-                      <option value="trimestral">Trimestral (S/ {PLAN_PRICING.trimestral.price})</option>
-                      <option value="semestral">Semestral (S/ {PLAN_PRICING.semestral.price})</option>
-                      <option value="anual">Anual (S/ {PLAN_PRICING.anual.price})</option>
-                    </select>
+                      options={[
+                        { value: 'trimestral', label: `Trimestral (S/ ${PLAN_PRICING.trimestral.price})` },
+                        { value: 'semestral', label: `Semestral (S/ ${PLAN_PRICING.semestral.price})` },
+                        { value: 'anual', label: `Anual (S/ ${PLAN_PRICING.anual.price})` }
+                      ]}
+                    />
                   </div>
 
                   <div>

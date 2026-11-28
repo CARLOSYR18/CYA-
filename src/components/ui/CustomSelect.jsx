@@ -13,6 +13,8 @@ export default function CustomSelect({
   name,
   className = '',
   dropdownClassName = '',
+  compact = false,
+  align = 'left',
   id
 }) {
   const [isOpen, setIsOpen] = useState(false)
@@ -128,7 +130,11 @@ export default function CustomSelect({
         onClick={() => {
           if (!disabled) setIsOpen((prev) => !prev)
         }}
-        className={`w-full bg-slate-50/80 dark:bg-zinc-800/80 border rounded-xl px-3 py-2 text-xs sm:text-sm text-left flex items-center justify-between gap-2 transition-all cursor-pointer select-none outline-none ${
+        className={`w-full bg-slate-50/80 dark:bg-zinc-800/80 border flex items-center justify-between gap-2 transition-all cursor-pointer select-none outline-none text-left ${
+          compact
+            ? 'rounded-lg px-2.5 py-1 text-xs font-semibold'
+            : 'rounded-xl px-3 py-2 text-xs sm:text-sm'
+        } ${
           isOpen
             ? 'border-[#1B4FD8] ring-2 ring-[#1B4FD8]/15 bg-white dark:bg-zinc-900 shadow-sm'
             : 'border-slate-200/90 dark:border-zinc-700/90 hover:border-slate-300 dark:hover:border-zinc-600'
@@ -160,7 +166,9 @@ export default function CustomSelect({
       {/* Dropdown Popover */}
       {isOpen && (
         <div
-          className={`absolute z-50 left-0 right-0 top-full mt-1.5 w-full min-w-[220px] max-w-full bg-white dark:bg-[#18181b] border border-slate-200 dark:border-zinc-700/90 rounded-2xl shadow-xl overflow-hidden animate-slide-up flex flex-col ${dropdownClassName}`}
+          className={`absolute z-50 top-full mt-1.5 w-full min-w-[180px] sm:min-w-[210px] max-w-[calc(100vw-2rem)] bg-white dark:bg-[#18181b] border border-slate-200 dark:border-zinc-700/90 rounded-2xl shadow-xl overflow-hidden animate-slide-up flex flex-col ${
+            align === 'right' ? 'right-0 left-auto' : 'left-0 right-0'
+          } ${dropdownClassName}`}
           style={{
             maxHeight: 'min(320px, 60vh)',
             boxShadow: '0 12px 30px -4px rgba(15, 23, 42, 0.2), 0 4px 12px -2px rgba(15, 23, 42, 0.1)'

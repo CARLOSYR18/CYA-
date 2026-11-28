@@ -11,6 +11,7 @@ import {
 import AppLayout from '../components/layout/AppLayout'
 import Modal from '../components/ui/Modal'
 import EmptyState from '../components/ui/EmptyState'
+import CustomSelect from '../components/ui/CustomSelect'
 import { usersService } from '../services/usersService'
 import { companySettingsService } from '../services/companySettingsService'
 import { getLimits } from '../lib/planLimits'
@@ -448,28 +449,28 @@ export default function Users() {
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-4 animate-fade-in">
 
             {/* Card 1: Colaboradores Registrados */}
-            <div className="bg-white dark:bg-[#141417] rounded-xl border border-slate-200/90 dark:border-zinc-800/90 p-4 shadow-2xs hover:border-slate-300 dark:hover:border-zinc-700 transition-all flex flex-col justify-between">
+            <div className="bg-white dark:bg-[#141417] rounded-xl border border-slate-200/90 dark:border-zinc-800/90 p-3 sm:p-4 shadow-2xs hover:border-slate-300 dark:hover:border-zinc-700 transition-all flex flex-col justify-between min-w-0">
               <div>
-                <div className="flex items-center justify-between text-xs mb-1">
-                  <span className="font-bold text-slate-500 dark:text-zinc-400 uppercase tracking-wider text-[11px] flex items-center gap-1.5">
-                    <UsersIcon size={13} className="text-[#1B4FD8]" />
-                    COLABORADORES REGISTRADOS
+                <div className="flex items-center justify-between gap-1 text-xs mb-1">
+                  <span className="font-bold text-slate-500 dark:text-zinc-400 uppercase tracking-wider text-[10px] sm:text-[11px] flex items-center gap-1 min-w-0 flex-1 truncate">
+                    <UsersIcon size={13} className="text-[#1B4FD8] shrink-0" />
+                    <span className="truncate">COLABORADORES</span>
                   </span>
-                  <span className="text-[10px] font-mono font-semibold px-1.5 py-0.5 rounded bg-blue-50 text-[#1B4FD8] dark:bg-blue-950/40 dark:text-blue-300 border border-blue-200/60 dark:border-blue-900/40">
-                    DIRECTORIO RBAC
+                  <span className="text-[9px] sm:text-[10px] font-mono font-semibold px-1.5 py-0.5 rounded bg-blue-50 text-[#1B4FD8] dark:bg-blue-950/40 dark:text-blue-300 border border-blue-200/60 dark:border-blue-900/40 shrink-0 whitespace-nowrap">
+                    RBAC
                   </span>
                 </div>
-                <div className="text-2xl font-bold font-mono text-slate-900 dark:text-white tracking-tight mt-1">
+                <div className="text-lg sm:text-2xl font-bold font-mono text-slate-900 dark:text-white tracking-tight mt-0.5 sm:mt-1 truncate">
                   {loading ? '…' : `${stats.totalUsers}`}
                 </div>
               </div>
 
               <div>
-                <div className="mt-3 pt-2.5 border-t border-slate-100 dark:border-zinc-800 flex items-center justify-between text-[11px] text-slate-500 dark:text-zinc-400">
-                  <span className="text-[#1B4FD8] dark:text-blue-400 font-semibold">
-                    {stats.maxUsers === Infinity ? 'Plan Pro Ilimitado' : `Límite: ${stats.maxUsers} usuario(s)`}
+                <div className="mt-2.5 sm:mt-3 pt-2 sm:pt-2.5 border-t border-slate-100 dark:border-zinc-800 flex items-center justify-between gap-1 text-[10px] sm:text-[11px] text-slate-500 dark:text-zinc-400">
+                  <span className="text-[#1B4FD8] dark:text-blue-400 font-semibold truncate">
+                    {stats.maxUsers === Infinity ? 'Plan Pro Ilimitado' : `Límite: ${stats.maxUsers}`}
                   </span>
-                  <span className="font-mono text-slate-400">Capacidad equipo</span>
+                  <span className="font-mono text-slate-400 shrink-0 hidden sm:inline">Capacidad equipo</span>
                 </div>
                 <div className="w-full h-1.5 rounded-full bg-slate-100 dark:bg-zinc-800 overflow-hidden mt-1.5">
                   <div className="h-full rounded-full bg-gradient-to-r from-blue-600 to-indigo-600 w-full" />
@@ -478,28 +479,29 @@ export default function Users() {
             </div>
 
             {/* Card 2: Administradores */}
-            <div className="bg-white dark:bg-[#141417] rounded-xl border border-slate-200/90 dark:border-zinc-800/90 p-4 shadow-2xs hover:border-slate-300 dark:hover:border-zinc-700 transition-all flex flex-col justify-between">
+            <div className="bg-white dark:bg-[#141417] rounded-xl border border-slate-200/90 dark:border-zinc-800/90 p-3 sm:p-4 shadow-2xs hover:border-slate-300 dark:hover:border-zinc-700 transition-all flex flex-col justify-between min-w-0">
               <div>
-                <div className="flex items-center justify-between text-xs mb-1">
-                  <span className="font-bold text-slate-500 dark:text-zinc-400 uppercase tracking-wider text-[11px] flex items-center gap-1.5">
-                    <ShieldCheck size={13} className="text-purple-600" />
-                    ADMINISTRADORES
+                <div className="flex items-center justify-between gap-1 text-xs mb-1">
+                  <span className="font-bold text-slate-500 dark:text-zinc-400 uppercase tracking-wider text-[10px] sm:text-[11px] flex items-center gap-1 min-w-0 flex-1 truncate">
+                    <ShieldCheck size={13} className="text-purple-600 shrink-0" />
+                    <span className="truncate">ADMINS</span>
                   </span>
-                  <span className="text-[10px] font-mono font-semibold px-1.5 py-0.5 rounded bg-purple-50 text-purple-700 dark:bg-purple-950/40 dark:text-purple-300 border border-purple-200/60 dark:border-purple-900/40">
-                    ACCESO SUPREMO
+                  <span className="text-[9px] sm:text-[10px] font-mono font-semibold px-1.5 py-0.5 rounded bg-purple-50 text-purple-700 dark:bg-purple-950/40 dark:text-purple-300 border border-purple-200/60 dark:border-purple-900/40 shrink-0 whitespace-nowrap">
+                    <span className="hidden sm:inline">ACCESO SUPREMO</span>
+                    <span className="sm:hidden">ADMIN</span>
                   </span>
                 </div>
-                <div className="text-2xl font-bold font-mono text-purple-600 dark:text-purple-400 tracking-tight mt-1">
+                <div className="text-lg sm:text-2xl font-bold font-mono text-purple-600 dark:text-purple-400 tracking-tight mt-0.5 sm:mt-1 truncate">
                   {loading ? '…' : `${stats.adminCount}`}
                 </div>
               </div>
 
               <div>
-                <div className="mt-3 pt-2.5 border-t border-slate-100 dark:border-zinc-800 flex items-center justify-between text-[11px] text-slate-500 dark:text-zinc-400">
-                  <span className="text-purple-600 dark:text-purple-400 font-semibold">
-                    Control total del negocio
+                <div className="mt-2.5 sm:mt-3 pt-2 sm:pt-2.5 border-t border-slate-100 dark:border-zinc-800 flex items-center justify-between gap-1 text-[10px] sm:text-[11px] text-slate-500 dark:text-zinc-400">
+                  <span className="text-purple-600 dark:text-purple-400 font-semibold truncate">
+                    Control total
                   </span>
-                  <span className="font-mono text-slate-400">Dueño / Gerencia</span>
+                  <span className="font-mono text-slate-400 shrink-0 hidden sm:inline">Dueño / Gerencia</span>
                 </div>
                 <div className="w-full h-1.5 rounded-full bg-slate-100 dark:bg-zinc-800 overflow-hidden mt-1.5">
                   <div className="h-full rounded-full bg-gradient-to-r from-purple-500 to-indigo-500 w-full" />
@@ -508,28 +510,28 @@ export default function Users() {
             </div>
 
             {/* Card 3: Vendedores / Empleados */}
-            <div className="bg-white dark:bg-[#141417] rounded-xl border border-slate-200/90 dark:border-zinc-800/90 p-4 shadow-2xs hover:border-slate-300 dark:hover:border-zinc-700 transition-all flex flex-col justify-between">
+            <div className="bg-white dark:bg-[#141417] rounded-xl border border-slate-200/90 dark:border-zinc-800/90 p-3 sm:p-4 shadow-2xs hover:border-slate-300 dark:hover:border-zinc-700 transition-all flex flex-col justify-between min-w-0">
               <div>
-                <div className="flex items-center justify-between text-xs mb-1">
-                  <span className="font-bold text-slate-500 dark:text-zinc-400 uppercase tracking-wider text-[11px] flex items-center gap-1.5">
-                    <User size={13} className="text-emerald-600" />
-                    VENDEDORES / EMPLEADOS
+                <div className="flex items-center justify-between gap-1 text-xs mb-1">
+                  <span className="font-bold text-slate-500 dark:text-zinc-400 uppercase tracking-wider text-[10px] sm:text-[11px] flex items-center gap-1 min-w-0 flex-1 truncate">
+                    <User size={13} className="text-emerald-600 shrink-0" />
+                    <span className="truncate">VENDEDORES</span>
                   </span>
-                  <span className="text-[10px] font-mono font-semibold px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300 border border-emerald-200/60 dark:border-emerald-900/40">
-                    PUNTO DE VENTA
+                  <span className="text-[9px] sm:text-[10px] font-mono font-semibold px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300 border border-emerald-200/60 dark:border-emerald-900/40 shrink-0 whitespace-nowrap">
+                    POS
                   </span>
                 </div>
-                <div className="text-2xl font-bold font-mono text-emerald-600 dark:text-emerald-400 tracking-tight mt-1">
+                <div className="text-lg sm:text-2xl font-bold font-mono text-emerald-600 dark:text-emerald-400 tracking-tight mt-0.5 sm:mt-1 truncate">
                   {loading ? '…' : `${stats.employeeCount}`}
                 </div>
               </div>
 
               <div>
-                <div className="mt-3 pt-2.5 border-t border-slate-100 dark:border-zinc-800 flex items-center justify-between text-[11px] text-slate-500 dark:text-zinc-400">
-                  <span className="text-emerald-600 dark:text-emerald-400 font-semibold">
-                    Punto de venta y caja
+                <div className="mt-2.5 sm:mt-3 pt-2 sm:pt-2.5 border-t border-slate-100 dark:border-zinc-800 flex items-center justify-between gap-1 text-[10px] sm:text-[11px] text-slate-500 dark:text-zinc-400">
+                  <span className="text-emerald-600 dark:text-emerald-400 font-semibold truncate">
+                    Punto de venta
                   </span>
-                  <span className="font-mono text-slate-400">Operación diaria</span>
+                  <span className="font-mono text-slate-400 shrink-0 hidden sm:inline">Operación diaria</span>
                 </div>
                 <div className="w-full h-1.5 rounded-full bg-slate-100 dark:bg-zinc-800 overflow-hidden mt-1.5">
                   <div className="h-full rounded-full bg-gradient-to-r from-emerald-500 to-teal-500 w-full" />
@@ -538,18 +540,18 @@ export default function Users() {
             </div>
 
             {/* Card 4: Cuentas Habilitadas */}
-            <div className="bg-white dark:bg-[#141417] rounded-xl border border-slate-200/90 dark:border-zinc-800/90 p-4 shadow-2xs hover:border-slate-300 dark:hover:border-zinc-700 transition-all flex flex-col justify-between">
+            <div className="bg-white dark:bg-[#141417] rounded-xl border border-slate-200/90 dark:border-zinc-800/90 p-3 sm:p-4 shadow-2xs hover:border-slate-300 dark:hover:border-zinc-700 transition-all flex flex-col justify-between min-w-0">
               <div>
-                <div className="flex items-center justify-between text-xs mb-1">
-                  <span className="font-bold text-slate-500 dark:text-zinc-400 uppercase tracking-wider text-[11px] flex items-center gap-1.5">
-                    <Key size={13} className="text-amber-500" />
-                    CUENTAS HABILITADAS
+                <div className="flex items-center justify-between gap-1 text-xs mb-1">
+                  <span className="font-bold text-slate-500 dark:text-zinc-400 uppercase tracking-wider text-[10px] sm:text-[11px] flex items-center gap-1 min-w-0 flex-1 truncate">
+                    <Key size={13} className="text-amber-500 shrink-0" />
+                    <span className="truncate">HABILITADAS</span>
                   </span>
-                  <span className="text-[10px] font-mono font-semibold px-1.5 py-0.5 rounded bg-amber-50 text-amber-700 dark:bg-amber-950/40 dark:text-amber-300 border border-amber-200/60 dark:border-amber-900/40">
-                    ESTADO ACTIVO
+                  <span className="text-[9px] sm:text-[10px] font-mono font-semibold px-1.5 py-0.5 rounded bg-amber-50 text-amber-700 dark:bg-amber-950/40 dark:text-amber-300 border border-amber-200/60 dark:border-amber-900/40 shrink-0 whitespace-nowrap">
+                    ACTIVO
                   </span>
                 </div>
-                <div className="text-2xl font-bold font-mono text-slate-900 dark:text-white tracking-tight mt-1">
+                <div className="text-lg sm:text-2xl font-bold font-mono text-slate-900 dark:text-white tracking-tight mt-0.5 sm:mt-1 truncate">
                   {loading ? '…' : `${stats.activeCount}`}
                 </div>
               </div>
@@ -881,18 +883,19 @@ export default function Users() {
 
             {/* Sort & View Mode */}
             <div className="flex items-center justify-between lg:justify-end gap-2 shrink-0">
-              <div className="flex items-center gap-1.5 bg-slate-50 dark:bg-zinc-800/80 border border-slate-200 dark:border-zinc-700 rounded-xl px-3 py-2">
-                <ArrowUpDown size={13} className="text-slate-400 dark:text-zinc-500 shrink-0" />
-                <span className="text-[11px] text-slate-400 dark:text-zinc-500 font-medium shrink-0">Ordenar:</span>
-                <select
+              <div className="w-[165px] shrink-0">
+                <CustomSelect
+                  compact
+                  icon={ArrowUpDown}
+                  searchable={false}
                   value={sortBy}
                   onChange={(e) => setSortBy(e.target.value)}
-                  className="bg-transparent text-xs text-slate-800 dark:text-zinc-200 font-bold outline-none cursor-pointer"
-                >
-                  <option value="name" className="dark:bg-zinc-900">Nombre A-Z</option>
-                  <option value="role" className="dark:bg-zinc-900">Rol</option>
-                  <option value="status" className="dark:bg-zinc-900">Estado de Cuenta</option>
-                </select>
+                  options={[
+                    { value: 'name', label: 'Nombre A-Z' },
+                    { value: 'role', label: 'Rol' },
+                    { value: 'status', label: 'Estado de Cuenta' }
+                  ]}
+                />
               </div>
 
               {/* View Switch */}

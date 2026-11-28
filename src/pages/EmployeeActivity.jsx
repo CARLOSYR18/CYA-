@@ -11,6 +11,7 @@ import {
 import AppLayout from '../components/layout/AppLayout'
 import EmptyState from '../components/ui/EmptyState'
 import Modal from '../components/ui/Modal'
+import CustomSelect from '../components/ui/CustomSelect'
 import { salesService } from '../services/salesService'
 import { inventoryMovementsService } from '../services/inventoryMovementsService'
 import { productsService } from '../services/productsService'
@@ -673,28 +674,29 @@ export default function EmployeeActivity() {
           <div className="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-4 animate-fade-in">
 
             {/* KPI 1: Ventas por Empleados */}
-            <div className="bg-white dark:bg-[#141417] rounded-xl border border-slate-200/90 dark:border-zinc-800/90 p-4 shadow-2xs hover:border-slate-300 dark:hover:border-zinc-700 transition-all flex flex-col justify-between">
+            <div className="bg-white dark:bg-[#141417] rounded-xl border border-slate-200/90 dark:border-zinc-800/90 p-3 sm:p-4 shadow-2xs hover:border-slate-300 dark:hover:border-zinc-700 transition-all flex flex-col justify-between min-w-0">
               <div>
-                <div className="flex items-center justify-between text-xs mb-1">
-                  <span className="font-bold text-slate-500 dark:text-zinc-400 uppercase tracking-wider text-[11px] flex items-center gap-1.5">
-                    <ShoppingCart size={13} className="text-[#1B4FD8]" />
-                    VENTAS POR EMPLEADOS
+                <div className="flex items-center justify-between gap-1 text-xs mb-1">
+                  <span className="font-bold text-slate-500 dark:text-zinc-400 uppercase tracking-wider text-[10px] sm:text-[11px] flex items-center gap-1 min-w-0 flex-1 truncate">
+                    <ShoppingCart size={13} className="text-[#1B4FD8] shrink-0" />
+                    <span className="truncate">VENTAS EMP.</span>
                   </span>
-                  <span className="text-[10px] font-mono font-semibold px-1.5 py-0.5 rounded bg-blue-50 text-[#1B4FD8] dark:bg-blue-950/40 dark:text-blue-300 border border-blue-200/60 dark:border-blue-900/40">
-                    INGRESOS COMERCIALES
+                  <span className="text-[9px] sm:text-[10px] font-mono font-semibold px-1.5 py-0.5 rounded bg-blue-50 text-[#1B4FD8] dark:bg-blue-950/40 dark:text-blue-300 border border-blue-200/60 dark:border-blue-900/40 shrink-0 whitespace-nowrap">
+                    <span className="hidden sm:inline">INGRESOS COMERCIALES</span>
+                    <span className="sm:hidden">VENTAS</span>
                   </span>
                 </div>
-                <div className="text-2xl font-bold font-mono text-slate-900 dark:text-white tracking-tight mt-1">
+                <div className="text-lg sm:text-2xl font-bold font-mono text-slate-900 dark:text-white tracking-tight mt-0.5 sm:mt-1 truncate">
                   {loading ? '…' : formatMoney(stats.totalSalesAmount)}
                 </div>
               </div>
 
               <div>
-                <div className="mt-3 pt-2.5 border-t border-slate-100 dark:border-zinc-800 flex items-center justify-between text-[11px] text-slate-500 dark:text-zinc-400">
-                  <span className="flex items-center gap-1 text-[#1B4FD8] dark:text-blue-400 font-semibold">
-                    <CheckCircle2 size={12} /> {stats.salesCount} ventas registradas
+                <div className="mt-2.5 sm:mt-3 pt-2 sm:pt-2.5 border-t border-slate-100 dark:border-zinc-800 flex items-center justify-between gap-1 text-[10px] sm:text-[11px] text-slate-500 dark:text-zinc-400">
+                  <span className="flex items-center gap-1 text-[#1B4FD8] dark:text-blue-400 font-semibold truncate">
+                    <CheckCircle2 size={11} className="shrink-0" /> {stats.salesCount} ventas
                   </span>
-                  <span className="font-mono text-slate-400">Auditoría comercial</span>
+                  <span className="font-mono text-slate-400 shrink-0 hidden sm:inline">Auditoría comercial</span>
                 </div>
                 <div className="w-full h-1.5 rounded-full bg-slate-100 dark:bg-zinc-800 overflow-hidden mt-1.5">
                   <div className="h-full rounded-full bg-gradient-to-r from-blue-600 to-indigo-600 w-full" />
@@ -703,29 +705,29 @@ export default function EmployeeActivity() {
             </div>
 
             {/* KPI 2: Movimientos de Stock */}
-            <div className="bg-white dark:bg-[#141417] rounded-xl border border-slate-200/90 dark:border-zinc-800/90 p-4 shadow-2xs hover:border-slate-300 dark:hover:border-zinc-700 transition-all flex flex-col justify-between">
+            <div className="bg-white dark:bg-[#141417] rounded-xl border border-slate-200/90 dark:border-zinc-800/90 p-3 sm:p-4 shadow-2xs hover:border-slate-300 dark:hover:border-zinc-700 transition-all flex flex-col justify-between min-w-0">
               <div>
-                <div className="flex items-center justify-between text-xs mb-1">
-                  <span className="font-bold text-slate-500 dark:text-zinc-400 uppercase tracking-wider text-[11px] flex items-center gap-1.5">
-                    <Package size={13} className="text-purple-600" />
-                    MOVIMIENTOS DE STOCK
+                <div className="flex items-center justify-between gap-1 text-xs mb-1">
+                  <span className="font-bold text-slate-500 dark:text-zinc-400 uppercase tracking-wider text-[10px] sm:text-[11px] flex items-center gap-1 min-w-0 flex-1 truncate">
+                    <Package size={13} className="text-purple-600 shrink-0" />
+                    <span className="truncate">MOVIMIENTOS</span>
                   </span>
-                  <span className="text-[10px] font-mono font-semibold px-1.5 py-0.5 rounded bg-purple-50 text-purple-700 dark:bg-purple-950/40 dark:text-purple-300 border border-purple-200/60 dark:border-purple-900/40">
-                    KARDEX OPERATIVO
+                  <span className="text-[9px] sm:text-[10px] font-mono font-semibold px-1.5 py-0.5 rounded bg-purple-50 text-purple-700 dark:bg-purple-950/40 dark:text-purple-300 border border-purple-200/60 dark:border-purple-900/40 shrink-0 whitespace-nowrap">
+                    KARDEX
                   </span>
                 </div>
-                <div className="text-2xl font-bold font-mono text-purple-600 dark:text-purple-400 tracking-tight mt-1">
+                <div className="text-lg sm:text-2xl font-bold font-mono text-purple-600 dark:text-purple-400 tracking-tight mt-0.5 sm:mt-1 truncate">
                   {loading ? '…' : stats.movementsCount}
-                  <span className="text-xs font-sans font-normal text-slate-400 ml-1.5">ops.</span>
+                  <span className="text-[10px] sm:text-xs font-sans font-normal text-slate-400 ml-1">ops.</span>
                 </div>
               </div>
 
               <div>
-                <div className="mt-3 pt-2.5 border-t border-slate-100 dark:border-zinc-800 flex items-center justify-between text-[11px] text-slate-500 dark:text-zinc-400">
-                  <span className="text-purple-600 dark:text-purple-400 font-semibold">
-                    {stats.dispatchesCount} salidas · {stats.entriesCount} ingresos
+                <div className="mt-2.5 sm:mt-3 pt-2 sm:pt-2.5 border-t border-slate-100 dark:border-zinc-800 flex items-center justify-between gap-1 text-[10px] sm:text-[11px] text-slate-500 dark:text-zinc-400">
+                  <span className="text-purple-600 dark:text-purple-400 font-semibold truncate">
+                    {stats.dispatchesCount} sal. · {stats.entriesCount} ing.
                   </span>
-                  <span className="font-mono text-slate-400">Kardex de almacén</span>
+                  <span className="font-mono text-slate-400 shrink-0 hidden sm:inline">Kardex almacén</span>
                 </div>
                 <div className="w-full h-1.5 rounded-full bg-slate-100 dark:bg-zinc-800 overflow-hidden mt-1.5">
                   <div className="h-full rounded-full bg-gradient-to-r from-purple-500 to-indigo-500 w-full" />
@@ -734,28 +736,28 @@ export default function EmployeeActivity() {
             </div>
 
             {/* KPI 3: Colaborador Líder */}
-            <div className="bg-white dark:bg-[#141417] rounded-xl border border-slate-200/90 dark:border-zinc-800/90 p-4 shadow-2xs hover:border-slate-300 dark:hover:border-zinc-700 transition-all flex flex-col justify-between">
+            <div className="bg-white dark:bg-[#141417] rounded-xl border border-slate-200/90 dark:border-zinc-800/90 p-3 sm:p-4 shadow-2xs hover:border-slate-300 dark:hover:border-zinc-700 transition-all flex flex-col justify-between min-w-0">
               <div>
-                <div className="flex items-center justify-between text-xs mb-1">
-                  <span className="font-bold text-slate-500 dark:text-zinc-400 uppercase tracking-wider text-[11px] flex items-center gap-1.5">
-                    <UserCheck size={13} className="text-emerald-600" />
-                    COLABORADOR LÍDER
+                <div className="flex items-center justify-between gap-1 text-xs mb-1">
+                  <span className="font-bold text-slate-500 dark:text-zinc-400 uppercase tracking-wider text-[10px] sm:text-[11px] flex items-center gap-1 min-w-0 flex-1 truncate">
+                    <UserCheck size={13} className="text-emerald-600 shrink-0" />
+                    <span className="truncate">LÍDER</span>
                   </span>
-                  <span className="text-[10px] font-mono font-semibold px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300 border border-emerald-200/60 dark:border-emerald-900/40">
-                    LÍDER #1
+                  <span className="text-[9px] sm:text-[10px] font-mono font-semibold px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300 border border-emerald-200/60 dark:border-emerald-900/40 shrink-0 whitespace-nowrap">
+                    #1
                   </span>
                 </div>
-                <div className="text-xl font-bold font-sans text-slate-900 dark:text-white tracking-tight mt-1 truncate">
+                <div className="text-sm sm:text-xl font-bold font-sans text-slate-900 dark:text-white tracking-tight mt-0.5 sm:mt-1 truncate">
                   {loading ? '…' : (stats.topEmployee.name || 'Sin registros')}
                 </div>
               </div>
 
               <div>
-                <div className="mt-3 pt-2.5 border-t border-slate-100 dark:border-zinc-800 flex items-center justify-between text-[11px] text-slate-500 dark:text-zinc-400">
-                  <span className="flex items-center gap-1 text-emerald-600 dark:text-emerald-400 font-semibold">
-                    <Award size={12} /> {stats.topEmployee.count} operaciones
+                <div className="mt-2.5 sm:mt-3 pt-2 sm:pt-2.5 border-t border-slate-100 dark:border-zinc-800 flex items-center justify-between gap-1 text-[10px] sm:text-[11px] text-slate-500 dark:text-zinc-400">
+                  <span className="flex items-center gap-1 text-emerald-600 dark:text-emerald-400 font-semibold truncate">
+                    <Award size={11} className="shrink-0" /> {stats.topEmployee.count} ops.
                   </span>
-                  <span className="font-mono text-slate-400">Mayor volumen</span>
+                  <span className="font-mono text-slate-400 shrink-0 hidden sm:inline">Mayor volumen</span>
                 </div>
                 <div className="w-full h-1.5 rounded-full bg-slate-100 dark:bg-zinc-800 overflow-hidden mt-1.5">
                   <div className="h-full rounded-full bg-gradient-to-r from-emerald-500 to-teal-500 w-full" />
@@ -764,18 +766,18 @@ export default function EmployeeActivity() {
             </div>
 
             {/* KPI 4: Última Actividad */}
-            <div className="bg-white dark:bg-[#141417] rounded-xl border border-slate-200/90 dark:border-zinc-800/90 p-4 shadow-2xs hover:border-slate-300 dark:hover:border-zinc-700 transition-all flex flex-col justify-between">
+            <div className="bg-white dark:bg-[#141417] rounded-xl border border-slate-200/90 dark:border-zinc-800/90 p-3 sm:p-4 shadow-2xs hover:border-slate-300 dark:hover:border-zinc-700 transition-all flex flex-col justify-between min-w-0">
               <div>
-                <div className="flex items-center justify-between text-xs mb-1">
-                  <span className="font-bold text-slate-500 dark:text-zinc-400 uppercase tracking-wider text-[11px] flex items-center gap-1.5">
-                    <Clock size={13} className="text-amber-500" />
-                    ÚLTIMA ACTIVIDAD
+                <div className="flex items-center justify-between gap-1 text-xs mb-1">
+                  <span className="font-bold text-slate-500 dark:text-zinc-400 uppercase tracking-wider text-[10px] sm:text-[11px] flex items-center gap-1 min-w-0 flex-1 truncate">
+                    <Clock size={13} className="text-amber-500 shrink-0" />
+                    <span className="truncate">ÚLTIMA ACT.</span>
                   </span>
-                  <span className="text-[10px] font-mono font-semibold px-1.5 py-0.5 rounded bg-amber-50 text-amber-700 dark:bg-amber-950/40 dark:text-amber-300 border border-amber-200/60 dark:border-amber-900/40">
+                  <span className="text-[9px] sm:text-[10px] font-mono font-semibold px-1.5 py-0.5 rounded bg-amber-50 text-amber-700 dark:bg-amber-950/40 dark:text-amber-300 border border-amber-200/60 dark:border-amber-900/40 shrink-0 whitespace-nowrap">
                     EN VIVO
                   </span>
                 </div>
-                <div className="text-lg font-bold font-sans text-slate-900 dark:text-white tracking-tight mt-1 truncate">
+                <div className="text-sm sm:text-lg font-bold font-sans text-slate-900 dark:text-white tracking-tight mt-0.5 sm:mt-1 truncate">
                   {loading ? '…' : (stats.latestAction ? stats.latestAction.user.name : 'Al día')}
                 </div>
               </div>
@@ -811,16 +813,19 @@ export default function EmployeeActivity() {
                     Flujo de Actividad & Trazabilidad
                   </h3>
                 </div>
-                <div className="inline-flex items-center bg-slate-50 dark:bg-zinc-800/80 border border-slate-200/80 dark:border-zinc-700 rounded-lg px-2 py-0.5 text-xs">
-                  <select
+                <div className="w-[148px] shrink-0">
+                  <CustomSelect
+                    compact
+                    align="right"
+                    searchable={false}
                     value={chartPeriod}
                     onChange={(e) => setChartPeriod(e.target.value)}
-                    className="bg-transparent text-[11px] text-slate-600 dark:text-zinc-300 font-semibold outline-none cursor-pointer"
-                  >
-                    <option value="6MONTHS" className="dark:bg-zinc-900">Últimos 6 meses</option>
-                    <option value="30DAYS" className="dark:bg-zinc-900">Últimos 30 días</option>
-                    <option value="WEEK" className="dark:bg-zinc-900">Esta semana</option>
-                  </select>
+                    options={[
+                      { value: '6MONTHS', label: 'Últimos 6 meses' },
+                      { value: '30DAYS', label: 'Últimos 30 días' },
+                      { value: 'WEEK', label: 'Esta semana' }
+                    ]}
+                  />
                 </div>
               </div>
 
@@ -1107,25 +1112,23 @@ export default function EmployeeActivity() {
             </div>
 
             {/* Selector de Colaborador */}
-            <div className="flex items-center gap-2 shrink-0">
-              <span className="text-xs font-bold text-slate-500 dark:text-zinc-400 flex items-center gap-1">
-                <Users size={14} /> Colaborador:
-              </span>
-              <select
+            <div className="w-full sm:w-[240px] shrink-0">
+              <CustomSelect
+                compact
+                icon={Users}
                 value={selectedUser}
                 onChange={(e) => { setSelectedUser(e.target.value); setCurrentPage(1) }}
-                className="bg-slate-50 dark:bg-zinc-800/60 border border-slate-200 dark:border-zinc-700 rounded-xl px-3 py-2 text-xs font-bold text-slate-800 dark:text-white outline-none focus:border-[#1B4FD8] cursor-pointer"
-              >
-                <option value="ALL">Todos los colaboradores</option>
-                {collaborators.map((c) => {
-                  const displayName = getDisplayUserName(c)
-                  return (
-                    <option key={c.id || c.email} value={c.email || displayName}>
-                      {displayName} ({getRoleLabel(c.role)})
-                    </option>
-                  )
-                })}
-              </select>
+                options={[
+                  { value: 'ALL', label: 'Todos los colaboradores' },
+                  ...collaborators.map((c) => {
+                    const displayName = getDisplayUserName(c)
+                    return {
+                      value: c.email || displayName,
+                      label: `${displayName} (${getRoleLabel(c.role)})`
+                    }
+                  })
+                ]}
+              />
             </div>
 
             {/* Selector de Período */}

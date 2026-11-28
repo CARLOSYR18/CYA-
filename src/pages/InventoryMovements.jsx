@@ -13,6 +13,7 @@ import {
 import AppLayout from '../components/layout/AppLayout'
 import Modal from '../components/ui/Modal'
 import EmptyState from '../components/ui/EmptyState'
+import CustomSelect from '../components/ui/CustomSelect'
 import { inventoryMovementsService } from '../services/inventoryMovementsService'
 import { productsService } from '../services/productsService'
 import { salesService } from '../services/salesService'
@@ -818,16 +819,19 @@ export default function InventoryMovements() {
                     Flujo de Movimientos & Trazabilidad
                   </h3>
                 </div>
-                <div className="inline-flex items-center bg-slate-50 dark:bg-zinc-800/80 border border-slate-200/80 dark:border-zinc-700 rounded-lg px-2 py-0.5 text-xs">
-                  <select
+                <div className="w-[148px] shrink-0">
+                  <CustomSelect
+                    compact
+                    align="right"
+                    searchable={false}
                     value={chartPeriod}
                     onChange={(e) => setChartPeriod(e.target.value)}
-                    className="bg-transparent text-[11px] text-slate-600 dark:text-zinc-300 font-semibold outline-none cursor-pointer"
-                  >
-                    <option value="6MONTHS" className="dark:bg-zinc-900">Últimos 6 meses</option>
-                    <option value="30DAYS" className="dark:bg-zinc-900">Últimos 30 días</option>
-                    <option value="WEEK" className="dark:bg-zinc-900">Esta semana</option>
-                  </select>
+                    options={[
+                      { value: '6MONTHS', label: 'Últimos 6 meses' },
+                      { value: '30DAYS', label: 'Últimos 30 días' },
+                      { value: 'WEEK', label: 'Esta semana' }
+                    ]}
+                  />
                 </div>
               </div>
 
@@ -1096,38 +1100,39 @@ export default function InventoryMovements() {
             <div className="flex flex-wrap items-center gap-2">
               
               {/* Filter by Responsible */}
-              <div className="flex items-center gap-1.5 bg-slate-50 dark:bg-zinc-800/80 border border-slate-200/80 dark:border-zinc-700 rounded-xl px-2.5 py-1.5">
-                <User size={13} className="text-slate-400 dark:text-zinc-500 shrink-0" />
-                <span className="text-[11px] text-slate-400 dark:text-zinc-500 font-medium shrink-0">Responsable:</span>
-                <select
+              <div className="w-[170px] sm:w-[190px] shrink-0">
+                <CustomSelect
+                  compact
+                  icon={User}
                   value={responsibleFilter}
                   onChange={(e) => setResponsibleFilter(e.target.value)}
-                  className="bg-transparent text-xs text-slate-700 dark:text-zinc-200 font-semibold outline-none cursor-pointer max-w-[130px] truncate"
-                >
-                  <option value="ALL" className="dark:bg-zinc-900">Todos</option>
-                  {collaborators.map((u) => (
-                    <option key={u.id || u.email} value={u.email || u.full_name} className="dark:bg-zinc-900">
-                      {u.full_name || u.email?.split('@')[0]} ({u.role || 'empleado'})
-                    </option>
-                  ))}
-                  <option value="Asistente IA" className="dark:bg-zinc-900">Asistente IA</option>
-                </select>
+                  options={[
+                    { value: 'ALL', label: 'Responsable: Todos' },
+                    ...collaborators.map((u) => ({
+                      value: u.email || u.full_name,
+                      label: u.full_name || u.email?.split('@')[0],
+                      sublabel: u.role || 'empleado'
+                    })),
+                    { value: 'Asistente IA', label: 'Asistente IA' }
+                  ]}
+                />
               </div>
 
               {/* Sort selector */}
-              <div className="flex items-center gap-1.5 bg-slate-50 dark:bg-zinc-800/80 border border-slate-200/80 dark:border-zinc-700 rounded-xl px-2.5 py-1.5">
-                <ArrowUpDown size={13} className="text-slate-400 dark:text-zinc-500 shrink-0" />
-                <span className="text-[11px] text-slate-400 dark:text-zinc-500 font-medium shrink-0">Ordenar:</span>
-                <select
+              <div className="w-[155px] shrink-0">
+                <CustomSelect
+                  compact
+                  icon={ArrowUpDown}
+                  searchable={false}
                   value={sortBy}
                   onChange={(e) => setSortBy(e.target.value)}
-                  className="bg-transparent text-xs text-slate-700 dark:text-zinc-200 font-semibold outline-none cursor-pointer"
-                >
-                  <option value="recent" className="dark:bg-zinc-900">Más recientes</option>
-                  <option value="oldest" className="dark:bg-zinc-900">Más antiguos</option>
-                  <option value="highest" className="dark:bg-zinc-900">Mayor volumen</option>
-                  <option value="lowest" className="dark:bg-zinc-900">Menor volumen</option>
-                </select>
+                  options={[
+                    { value: 'recent', label: 'Más recientes' },
+                    { value: 'oldest', label: 'Más antiguos' },
+                    { value: 'highest', label: 'Mayor volumen' },
+                    { value: 'lowest', label: 'Menor volumen' }
+                  ]}
+                />
               </div>
 
               {/* View Switch: Table vs Grid */}
@@ -1697,16 +1702,21 @@ export default function InventoryMovements() {
 
                 <div className="flex items-center gap-1.5 pl-2 border-l border-slate-200 dark:border-zinc-700">
                   <span className="text-[11px] text-slate-400">Filas:</span>
-                  <select
-                    value={pageSize}
-                    onChange={(e) => setPageSize(Number(e.target.value))}
-                    className="bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-700 rounded-lg px-2 py-0.5 text-xs text-slate-700 dark:text-zinc-300 font-semibold outline-none cursor-pointer"
-                  >
-                    <option value={10} className="dark:bg-zinc-900">10</option>
-                    <option value={25} className="dark:bg-zinc-900">25</option>
-                    <option value={50} className="dark:bg-zinc-900">50</option>
-                    <option value={100} className="dark:bg-zinc-900">100</option>
-                  </select>
+                  <div className="w-[70px]">
+                    <CustomSelect
+                      compact
+                      align="right"
+                      searchable={false}
+                      value={String(pageSize)}
+                      onChange={(e) => setPageSize(Number(e.target.value))}
+                      options={[
+                        { value: '10', label: '10' },
+                        { value: '25', label: '25' },
+                        { value: '50', label: '50' },
+                        { value: '100', label: '100' }
+                      ]}
+                    />
+                  </div>
                 </div>
               </div>
 
@@ -1812,21 +1822,20 @@ export default function InventoryMovements() {
           {/* Product Select */}
           <div>
             <label className="label">Producto Afectado *</label>
-            <select
-              className="field dark:bg-zinc-900 dark:border-zinc-700 dark:text-white"
+            <CustomSelect
+              required
+              placeholder="Selecciona un producto del catálogo…"
               value={form.product_id}
               onChange={(e) => setForm({ ...form, product_id: e.target.value })}
-              required
-            >
-              <option value="">Selecciona un producto del catálogo…</option>
-              {products
+              options={products
                 .filter((p) => !p.is_kit)
-                .map((p) => (
-                  <option key={p.id} value={p.id} className="dark:bg-zinc-900">
-                    [{p.sku}] {p.name} — Stock actual: {p.stock} {p.unit || 'uds.'}
-                  </option>
-                ))}
-            </select>
+                .map((p) => ({
+                  value: p.id,
+                  label: p.name,
+                  sublabel: `SKU: ${p.sku}`,
+                  badge: `${p.stock} ${p.unit || 'uds.'}`
+                }))}
+            />
           </div>
 
           {/* Quantity with Quick Increment Buttons */}

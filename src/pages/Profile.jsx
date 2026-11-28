@@ -210,16 +210,16 @@ export default function Profile() {
             0. EXECUTIVE TOP HEADER BAR (SENIOR ENTERPRISE)
            ═════════════════════════════════════════════════════════ */}
         <div className="bg-white dark:bg-[#141417] p-4 sm:p-5 rounded-xl border border-slate-200/90 dark:border-zinc-800/90 shadow-2xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <div>
-            <div className="flex items-center gap-1.5 text-[11px] font-bold text-slate-400 dark:text-zinc-500 uppercase tracking-wider mb-1">
+          <div className="min-w-0">
+            <div className="hidden sm:flex items-center gap-1.5 text-[11px] font-bold text-slate-400 dark:text-zinc-500 uppercase tracking-wider mb-1">
               <span>MI CUENTA</span>
               <span>/</span>
               <span>PERFIL DE USUARIO</span>
               <span>/</span>
               <span className="text-[#1B4FD8] dark:text-blue-400">SEGURIDAD & PREFERENCIAS</span>
             </div>
-            <div className="flex items-center gap-2.5 flex-wrap">
-              <h1 className="text-xl sm:text-2xl font-bold text-slate-900 dark:text-white tracking-tight leading-none">
+            <div className="flex items-center gap-2 sm:gap-2.5 flex-wrap">
+              <h1 className="text-lg sm:text-2xl font-bold text-slate-900 dark:text-white tracking-tight leading-none">
                 Mi Perfil y Credenciales
               </h1>
               <span className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-md text-[10px] font-mono font-bold border ${
@@ -249,7 +249,7 @@ export default function Profile() {
             >
               <Save size={15} />
               <span>{savingProfile ? 'Guardando…' : 'Guardar Perfil'}</span>
-              <kbd className="px-1 py-0.5 rounded bg-blue-700/60 text-[10px] font-mono">F2</kbd>
+              <kbd className="hidden sm:inline px-1 py-0.5 rounded bg-blue-700/60 text-[10px] font-mono">F2</kbd>
             </button>
           </div>
         </div>
@@ -258,12 +258,12 @@ export default function Profile() {
             1. EXECUTIVE IDENTITY HERO CARD
            ═════════════════════════════════════════════════════════ */}
         <div className="bg-white dark:bg-[#141417] rounded-xl border border-slate-200/90 dark:border-zinc-800/90 p-4 sm:p-5 shadow-2xs relative overflow-hidden">
-          <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-5 relative z-10">
-            <div className="flex items-center gap-4 sm:gap-5">
+          <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 sm:gap-5 relative z-10">
+            <div className="flex items-center gap-3.5 sm:gap-5 min-w-0 w-full sm:w-auto">
               {/* Avatar con botón de cámara */}
               <div className="relative group shrink-0">
                 <div
-                  className="w-18 h-18 sm:w-20 sm:h-20 rounded-xl overflow-hidden flex items-center justify-center text-white text-xl sm:text-2xl font-bold font-display shadow-2xs border border-slate-200 dark:border-zinc-700 select-none bg-slate-100 dark:bg-zinc-800"
+                  className="w-16 h-16 sm:w-20 sm:h-20 rounded-xl overflow-hidden flex items-center justify-center text-white text-xl sm:text-2xl font-bold font-display shadow-2xs border border-slate-200 dark:border-zinc-700 select-none bg-slate-100 dark:bg-zinc-800"
                   style={!avatarUrl ? { background: color } : undefined}
                 >
                   {avatarUrl ? (
@@ -295,12 +295,12 @@ export default function Profile() {
                 />
               </div>
 
-              <div>
+              <div className="min-w-0 flex-1">
                 <div className="flex items-center gap-2 flex-wrap">
-                  <h2 className="text-lg sm:text-xl font-bold text-slate-900 dark:text-zinc-100 font-display">
+                  <h2 className="text-base sm:text-xl font-bold text-slate-900 dark:text-zinc-100 font-display truncate max-w-full">
                     {fullName || 'Colaborador'}
                   </h2>
-                  <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-mono font-bold border ${
+                  <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-mono font-bold border shrink-0 ${
                     isAdmin
                       ? 'bg-blue-50 text-[#1B4FD8] border-blue-200 dark:bg-blue-950/40 dark:text-blue-300 dark:border-blue-900/60'
                       : 'bg-purple-50 text-purple-700 border-purple-200 dark:bg-purple-950/40 dark:text-purple-300 dark:border-purple-900/60'
@@ -310,14 +310,14 @@ export default function Profile() {
                   </span>
                 </div>
 
-                <p className="text-xs text-slate-500 dark:text-zinc-400 font-mono mt-0.5">
+                <p className="text-xs text-slate-500 dark:text-zinc-400 font-mono mt-0.5 truncate">
                   {user?.email}
                 </p>
 
                 {company?.name && (
-                  <div className="flex items-center gap-1.5 text-xs text-slate-500 dark:text-zinc-400 mt-1.5 font-medium">
-                    <Building2 size={13} className="text-[#1B4FD8] dark:text-blue-400" />
-                    <span>Empresa activa: <strong className="text-slate-800 dark:text-zinc-200">{company.name}</strong></span>
+                  <div className="flex items-center gap-1.5 text-xs text-slate-500 dark:text-zinc-400 mt-1.5 font-medium min-w-0">
+                    <Building2 size={13} className="text-[#1B4FD8] dark:text-blue-400 shrink-0" />
+                    <span className="truncate">Empresa activa: <strong className="text-slate-800 dark:text-zinc-200">{company.name}</strong></span>
                   </div>
                 )}
               </div>
@@ -476,7 +476,7 @@ export default function Profile() {
                   >
                     <Save size={14} />
                     <span>{savingProfile ? 'Guardando…' : 'Guardar Información'}</span>
-                    <kbd className="px-1 py-0.5 rounded bg-blue-700/60 text-[10px] font-mono">F2</kbd>
+                    <kbd className="hidden sm:inline px-1 py-0.5 rounded bg-blue-700/60 text-[10px] font-mono">F2</kbd>
                   </button>
                 </div>
               </form>

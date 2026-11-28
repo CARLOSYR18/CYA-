@@ -14,6 +14,7 @@ import Modal from '../components/ui/Modal'
 import EmptyState from '../components/ui/EmptyState'
 import PageHeaderBadge from '../components/ui/PageHeaderBadge'
 import BarcodeScannerModal from '../components/ui/BarcodeScannerModal'
+import CustomSelect from '../components/ui/CustomSelect'
 import { useBarcodeGun } from '../hooks/useBarcodeGun'
 import { playScanSuccess, playScanError } from '../utils/audioFeedback'
 import { productsService } from '../services/productsService'
@@ -600,16 +601,19 @@ export default function Products() {
                     Rotación & Capital de Inventario
                   </h3>
                 </div>
-                <div className="inline-flex items-center bg-slate-50 dark:bg-zinc-800/80 border border-slate-200/80 dark:border-zinc-700 rounded-lg px-2 py-0.5 text-xs">
-                  <select
+                <div className="w-[148px] shrink-0">
+                  <CustomSelect
+                    compact
+                    align="right"
+                    searchable={false}
                     value={chartPeriod}
                     onChange={(e) => setChartPeriod(e.target.value)}
-                    className="bg-transparent text-xs text-slate-600 dark:text-zinc-300 font-semibold outline-none cursor-pointer"
-                  >
-                    <option value="6MONTHS" className="dark:bg-zinc-900">Últimos 6 meses</option>
-                    <option value="30DAYS" className="dark:bg-zinc-900">Últimos 30 días</option>
-                    <option value="YEAR" className="dark:bg-zinc-900">Este año</option>
-                  </select>
+                    options={[
+                      { value: '6MONTHS', label: 'Últimos 6 meses' },
+                      { value: '30DAYS', label: 'Últimos 30 días' },
+                      { value: 'YEAR', label: 'Este año' }
+                    ]}
+                  />
                 </div>
               </div>
 
@@ -889,20 +893,17 @@ export default function Products() {
 
             {/* Category Dropdown & View Mode Switch */}
             <div className="flex items-center gap-2 w-full lg:w-auto justify-between lg:justify-end">
-              <div className="flex items-center gap-1.5 bg-slate-50 dark:bg-zinc-800/80 border border-slate-200 dark:border-zinc-700 rounded-xl px-2.5 py-1.5 flex-1 lg:flex-none">
-                <Filter size={13} className="text-slate-400 dark:text-zinc-500 shrink-0" />
-                <select
+              <div className="flex-1 lg:flex-none lg:w-[210px] min-w-0">
+                <CustomSelect
+                  compact
+                  icon={Filter}
                   value={selectedCategory}
                   onChange={(e) => setSelectedCategory(e.target.value)}
-                  className="bg-transparent text-xs text-slate-700 dark:text-zinc-200 font-semibold outline-none cursor-pointer w-full"
-                >
-                  <option value="ALL" className="dark:bg-zinc-900">Todas las categorías</option>
-                  {categories.map((c) => (
-                    <option key={c.id} value={c.id} className="dark:bg-zinc-900">
-                      {c.name}
-                    </option>
-                  ))}
-                </select>
+                  options={[
+                    { value: 'ALL', label: 'Todas las categorías' },
+                    ...categories.map((c) => ({ value: c.id, label: c.name }))
+                  ]}
+                />
               </div>
 
               {/* View Switch: Grid (DEFAULT) vs Table */}

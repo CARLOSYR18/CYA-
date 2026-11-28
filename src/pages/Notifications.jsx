@@ -240,10 +240,10 @@ export default function Notifications() {
         {/* ═════════════════════════════════════════════════════════
             1. EXECUTIVE TOP HEADER BAR & BREADCRUMBS
            ═════════════════════════════════════════════════════════ */}
-        <div className="bg-white dark:bg-[#141417] p-5 sm:p-6 rounded-2xl border border-slate-200/90 dark:border-zinc-800/90 shadow-2xs space-y-4">
+        <div className="bg-white dark:bg-[#141417] p-4 sm:p-6 rounded-2xl border border-slate-200/90 dark:border-zinc-800/90 shadow-2xs space-y-4">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-            <div>
-              <div className="flex items-center gap-1.5 text-[11px] font-bold text-slate-400 dark:text-zinc-500 uppercase tracking-wider mb-1">
+            <div className="min-w-0">
+              <div className="hidden sm:flex items-center gap-1.5 text-[11px] font-bold text-slate-400 dark:text-zinc-500 uppercase tracking-wider mb-1">
                 <span>ADMINISTRACIÓN</span>
                 <span>/</span>
                 <span>MONITOREO & AUDITORÍA</span>
@@ -251,7 +251,7 @@ export default function Notifications() {
                 <span className="text-[#1B4FD8] dark:text-blue-400">NOTIFICACIONES Y ALERTAS</span>
               </div>
               <div className="flex flex-wrap items-center gap-2.5">
-                <h1 className="text-2xl sm:text-3xl font-black text-slate-900 dark:text-white tracking-tight leading-none">
+                <h1 className="text-xl sm:text-3xl font-black text-slate-900 dark:text-white tracking-tight leading-none">
                   Centro de Notificaciones & Alertas
                 </h1>
                 {stats.unread > 0 ? (

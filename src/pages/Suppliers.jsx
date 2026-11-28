@@ -13,6 +13,7 @@ import AppLayout from '../components/layout/AppLayout'
 import Modal from '../components/ui/Modal'
 import EmptyState from '../components/ui/EmptyState'
 import PageHeaderBadge from '../components/ui/PageHeaderBadge'
+import CustomSelect from '../components/ui/CustomSelect'
 import { suppliersService } from '../services/suppliersService'
 import { purchasesService } from '../services/purchasesService'
 import { productsService } from '../services/productsService'
@@ -492,26 +493,27 @@ export default function Suppliers() {
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-3.5 animate-fade-in">
 
             {/* Card 1: Cartera de Proveedores */}
-            <div className="bg-white dark:bg-[#141417] rounded-xl border border-slate-200/90 dark:border-zinc-800/90 p-4 shadow-2xs hover:border-slate-300 dark:hover:border-zinc-700 transition-all flex flex-col justify-between">
+            <div className="bg-white dark:bg-[#141417] rounded-xl border border-slate-200/90 dark:border-zinc-800/90 p-3 sm:p-4 shadow-2xs hover:border-slate-300 dark:hover:border-zinc-700 transition-all flex flex-col justify-between min-w-0">
               <div>
-                <div className="flex items-center justify-between text-xs mb-1">
-                  <span className="font-bold text-slate-500 dark:text-zinc-400 uppercase tracking-wider text-[11px]">
-                    PROVEEDORES ACTIVOS
+                <div className="flex items-center justify-between gap-1 text-xs mb-1">
+                  <span className="font-bold text-slate-500 dark:text-zinc-400 uppercase tracking-wider text-[10px] sm:text-[11px] truncate min-w-0 flex-1">
+                    PROVEEDORES
                   </span>
-                  <span className="text-[10px] font-mono font-semibold px-1.5 py-0.5 rounded bg-blue-50 text-[#1B4FD8] dark:bg-blue-950/40 dark:text-blue-300 border border-blue-200/60 dark:border-blue-900/40">
-                    SCM ACTIVO
+                  <span className="text-[9px] sm:text-[10px] font-mono font-semibold px-1.5 py-0.5 rounded bg-blue-50 text-[#1B4FD8] dark:bg-blue-950/40 dark:text-blue-300 border border-blue-200/60 dark:border-blue-900/40 shrink-0 whitespace-nowrap">
+                    <span className="hidden sm:inline">SCM ACTIVO</span>
+                    <span className="sm:hidden">SCM</span>
                   </span>
                 </div>
-                <div className="text-2xl font-bold font-mono text-slate-900 dark:text-white tracking-tight mt-1">
+                <div className="text-lg sm:text-2xl font-bold font-mono text-slate-900 dark:text-white tracking-tight mt-0.5 sm:mt-1 truncate">
                   {loading ? '…' : stats.totalSuppliers}
-                  <span className="text-xs font-sans font-normal text-slate-400 ml-1.5">empresas</span>
+                  <span className="text-[10px] sm:text-xs font-sans font-normal text-slate-400 ml-1">empresas</span>
                 </div>
               </div>
 
-              <div className="mt-3 pt-2.5 border-t border-slate-100 dark:border-zinc-800 text-[11px] text-slate-500 dark:text-zinc-400">
-                <div className="flex items-center justify-between">
-                  <span>Con RUC: <strong className="text-slate-800 dark:text-zinc-200 font-mono">{stats.withRucCount}</strong></span>
-                  <span>WhatsApp: <strong className="text-slate-800 dark:text-zinc-200 font-mono">{stats.withWhatsAppCount}</strong></span>
+              <div className="mt-2.5 sm:mt-3 pt-2 sm:pt-2.5 border-t border-slate-100 dark:border-zinc-800 text-[10px] sm:text-[11px] text-slate-500 dark:text-zinc-400">
+                <div className="flex items-center justify-between gap-1">
+                  <span className="truncate">RUC: <strong className="text-slate-800 dark:text-zinc-200 font-mono">{stats.withRucCount}</strong></span>
+                  <span className="truncate">WA: <strong className="text-slate-800 dark:text-zinc-200 font-mono">{stats.withWhatsAppCount}</strong></span>
                 </div>
                 {/* Segmented bar */}
                 <div className="w-full bg-slate-100 dark:bg-zinc-800 h-1.5 rounded-full overflow-hidden mt-1.5 flex">
@@ -522,65 +524,66 @@ export default function Suppliers() {
             </div>
 
             {/* Card 2: Órdenes de Compra */}
-            <div className="bg-white dark:bg-[#141417] rounded-xl border border-slate-200/90 dark:border-zinc-800/90 p-4 shadow-2xs hover:border-slate-300 dark:hover:border-zinc-700 transition-all flex flex-col justify-between">
+            <div className="bg-white dark:bg-[#141417] rounded-xl border border-slate-200/90 dark:border-zinc-800/90 p-3 sm:p-4 shadow-2xs hover:border-slate-300 dark:hover:border-zinc-700 transition-all flex flex-col justify-between min-w-0">
               <div>
-                <div className="flex items-center justify-between text-xs mb-1">
-                  <span className="font-bold text-slate-500 dark:text-zinc-400 uppercase tracking-wider text-[11px]">
-                    ÓRDENES DE COMPRA
+                <div className="flex items-center justify-between gap-1 text-xs mb-1">
+                  <span className="font-bold text-slate-500 dark:text-zinc-400 uppercase tracking-wider text-[10px] sm:text-[11px] truncate min-w-0 flex-1">
+                    ÓRDENES
                   </span>
-                  <span className="text-[10px] font-mono font-semibold px-1.5 py-0.5 rounded bg-purple-50 text-purple-700 dark:bg-purple-950/40 dark:text-purple-300 border border-purple-200/60 dark:border-purple-900/40">
+                  <span className="text-[9px] sm:text-[10px] font-mono font-semibold px-1.5 py-0.5 rounded bg-purple-50 text-purple-700 dark:bg-purple-950/40 dark:text-purple-300 border border-purple-200/60 dark:border-purple-900/40 shrink-0 whitespace-nowrap">
                     TOTAL O.C.
                   </span>
                 </div>
-                <div className="text-2xl font-bold font-mono text-slate-900 dark:text-white tracking-tight mt-1">
+                <div className="text-lg sm:text-2xl font-bold font-mono text-slate-900 dark:text-white tracking-tight mt-0.5 sm:mt-1 truncate">
                   {loading ? '…' : stats.totalOrders}
-                  <span className="text-xs font-sans font-normal text-slate-400 ml-1.5">órdenes</span>
+                  <span className="text-[10px] sm:text-xs font-sans font-normal text-slate-400 ml-1">órdenes</span>
                 </div>
               </div>
 
-              <div className="mt-3 pt-2.5 border-t border-slate-100 dark:border-zinc-800 flex items-center justify-between text-[11px] text-slate-500 dark:text-zinc-400">
-                <span className="text-emerald-600 dark:text-emerald-400 font-semibold">
-                  ✓ {stats.totalOrders - stats.pendingOrders} recibidas
+              <div className="mt-2.5 sm:mt-3 pt-2 sm:pt-2.5 border-t border-slate-100 dark:border-zinc-800 flex items-center justify-between gap-1 text-[10px] sm:text-[11px] text-slate-500 dark:text-zinc-400">
+                <span className="text-emerald-600 dark:text-emerald-400 font-semibold truncate">
+                  ✓ {stats.totalOrders - stats.pendingOrders} recib.
                 </span>
-                <span className="font-mono text-amber-600 dark:text-amber-400 font-semibold">
-                  {stats.pendingOrders > 0 ? `⏳ ${stats.pendingOrders} pendientes` : 'Al día'}
+                <span className="font-mono text-amber-600 dark:text-amber-400 font-semibold shrink-0">
+                  {stats.pendingOrders > 0 ? `⏳ ${stats.pendingOrders}` : 'Al día'}
                 </span>
               </div>
             </div>
 
             {/* Card 3: Inversión en Compras */}
-            <div className="bg-white dark:bg-[#141417] rounded-xl border border-slate-200/90 dark:border-zinc-800/90 p-4 shadow-2xs hover:border-slate-300 dark:hover:border-zinc-700 transition-all flex flex-col justify-between">
+            <div className="bg-white dark:bg-[#141417] rounded-xl border border-slate-200/90 dark:border-zinc-800/90 p-3 sm:p-4 shadow-2xs hover:border-slate-300 dark:hover:border-zinc-700 transition-all flex flex-col justify-between min-w-0">
               <div>
-                <div className="flex items-center justify-between text-xs mb-1">
-                  <span className="font-bold text-slate-500 dark:text-zinc-400 uppercase tracking-wider text-[11px]">
-                    INVERSIÓN EN COMPRAS
+                <div className="flex items-center justify-between gap-1 text-xs mb-1">
+                  <span className="font-bold text-slate-500 dark:text-zinc-400 uppercase tracking-wider text-[10px] sm:text-[11px] truncate min-w-0 flex-1">
+                    INVERSIÓN
                   </span>
-                  <span className="text-[10px] font-mono font-semibold px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300 border border-emerald-200/60 dark:border-emerald-900/40">
-                    CAPITAL SCM
+                  <span className="text-[9px] sm:text-[10px] font-mono font-semibold px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300 border border-emerald-200/60 dark:border-emerald-900/40 shrink-0 whitespace-nowrap">
+                    <span className="hidden sm:inline">CAPITAL SCM</span>
+                    <span className="sm:hidden">CAPITAL</span>
                   </span>
                 </div>
-                <div className="text-2xl font-bold font-mono text-slate-900 dark:text-white tracking-tight mt-1">
+                <div className="text-lg sm:text-2xl font-bold font-mono text-slate-900 dark:text-white tracking-tight mt-0.5 sm:mt-1 truncate">
                   {loading ? '…' : fmt(stats.totalSpentAll)}
                 </div>
               </div>
 
-              <div className="mt-3 pt-2.5 border-t border-slate-100 dark:border-zinc-800 flex items-center justify-between text-[11px] text-slate-500 dark:text-zinc-400">
-                <span className="flex items-center gap-1 text-emerald-600 dark:text-emerald-400 font-semibold">
-                  <TrendingUp size={12} /> +8.3% en stock
+              <div className="mt-2.5 sm:mt-3 pt-2 sm:pt-2.5 border-t border-slate-100 dark:border-zinc-800 flex items-center justify-between gap-1 text-[10px] sm:text-[11px] text-slate-500 dark:text-zinc-400">
+                <span className="flex items-center gap-0.5 text-emerald-600 dark:text-emerald-400 font-semibold truncate">
+                  <TrendingUp size={11} className="shrink-0" /> +8.3%
                 </span>
-                <span className="font-mono text-slate-400">100% valorizado</span>
+                <span className="font-mono text-slate-400 shrink-0 hidden sm:inline">100% valorizado</span>
               </div>
             </div>
 
             {/* Card 4: Proveedor Top */}
-            <div className="bg-white dark:bg-[#141417] rounded-xl border border-slate-200/90 dark:border-zinc-800/90 p-4 shadow-2xs hover:border-slate-300 dark:hover:border-zinc-700 transition-all flex flex-col justify-between">
+            <div className="bg-white dark:bg-[#141417] rounded-xl border border-slate-200/90 dark:border-zinc-800/90 p-3 sm:p-4 shadow-2xs hover:border-slate-300 dark:hover:border-zinc-700 transition-all flex flex-col justify-between min-w-0">
               <div>
-                <div className="flex items-center justify-between text-xs mb-1">
-                  <span className="font-bold text-slate-500 dark:text-zinc-400 uppercase tracking-wider text-[11px]">
+                <div className="flex items-center justify-between gap-1 text-xs mb-1">
+                  <span className="font-bold text-slate-500 dark:text-zinc-400 uppercase tracking-wider text-[10px] sm:text-[11px] truncate min-w-0 flex-1">
                     PROVEEDOR TOP
                   </span>
-                  <span className="text-[10px] font-mono font-semibold px-1.5 py-0.5 rounded bg-amber-50 text-amber-700 dark:bg-amber-950/40 dark:text-amber-300 border border-amber-200/60 dark:border-amber-900/40 flex items-center gap-1">
-                    <Award size={10} /> TOP VOLUMEN
+                  <span className="text-[9px] sm:text-[10px] font-mono font-semibold px-1.5 py-0.5 rounded bg-amber-50 text-amber-700 dark:bg-amber-950/40 dark:text-amber-300 border border-amber-200/60 dark:border-amber-900/40 flex items-center gap-0.5 shrink-0 whitespace-nowrap">
+                    <Award size={10} /> <span className="hidden sm:inline">TOP VOLUMEN</span><span className="sm:hidden">TOP</span>
                   </span>
                 </div>
                 <div className="text-base sm:text-lg font-bold text-slate-900 dark:text-white tracking-tight mt-1 truncate" title={stats.topSupplier?.name}>
@@ -616,16 +619,19 @@ export default function Suppliers() {
                     Evolución de Compras
                   </h3>
                 </div>
-                <div className="inline-flex items-center bg-slate-50 dark:bg-zinc-800/80 border border-slate-200/80 dark:border-zinc-700 rounded-lg px-2 py-0.5 text-xs">
-                  <select
+                <div className="w-[148px] shrink-0">
+                  <CustomSelect
+                    compact
+                    align="right"
+                    searchable={false}
                     value={chartPeriod}
                     onChange={(e) => setChartPeriod(e.target.value)}
-                    className="bg-transparent text-xs text-slate-600 dark:text-zinc-300 font-semibold outline-none cursor-pointer"
-                  >
-                    <option value="6MONTHS" className="dark:bg-zinc-900">Últimos 6 meses</option>
-                    <option value="30DAYS" className="dark:bg-zinc-900">Últimos 30 días</option>
-                    <option value="YEAR" className="dark:bg-zinc-900">Este año</option>
-                  </select>
+                    options={[
+                      { value: '6MONTHS', label: 'Últimos 6 meses' },
+                      { value: '30DAYS', label: 'Últimos 30 días' },
+                      { value: 'YEAR', label: 'Este año' }
+                    ]}
+                  />
                 </div>
               </div>
 
@@ -920,19 +926,20 @@ export default function Suppliers() {
 
             {/* Sort & View Mode */}
             <div className="flex items-center justify-between lg:justify-end gap-2 w-full lg:w-auto">
-              <div className="flex items-center gap-1.5 bg-slate-50 dark:bg-zinc-800/80 border border-slate-200 dark:border-zinc-700 rounded-xl px-2.5 py-1.5">
-                <ArrowUpDown size={13} className="text-slate-400 dark:text-zinc-500 shrink-0" />
-                <span className="text-[11px] text-slate-400 dark:text-zinc-500 font-medium shrink-0">Ordenar:</span>
-                <select
+              <div className="w-[180px] sm:w-[200px] shrink-0">
+                <CustomSelect
+                  compact
+                  icon={ArrowUpDown}
+                  searchable={false}
                   value={sortBy}
                   onChange={(e) => setSortBy(e.target.value)}
-                  className="bg-transparent text-xs text-slate-700 dark:text-zinc-200 font-semibold outline-none cursor-pointer"
-                >
-                  <option value="spent" className="dark:bg-zinc-900">Mayor inversión S/</option>
-                  <option value="orders" className="dark:bg-zinc-900">Más órdenes de compra</option>
-                  <option value="name" className="dark:bg-zinc-900">Razón Social A-Z</option>
-                  <option value="ruc" className="dark:bg-zinc-900">Número de RUC</option>
-                </select>
+                  options={[
+                    { value: 'spent', label: 'Mayor inversión S/' },
+                    { value: 'orders', label: 'Más órdenes de compra' },
+                    { value: 'name', label: 'Razón Social A-Z' },
+                    { value: 'ruc', label: 'Número de RUC' }
+                  ]}
+                />
               </div>
 
               {/* View Switch */}

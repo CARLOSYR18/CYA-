@@ -13,6 +13,7 @@ import EmptyState from '../components/ui/EmptyState'
 import ReceiptModal from '../components/Receipt'
 import PageHeaderBadge from '../components/ui/PageHeaderBadge'
 import CashClosingModal from '../components/CashClosingModal'
+import CustomSelect from '../components/ui/CustomSelect'
 import { exportToExcel } from '../utils/exportToExcel'
 import { salesService } from '../services/salesService'
 import { productsService } from '../services/productsService'
@@ -718,22 +719,24 @@ export default function Sales() {
 
             <div className="flex items-center gap-1.5 sm:gap-2 shrink-0 flex-wrap sm:flex-nowrap">
               {/* Date Filter Dropdown */}
-              <div className="relative inline-flex items-center bg-white dark:bg-[#141417] border border-slate-200 dark:border-zinc-800 rounded-lg px-2.5 sm:px-3 py-1.5 sm:py-2 shadow-xs hover:border-slate-300 dark:hover:border-zinc-700 transition-colors">
-                <Calendar size={13} className="text-slate-500 mr-1.5 shrink-0" />
-                <select
+              <div className="w-[125px] sm:w-[135px] shrink-0">
+                <CustomSelect
+                  compact
+                  icon={Calendar}
+                  searchable={false}
                   value={periodFilter}
                   onChange={(e) => {
                     setPeriodFilter(e.target.value)
                     setCurrentPage(1)
                   }}
-                  className="bg-transparent text-[11px] sm:text-xs text-slate-800 dark:text-zinc-200 font-semibold outline-none cursor-pointer pr-1"
-                >
-                  <option value="TODAY" className="dark:bg-zinc-900">Hoy</option>
-                  <option value="7DAYS" className="dark:bg-zinc-900">7 días</option>
-                  <option value="30DAYS" className="dark:bg-zinc-900">30 días</option>
-                  <option value="MONTH" className="dark:bg-zinc-900">Este mes</option>
-                  <option value="ALL" className="dark:bg-zinc-900">Histórico</option>
-                </select>
+                  options={[
+                    { value: 'TODAY', label: 'Hoy' },
+                    { value: '7DAYS', label: '7 días' },
+                    { value: '30DAYS', label: '30 días' },
+                    { value: 'MONTH', label: 'Este mes' },
+                    { value: 'ALL', label: 'Histórico' }
+                  ]}
+                />
               </div>
 
               {/* Arqueo Caja Secondary Button */}
@@ -804,7 +807,7 @@ export default function Sales() {
                 </span>
               </div>
               <div className="flex items-baseline gap-1.5">
-                <h3 className="text-base xs:text-lg sm:text-[24px] font-black text-slate-900 dark:text-white tracking-tight font-mono">
+                <h3 className="text-base sm:text-[24px] font-black text-slate-900 dark:text-white tracking-tight font-mono">
                   {loading ? '…' : stats.vouchersCount}
                 </h3>
                 <span className="text-[10px] sm:text-xs text-slate-400 font-medium">docs</span>
@@ -823,11 +826,11 @@ export default function Sales() {
             <div>
               <div className="flex items-center justify-between text-slate-500 dark:text-zinc-400 mb-1 sm:mb-2">
                 <span className="text-[10px] sm:text-[11px] font-bold uppercase tracking-wider truncate">Ticket Promedio</span>
-                <span className="text-[10px] sm:text-[11px] font-bold text-slate-600 dark:text-zinc-300 bg-slate-100 dark:bg-zinc-800 px-1.5 py-0.2 rounded font-mono">
+                <span className="text-[10px] sm:text-[11px] font-bold text-slate-600 dark:text-zinc-300 bg-slate-100 dark:bg-zinc-800 px-1.5 py-0.2 rounded font-mono shrink-0">
                   {stats.clientsCount} Clis
                 </span>
               </div>
-              <h3 className="text-base xs:text-lg sm:text-[24px] font-black text-slate-900 dark:text-white tracking-tight font-mono truncate">
+              <h3 className="text-base sm:text-[24px] font-black text-slate-900 dark:text-white tracking-tight font-mono truncate">
                 {loading ? '…' : fmtMoney(stats.avgTicket)}
               </h3>
             </div>
@@ -845,12 +848,12 @@ export default function Sales() {
                 <button
                   type="button"
                   onClick={() => setCashClosingOpen(true)}
-                  className="text-[10px] sm:text-[11px] font-bold text-amber-600 dark:text-amber-400 hover:underline cursor-pointer"
+                  className="text-[10px] sm:text-[11px] font-bold text-amber-600 dark:text-amber-400 hover:underline cursor-pointer shrink-0"
                 >
                   Cierre →
                 </button>
               </div>
-              <h3 className="text-base xs:text-lg sm:text-[24px] font-black text-slate-900 dark:text-white tracking-tight font-mono truncate">
+              <h3 className="text-base sm:text-[24px] font-black text-slate-900 dark:text-white tracking-tight font-mono truncate">
                 {loading ? '…' : fmtMoney(paymentStats.efectivo)}
               </h3>
             </div>
@@ -883,18 +886,21 @@ export default function Sales() {
                 <div className="text-right text-[11px] text-slate-500 dark:text-zinc-400 font-mono hidden sm:block">
                   Pico: <strong className="text-slate-900 dark:text-white">{fmtMoney(Math.max(...monthlyChartData.map(p => p.amount)))}</strong>
                 </div>
-                <div className="inline-flex items-center bg-slate-50 dark:bg-zinc-800/80 border border-slate-200 dark:border-zinc-700 rounded-lg px-2 py-1 text-xs">
-                  <select
+                <div className="w-[120px] shrink-0">
+                  <CustomSelect
+                    compact
+                    align="right"
+                    searchable={false}
                     value={periodFilter}
                     onChange={(e) => setPeriodFilter(e.target.value)}
-                    className="bg-transparent text-xs text-slate-700 dark:text-zinc-300 font-semibold outline-none cursor-pointer"
-                  >
-                    <option value="TODAY" className="dark:bg-zinc-900">Hoy</option>
-                    <option value="7DAYS" className="dark:bg-zinc-900">7 Días</option>
-                    <option value="30DAYS" className="dark:bg-zinc-900">30 Días</option>
-                    <option value="MONTH" className="dark:bg-zinc-900">Este Mes</option>
-                    <option value="ALL" className="dark:bg-zinc-900">Histórico</option>
-                  </select>
+                    options={[
+                      { value: 'TODAY', label: 'Hoy' },
+                      { value: '7DAYS', label: '7 Días' },
+                      { value: '30DAYS', label: '30 Días' },
+                      { value: 'MONTH', label: 'Este Mes' },
+                      { value: 'ALL', label: 'Histórico' }
+                    ]}
+                  />
                 </div>
               </div>
             </div>
