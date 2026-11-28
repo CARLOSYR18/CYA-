@@ -8,6 +8,7 @@ import {
   Search, Tag, CheckCircle, HelpCircle, Briefcase
 } from 'lucide-react'
 import AppLayout from '../components/layout/AppLayout'
+import CustomSelect from '../components/ui/CustomSelect'
 import { useFormLeaveGuard } from '../hooks/useFormLeaveGuard'
 import { suppliersService } from '../services/suppliersService'
 import { purchasesService } from '../services/purchasesService'
@@ -404,19 +405,17 @@ export default function NewSupplier() {
                       <label className="block text-xs font-bold text-slate-700 dark:text-zinc-300 mb-1">
                         Tipo de Proveedor
                       </label>
-                      <div className="relative">
-                        <Tag size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
-                        <select
-                          value={supplierType}
-                          onChange={(e) => setSupplierType(e.target.value)}
-                          className="w-full bg-slate-50 dark:bg-zinc-800/80 border border-slate-200/80 dark:border-zinc-700 rounded-xl pl-9 pr-3 py-2 text-xs sm:text-sm text-slate-900 dark:text-white outline-none focus:border-[#1B4FD8] font-medium cursor-pointer"
-                        >
-                          <option value="DISTRIBUIDOR">Distribuidor Oficial</option>
-                          <option value="FABRICANTE">Fabricante Directo</option>
-                          <option value="IMPORTADOR">Importador Directo</option>
-                          <option value="MAYORISTA">Mayorista Local</option>
-                        </select>
-                      </div>
+                      <CustomSelect
+                        value={supplierType}
+                        onChange={(e) => setSupplierType(e.target.value)}
+                        icon={Tag}
+                        options={[
+                          { value: 'DISTRIBUIDOR', label: 'Distribuidor Oficial' },
+                          { value: 'FABRICANTE', label: 'Fabricante Directo' },
+                          { value: 'IMPORTADOR', label: 'Importador Directo' },
+                          { value: 'MAYORISTA', label: 'Mayorista Local' }
+                        ]}
+                      />
                     </div>
                   </div>
 
@@ -524,31 +523,33 @@ export default function NewSupplier() {
                       <label className="block text-xs font-bold text-slate-700 dark:text-zinc-300 mb-1">
                         Condición de Pago
                       </label>
-                      <select
+                      <CustomSelect
                         value={creditTerms}
                         onChange={(e) => setCreditTerms(e.target.value)}
-                        className="w-full bg-slate-50 dark:bg-zinc-800/80 border border-slate-200/80 dark:border-zinc-700 rounded-xl px-3 py-2 text-xs sm:text-sm text-slate-900 dark:text-white outline-none focus:border-[#1B4FD8] font-medium cursor-pointer"
-                      >
-                        <option value="CONTADO">Pago al Contado</option>
-                        <option value="15_DIAS">Crédito a 15 días</option>
-                        <option value="30_DIAS">Crédito a 30 días</option>
-                        <option value="45_DIAS">Crédito a 45 días</option>
-                        <option value="60_DIAS">Crédito a 60 días</option>
-                      </select>
+                        icon={Clock}
+                        options={[
+                          { value: 'CONTADO', label: 'Pago al Contado' },
+                          { value: '15_DIAS', label: 'Crédito a 15 días' },
+                          { value: '30_DIAS', label: 'Crédito a 30 días' },
+                          { value: '45_DIAS', label: 'Crédito a 45 días' },
+                          { value: '60_DIAS', label: 'Crédito a 60 días' }
+                        ]}
+                      />
                     </div>
 
                     <div>
                       <label className="block text-xs font-bold text-slate-700 dark:text-zinc-300 mb-1">
                         Moneda Habitual
                       </label>
-                      <select
+                      <CustomSelect
                         value={currency}
                         onChange={(e) => setCurrency(e.target.value)}
-                        className="w-full bg-slate-50 dark:bg-zinc-800/80 border border-slate-200/80 dark:border-zinc-700 rounded-xl px-3 py-2 text-xs sm:text-sm text-slate-900 dark:text-white outline-none focus:border-[#1B4FD8] font-medium cursor-pointer"
-                      >
-                        <option value="PEN">Soles (PEN S/)</option>
-                        <option value="USD">Dólares (USD $)</option>
-                      </select>
+                        icon={DollarSign}
+                        options={[
+                          { value: 'PEN', label: 'Soles (PEN S/)' },
+                          { value: 'USD', label: 'Dólares (USD $)' }
+                        ]}
+                      />
                     </div>
 
                     <div>

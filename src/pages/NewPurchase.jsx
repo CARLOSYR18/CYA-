@@ -7,6 +7,7 @@ import {
   Zap, X, Printer, FileText, CheckCircle, ExternalLink, HelpCircle
 } from 'lucide-react'
 import AppLayout from '../components/layout/AppLayout'
+import CustomSelect from '../components/ui/CustomSelect'
 import { useFormLeaveGuard } from '../hooks/useFormLeaveGuard'
 import { purchasesService } from '../services/purchasesService'
 import { suppliersService } from '../services/suppliersService'
@@ -384,19 +385,17 @@ export default function NewPurchase() {
                 )}
               </div>
               <div className="relative">
-                <select
+                <CustomSelect
                   value={supplierId}
                   onChange={(e) => setSupplierId(e.target.value)}
-                  required
-                  className="w-full bg-slate-50/70 dark:bg-zinc-800/80 border border-slate-200/80 dark:border-zinc-700 rounded-xl px-3 py-2 text-xs sm:text-sm text-slate-900 dark:text-white outline-none focus:border-[#1B4FD8] focus:bg-white dark:focus:bg-zinc-900 font-medium cursor-pointer"
-                >
-                  <option value="">Seleccionar proveedor registrado…</option>
-                  {suppliers.map(s => (
-                    <option key={s.id} value={s.id}>
-                      {s.name} {s.ruc ? `— RUC: ${s.ruc}` : ''} {s.phone ? `(${s.phone})` : ''}
-                    </option>
-                  ))}
-                </select>
+                  placeholder="Seleccionar proveedor registrado…"
+                  icon={Building2}
+                  options={suppliers.map((s) => ({
+                    value: s.id,
+                    label: s.name,
+                    sublabel: [s.ruc ? `RUC: ${s.ruc}` : '', s.phone ? `Cel: ${s.phone}` : ''].filter(Boolean).join(' · ')
+                  }))}
+                />
               </div>
             </div>
 
@@ -422,15 +421,15 @@ export default function NewPurchase() {
               <label className="block text-xs font-bold text-slate-700 dark:text-zinc-300 mb-1.5">
                 Almacén Destino
               </label>
-              <select
+              <CustomSelect
                 value={destinationWarehouse}
                 onChange={(e) => setDestinationWarehouse(e.target.value)}
-                className="w-full bg-slate-50/70 dark:bg-zinc-800/80 border border-slate-200/80 dark:border-zinc-700 rounded-xl px-3 py-2 text-xs sm:text-sm text-slate-900 dark:text-white outline-none focus:border-[#1B4FD8] font-medium cursor-pointer"
-              >
-                <option value="Almacén Central">Almacén Central</option>
-                <option value="Tienda Principal">Tienda Principal</option>
-                <option value="Almacén de Tránsito">Almacén de Tránsito</option>
-              </select>
+                options={[
+                  { value: 'Almacén Central', label: 'Almacén Central' },
+                  { value: 'Tienda Principal', label: 'Tienda Principal' },
+                  { value: 'Almacén de Tránsito', label: 'Almacén de Tránsito' }
+                ]}
+              />
             </div>
 
             {/* Observaciones / Notas */}
@@ -496,19 +495,18 @@ export default function NewPurchase() {
                   </div>
 
                   {/* Product selector */}
-                  <select
+                  <CustomSelect
                     value={it.product_id}
                     onChange={(e) => updateItem(idx, { product_id: e.target.value })}
-                    required
-                    className="w-full bg-slate-50/80 dark:bg-zinc-800 border border-slate-200 dark:border-zinc-700 rounded-xl px-3 py-2 text-xs text-slate-900 dark:text-white font-medium outline-none focus:border-[#1B4FD8]"
-                  >
-                    <option value="">Selecciona un producto del catálogo…</option>
-                    {products.map(p => (
-                      <option key={p.id} value={p.id}>
-                        {p.sku ? `[${p.sku}] ` : ''}{p.name}
-                      </option>
-                    ))}
-                  </select>
+                    placeholder="Seleccionar producto…"
+                    icon={Package}
+                    options={products.map((p) => ({
+                      value: p.id,
+                      label: p.name,
+                      sublabel: [p.sku ? `SKU: ${p.sku}` : '', `Ref: ${fmt(p.cost_price)}`].filter(Boolean).join(' · '),
+                      badge: p.stock != null ? `${p.stock} disp.` : ''
+                    }))}
+                  />
 
                   <div className="grid grid-cols-2 gap-2 items-center">
                     {/* Stepper Cantidad */}
@@ -599,19 +597,18 @@ export default function NewPurchase() {
 
                       {/* Product select */}
                       <td className="py-2.5 px-3">
-                        <select
+                        <CustomSelect
                           value={it.product_id}
                           onChange={(e) => updateItem(idx, { product_id: e.target.value })}
-                          required
-                          className="w-full bg-slate-50/80 dark:bg-zinc-800 border border-slate-200 dark:border-zinc-700 rounded-xl px-3 py-1.5 text-xs sm:text-sm text-slate-900 dark:text-white font-medium outline-none focus:border-[#1B4FD8]"
-                        >
-                          <option value="">Selecciona un producto del catálogo…</option>
-                          {products.map(p => (
-                            <option key={p.id} value={p.id}>
-                              {p.sku ? `[${p.sku}] ` : ''}{p.name} — Costo ref: {fmt(p.cost_price)}
-                            </option>
-                          ))}
-                        </select>
+                          placeholder="Seleccionar producto…"
+                          icon={Package}
+                          options={products.map((p) => ({
+                            value: p.id,
+                            label: p.name,
+                            sublabel: [p.sku ? `SKU: ${p.sku}` : '', `Ref: ${fmt(p.cost_price)}`].filter(Boolean).join(' · '),
+                            badge: p.stock != null ? `${p.stock} disp.` : ''
+                          }))}
+                        />
                       </td>
 
                       {/* Stock Actual */}

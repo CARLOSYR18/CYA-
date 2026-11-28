@@ -7,6 +7,7 @@ import {
   Shield, CheckCircle, ExternalLink, HelpCircle, ChevronDown
 } from 'lucide-react'
 import AppLayout from '../components/layout/AppLayout'
+import CustomSelect from '../components/ui/CustomSelect'
 import { useFormLeaveGuard } from '../hooks/useFormLeaveGuard'
 import { clientsService } from '../services/clientsService'
 
@@ -717,16 +718,17 @@ export default function NewClient() {
                     <label className="block text-xs font-bold text-slate-700 dark:text-zinc-300 mb-1">
                       Condición de Pago Habitual
                     </label>
-                    <select
+                    <CustomSelect
                       value={paymentTerm}
                       onChange={(e) => setPaymentTerm(e.target.value)}
-                      className="w-full px-3 py-2 rounded-xl border border-slate-200/90 dark:border-zinc-700 bg-slate-50/60 dark:bg-zinc-800/60 text-xs font-semibold text-slate-800 dark:text-zinc-200 outline-none cursor-pointer focus:border-[#1B4FD8]"
-                    >
-                      <option value="CONTADO">Contado Inmediato (Efectivo / Transferencia / Tarjeta)</option>
-                      <option value="CREDITO_15">Crédito Comercial — 15 días</option>
-                      <option value="CREDITO_30">Crédito Comercial — 30 días</option>
-                      <option value="CONTRAENTREGA">Pago Contraentrega</option>
-                    </select>
+                      icon={CreditCard}
+                      options={[
+                        { value: 'CONTADO', label: 'Contado Inmediato', sublabel: 'Efectivo / Transferencia / Tarjeta' },
+                        { value: 'CREDITO_15', label: 'Crédito Comercial — 15 días' },
+                        { value: 'CREDITO_30', label: 'Crédito Comercial — 30 días' },
+                        { value: 'CONTRAENTREGA', label: 'Pago Contraentrega' }
+                      ]}
+                    />
                   </div>
 
                   {/* Límite de Crédito Autorizado */}
@@ -752,15 +754,16 @@ export default function NewClient() {
                       <label className="block text-xs font-bold text-slate-700 dark:text-zinc-300 mb-1">
                         Lista de Precios
                       </label>
-                      <select
+                      <CustomSelect
                         value={priceList}
                         onChange={(e) => setPriceList(e.target.value)}
-                        className="w-full px-2.5 py-2 rounded-xl border border-slate-200/90 dark:border-zinc-700 bg-slate-50/60 dark:bg-zinc-800/60 text-xs font-semibold text-slate-800 dark:text-zinc-200 outline-none cursor-pointer focus:border-[#1B4FD8]"
-                      >
-                        <option value="ESTANDAR">PVP Estándar</option>
-                        <option value="MAYORISTA">Tarifa Mayorista</option>
-                        <option value="DISTRIBUIDOR">Distribuidor VIP</option>
-                      </select>
+                        icon={Tag}
+                        options={[
+                          { value: 'ESTANDAR', label: 'PVP Estándar' },
+                          { value: 'MAYORISTA', label: 'Tarifa Mayorista' },
+                          { value: 'DISTRIBUIDOR', label: 'Distribuidor VIP' }
+                        ]}
+                      />
                     </div>
                   </div>
 

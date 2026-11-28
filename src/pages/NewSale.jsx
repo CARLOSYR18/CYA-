@@ -8,6 +8,7 @@ import {
   Barcode, CheckCircle2, Info, ScanBarcode
 } from 'lucide-react'
 import AppLayout from '../components/layout/AppLayout'
+import CustomSelect from '../components/ui/CustomSelect'
 import PaymentQrModal from '../components/PaymentQrModal'
 import ReceiptModal from '../components/Receipt'
 import BarcodeScannerModal from '../components/ui/BarcodeScannerModal'
@@ -820,17 +821,12 @@ export default function NewSale() {
                 <label className="block text-[11px] font-bold text-slate-700 dark:text-zinc-300 uppercase tracking-wider mb-1">
                   VENDEDOR / CAJERO
                 </label>
-                <select
+                <CustomSelect
                   value={sellerName}
                   onChange={(e) => setSellerName(e.target.value)}
-                  className="w-full bg-slate-50/70 dark:bg-zinc-800/60 border border-slate-200 dark:border-zinc-700 rounded-lg px-2.5 py-1.5 text-xs sm:text-sm text-slate-900 dark:text-white outline-none focus:border-slate-900 dark:focus:border-white font-medium cursor-pointer"
-                >
-                  {sellerOptions.map((s, idx) => (
-                    <option key={idx} value={s}>
-                      {s}
-                    </option>
-                  ))}
-                </select>
+                  icon={User}
+                  options={sellerOptions.map((s) => ({ value: s, label: s }))}
+                />
               </div>
             </div>
           </div>
@@ -914,19 +910,18 @@ export default function NewSale() {
 
                       {/* Product selector */}
                       <td className="py-2.5 px-3">
-                        <select
+                        <CustomSelect
                           value={it.product_id}
                           onChange={(e) => updateItem(idx, { product_id: e.target.value })}
-                          required
-                          className="w-full bg-slate-50/80 dark:bg-zinc-800/80 border border-slate-200 dark:border-zinc-700 rounded-lg px-2.5 py-1.5 text-xs text-slate-900 dark:text-white font-medium outline-none focus:border-slate-900 dark:focus:border-white transition-colors cursor-pointer"
-                        >
-                          <option value="">Selecciona un producto del catálogo…</option>
-                          {products.map((p) => (
-                            <option key={p.id} value={p.id}>
-                              {p.sku ? `[${p.sku}] ` : ''}{p.name} — {fmt(p.sale_price)} ({p.stock} disp.)
-                            </option>
-                          ))}
-                        </select>
+                          placeholder="Seleccionar producto…"
+                          icon={Package}
+                          options={products.map((p) => ({
+                            value: p.id,
+                            label: p.name,
+                            sublabel: [p.sku ? `SKU: ${p.sku}` : '', fmt(p.sale_price)].filter(Boolean).join(' · '),
+                            badge: `${p.stock} disp.`
+                          }))}
+                        />
                       </td>
 
                       {/* Stock badge */}

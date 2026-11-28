@@ -6,6 +6,7 @@ import {
   QrCode, Smartphone, CreditCard, Upload, Trash2, Lock, Eye, EyeOff
 } from 'lucide-react'
 import AppLayout from '../components/layout/AppLayout'
+import CustomSelect from '../components/ui/CustomSelect'
 import { companySettingsService } from '../services/companySettingsService'
 import { paymentMethodsService, DEFAULT_PAYMENT_CONFIG } from '../services/paymentMethodsService'
 import { getLimits, getEffectivePlan } from '../lib/planLimits'
@@ -545,13 +546,15 @@ export default function CompanySettings() {
                       <label className="block text-xs font-bold text-slate-700 dark:text-zinc-300 mb-1.5 uppercase tracking-wider">
                         Moneda Base de Facturación
                       </label>
-                      <select
-                        className="w-full bg-slate-50 dark:bg-zinc-800/80 border border-slate-200 dark:border-zinc-700 rounded-xl px-4 py-2.5 text-xs sm:text-sm font-semibold text-slate-900 dark:text-zinc-100 outline-none cursor-pointer focus:bg-white dark:focus:bg-zinc-900 focus:border-[#1B4FD8]"
-                        {...field('currency')}
-                      >
-                        <option value="S/">Soles Peruanos (S/)</option>
-                        <option value="$">Dólares Americanos ($)</option>
-                      </select>
+                      <CustomSelect
+                        value={form.currency || 'S/'}
+                        onChange={(e) => setForm((prev) => ({ ...prev, currency: e.target.value }))}
+                        icon={DollarSign}
+                        options={[
+                          { value: 'S/', label: 'Soles Peruanos (S/)' },
+                          { value: '$', label: 'Dólares Americanos ($)' }
+                        ]}
+                      />
                     </div>
 
                     {/* Address */}
@@ -905,19 +908,20 @@ export default function CompanySettings() {
                           <label className="block text-xs font-bold text-slate-700 dark:text-zinc-300 mb-1.5 uppercase tracking-wider">
                             Entidad Bancaria
                           </label>
-                          <select
+                          <CustomSelect
                             value={payments?.transfer?.bank || 'BCP'}
                             onChange={(e) => updatePaymentField('transfer', 'bank', e.target.value)}
-                            className="w-full bg-slate-50 dark:bg-zinc-800/80 border border-slate-200 dark:border-zinc-700 rounded-xl px-4 py-2.5 text-xs sm:text-sm font-semibold text-slate-900 dark:text-zinc-100 outline-none focus:bg-white dark:focus:bg-zinc-900 focus:border-blue-600 cursor-pointer"
-                          >
-                            <option value="BCP">Banco de Crédito (BCP)</option>
-                            <option value="BBVA">BBVA Perú</option>
-                            <option value="Interbank">Interbank</option>
-                            <option value="Scotiabank">Scotiabank</option>
-                            <option value="Banco de la Nación">Banco de la Nación</option>
-                            <option value="BanBif">BanBif</option>
-                            <option value="Pichincha">Banco Pichincha</option>
-                          </select>
+                            icon={Building2}
+                            options={[
+                              { value: 'BCP', label: 'Banco de Crédito (BCP)' },
+                              { value: 'BBVA', label: 'BBVA Perú' },
+                              { value: 'Interbank', label: 'Interbank' },
+                              { value: 'Scotiabank', label: 'Scotiabank' },
+                              { value: 'Banco de la Nación', label: 'Banco de la Nación' },
+                              { value: 'BanBif', label: 'BanBif' },
+                              { value: 'Pichincha', label: 'Banco Pichincha' }
+                            ]}
+                          />
                         </div>
 
                         <div>

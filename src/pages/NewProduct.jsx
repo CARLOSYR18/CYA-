@@ -9,6 +9,7 @@ import {
   AlertTriangle, Zap, ScanBarcode
 } from 'lucide-react'
 import AppLayout from '../components/layout/AppLayout'
+import CustomSelect from '../components/ui/CustomSelect'
 import BarcodeScannerModal from '../components/ui/BarcodeScannerModal'
 import { useBarcodeGun } from '../hooks/useBarcodeGun'
 import { playScanSuccess } from '../utils/audioFeedback'
@@ -613,17 +614,14 @@ export default function NewProduct() {
                     <label className="block text-xs font-bold text-slate-700 dark:text-zinc-300 mb-1">
                       Unidad de Medida
                     </label>
-                    <select
+                    <CustomSelect
                       value={form.unit}
                       onChange={(e) => setForm({ ...form, unit: e.target.value })}
-                      className="w-full bg-slate-50 dark:bg-zinc-800/80 border border-slate-200/80 dark:border-zinc-700 rounded-xl px-3.5 py-2.5 text-xs sm:text-sm text-slate-900 dark:text-white outline-none focus:border-[#1B4FD8] focus:bg-white dark:focus:bg-zinc-900 font-medium cursor-pointer transition-all"
-                    >
-                      {['unidad', 'caja', 'paquete', 'rollo', 'kg', 'litro', 'metro', 'par', 'set'].map((u) => (
-                        <option key={u} value={u}>
-                          {u.charAt(0).toUpperCase() + u.slice(1)}
-                        </option>
-                      ))}
-                    </select>
+                      options={['unidad', 'caja', 'paquete', 'rollo', 'kg', 'litro', 'metro', 'par', 'set'].map((u) => ({
+                        value: u,
+                        label: u.charAt(0).toUpperCase() + u.slice(1)
+                      }))}
+                    />
                   </div>
                 </div>
 
@@ -633,36 +631,39 @@ export default function NewProduct() {
                     <label className="block text-xs font-bold text-slate-700 dark:text-zinc-300 mb-1">
                       Categoría / Familia
                     </label>
-                    <select
+                    <CustomSelect
                       value={form.category_id}
                       onChange={(e) => setForm({ ...form, category_id: e.target.value })}
-                      className="w-full bg-slate-50 dark:bg-zinc-800/80 border border-slate-200/80 dark:border-zinc-700 rounded-xl px-3.5 py-2.5 text-xs sm:text-sm text-slate-900 dark:text-white outline-none focus:border-[#1B4FD8] focus:bg-white dark:focus:bg-zinc-900 font-medium cursor-pointer transition-all"
-                    >
-                      <option value="">Sin categoría asignada</option>
-                      {categories.map((c) => (
-                        <option key={c.id} value={c.id}>
-                          {c.name}
-                        </option>
-                      ))}
-                    </select>
+                      placeholder="Sin categoría asignada"
+                      icon={Tag}
+                      options={[
+                        { value: '', label: 'Sin categoría asignada' },
+                        ...categories.map((c) => ({
+                          value: c.id,
+                          label: c.name
+                        }))
+                      ]}
+                    />
                   </div>
 
                   <div>
                     <label className="block text-xs font-bold text-slate-700 dark:text-zinc-300 mb-1">
                       Proveedor Principal
                     </label>
-                    <select
+                    <CustomSelect
                       value={form.supplier_id}
                       onChange={(e) => setForm({ ...form, supplier_id: e.target.value })}
-                      className="w-full bg-slate-50 dark:bg-zinc-800/80 border border-slate-200/80 dark:border-zinc-700 rounded-xl px-3.5 py-2.5 text-xs sm:text-sm text-slate-900 dark:text-white outline-none focus:border-[#1B4FD8] focus:bg-white dark:focus:bg-zinc-900 font-medium cursor-pointer transition-all"
-                    >
-                      <option value="">Sin proveedor específico</option>
-                      {suppliers.map((s) => (
-                        <option key={s.id} value={s.id}>
-                          {s.name} {s.phone ? `(${s.phone})` : ''}
-                        </option>
-                      ))}
-                    </select>
+                      placeholder="Sin proveedor específico"
+                      icon={Building2}
+                      options={[
+                        { value: '', label: 'Sin proveedor específico' },
+                        ...suppliers.map((s) => ({
+                          value: s.id,
+                          label: s.name,
+                          sublabel: s.phone ? `Cel: ${s.phone}` : ''
+                        }))
+                      ]}
+                    />
                   </div>
                 </div>
               </div>
@@ -833,21 +834,20 @@ export default function NewProduct() {
                       <label className="block text-[11px] font-bold text-slate-700 dark:text-zinc-300 mb-1">
                         Producto base origen *
                       </label>
-                      <select
+                      <CustomSelect
                         value={form.kit_component_id}
                         onChange={(e) => setForm({ ...form, kit_component_id: e.target.value })}
-                        required={form.is_kit}
-                        className="w-full bg-white dark:bg-zinc-800 border border-slate-200 dark:border-zinc-700 rounded-xl px-3 py-2 text-xs text-slate-800 dark:text-white outline-none focus:border-[#1B4FD8] cursor-pointer"
-                      >
-                        <option value="">Selecciona el producto individual…</option>
-                        {allProducts
+                        placeholder="Selecciona el producto individual…"
+                        icon={Package}
+                        options={allProducts
                           .filter((p) => !p.is_kit && (!isEditing || p.id !== originalProduct?.id))
-                          .map((p) => (
-                            <option key={p.id} value={p.id}>
-                              {p.sku} — {p.name} (stock: {p.stock})
-                            </option>
-                          ))}
-                      </select>
+                          .map((p) => ({
+                            value: p.id,
+                            label: p.name,
+                            sublabel: p.sku ? `SKU: ${p.sku}` : '',
+                            badge: `${p.stock} disp.`
+                          }))}
+                      />
                     </div>
 
                     <div>
