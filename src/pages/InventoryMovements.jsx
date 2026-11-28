@@ -662,12 +662,13 @@ export default function InventoryMovements() {
             <div className="bg-white dark:bg-[#141417] rounded-xl border border-slate-200/90 dark:border-zinc-800/90 p-4 shadow-2xs hover:border-slate-300 dark:hover:border-zinc-700 transition-all flex flex-col justify-between">
               <div>
                 <div className="flex items-center justify-between text-xs mb-1">
-                  <span className="font-bold text-slate-500 dark:text-zinc-400 uppercase tracking-wider text-[11px] flex items-center gap-1.5">
-                    <ArrowLeftRight size={13} className="text-[#1B4FD8]" />
-                    MOVIMIENTOS EN KARDEX
+                  <span className="font-bold text-slate-500 dark:text-zinc-400 uppercase tracking-wider text-[11px] flex items-center gap-1.5 min-w-0 flex-1 mr-1 truncate">
+                    <ArrowLeftRight size={13} className="text-[#1B4FD8] shrink-0" />
+                    <span className="truncate">MOVIMIENTOS EN KARDEX</span>
                   </span>
-                  <span className="text-[10px] font-mono font-semibold px-1.5 py-0.5 rounded bg-blue-50 text-[#1B4FD8] dark:bg-blue-950/40 dark:text-blue-300 border border-blue-200/60 dark:border-blue-900/40">
-                    LIBRO AUDITADO
+                  <span className="text-[10px] font-mono font-semibold px-1.5 py-0.5 rounded bg-blue-50 text-[#1B4FD8] dark:bg-blue-950/40 dark:text-blue-300 border border-blue-200/60 dark:border-blue-900/40 shrink-0 whitespace-nowrap">
+                    <span className="hidden sm:inline">LIBRO AUDITADO</span>
+                    <span className="sm:hidden">AUDITADO</span>
                   </span>
                 </div>
                 <div className="text-2xl font-bold font-mono text-slate-900 dark:text-white tracking-tight mt-1">
@@ -702,12 +703,13 @@ export default function InventoryMovements() {
             <div className="bg-white dark:bg-[#141417] rounded-xl border border-slate-200/90 dark:border-zinc-800/90 p-4 shadow-2xs hover:border-slate-300 dark:hover:border-zinc-700 transition-all flex flex-col justify-between">
               <div>
                 <div className="flex items-center justify-between text-xs mb-1">
-                  <span className="font-bold text-slate-500 dark:text-zinc-400 uppercase tracking-wider text-[11px] flex items-center gap-1.5">
-                    <ArrowDownLeft size={13} className="text-emerald-600" />
-                    ENTRADAS A BODEGA
+                  <span className="font-bold text-slate-500 dark:text-zinc-400 uppercase tracking-wider text-[11px] flex items-center gap-1.5 min-w-0 flex-1 mr-1 truncate">
+                    <ArrowDownLeft size={13} className="text-emerald-600 shrink-0" />
+                    <span className="truncate">ENTRADAS A BODEGA</span>
                   </span>
-                  <span className="text-[10px] font-mono font-semibold px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300 border border-emerald-200/60 dark:border-emerald-900/40">
-                    ABASTECIMIENTO
+                  <span className="text-[10px] font-mono font-semibold px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300 border border-emerald-200/60 dark:border-emerald-900/40 shrink-0 whitespace-nowrap">
+                    <span className="hidden sm:inline">ABASTECIMIENTO</span>
+                    <span className="sm:hidden">ABASTEC.</span>
                   </span>
                 </div>
                 <div className="text-2xl font-bold font-mono text-emerald-600 dark:text-emerald-400 tracking-tight mt-1">
@@ -733,12 +735,13 @@ export default function InventoryMovements() {
             <div className="bg-white dark:bg-[#141417] rounded-xl border border-slate-200/90 dark:border-zinc-800/90 p-4 shadow-2xs hover:border-slate-300 dark:hover:border-zinc-700 transition-all flex flex-col justify-between">
               <div>
                 <div className="flex items-center justify-between text-xs mb-1">
-                  <span className="font-bold text-slate-500 dark:text-zinc-400 uppercase tracking-wider text-[11px] flex items-center gap-1.5">
-                    <ArrowUpRight size={13} className="text-rose-600" />
-                    SALIDAS Y MERMAS
+                  <span className="font-bold text-slate-500 dark:text-zinc-400 uppercase tracking-wider text-[11px] flex items-center gap-1.5 min-w-0 flex-1 mr-1 truncate">
+                    <ArrowUpRight size={13} className="text-rose-600 shrink-0" />
+                    <span className="truncate">SALIDAS Y MERMAS</span>
                   </span>
-                  <span className="text-[10px] font-mono font-semibold px-1.5 py-0.5 rounded bg-rose-50 text-rose-700 dark:bg-rose-950/40 dark:text-rose-300 border border-rose-200/60 dark:border-rose-900/40">
-                    DESPACHO / MERMA
+                  <span className="text-[10px] font-mono font-semibold px-1.5 py-0.5 rounded bg-rose-50 text-rose-700 dark:bg-rose-950/40 dark:text-rose-300 border border-rose-200/60 dark:border-rose-900/40 shrink-0 whitespace-nowrap">
+                    <span className="hidden sm:inline">DESPACHO / MERMA</span>
+                    <span className="sm:hidden">DESPACHO</span>
                   </span>
                 </div>
                 <div className="text-2xl font-bold font-mono text-rose-600 dark:text-rose-400 tracking-tight mt-1">
@@ -764,11 +767,11 @@ export default function InventoryMovements() {
             <div className="bg-white dark:bg-[#141417] rounded-xl border border-slate-200/90 dark:border-zinc-800/90 p-4 shadow-2xs hover:border-slate-300 dark:hover:border-zinc-700 transition-all flex flex-col justify-between">
               <div>
                 <div className="flex items-center justify-between text-xs mb-1">
-                  <span className="font-bold text-slate-500 dark:text-zinc-400 uppercase tracking-wider text-[11px] flex items-center gap-1.5">
-                    <Package size={13} className="text-[#5550F2]" />
-                    BALANCE OPERATIVO
+                  <span className="font-bold text-slate-500 dark:text-zinc-400 uppercase tracking-wider text-[11px] flex items-center gap-1.5 min-w-0 flex-1 mr-1 truncate">
+                    <Package size={13} className="text-[#5550F2] shrink-0" />
+                    <span className="truncate">BALANCE OPERATIVO</span>
                   </span>
-                  <span className="text-[10px] font-mono font-semibold px-1.5 py-0.5 rounded bg-purple-50 text-[#5550F2] dark:bg-purple-950/40 dark:text-purple-300 border border-purple-200/60 dark:border-purple-900/40">
+                  <span className="text-[10px] font-mono font-semibold px-1.5 py-0.5 rounded bg-purple-50 text-[#5550F2] dark:bg-purple-950/40 dark:text-purple-300 border border-purple-200/60 dark:border-purple-900/40 shrink-0 whitespace-nowrap">
                     NET FLOW
                   </span>
                 </div>

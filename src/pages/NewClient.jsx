@@ -526,14 +526,15 @@ export default function NewClient() {
                     </label>
                     <div className="relative">
                       <div className="absolute left-3.5 top-1/2 -translate-y-1/2 flex items-center gap-1 text-slate-400 text-xs font-mono font-semibold pointer-events-none select-none">
-                        <span>🇵🇪 +51</span>
+                        <span className="text-sm leading-none">🇵🇪</span>
+                        <span className="text-[11px]">+51</span>
                       </div>
                       <input
                         type="tel"
                         placeholder="987 654 321"
                         value={phone}
                         onChange={(e) => setPhone(e.target.value)}
-                        className="w-full pl-[74px] pr-4 py-2 rounded-xl border border-slate-200/90 dark:border-zinc-700 bg-slate-50/60 dark:bg-zinc-800/60 text-xs sm:text-sm font-mono font-medium text-slate-900 dark:text-white placeholder:text-slate-400 focus:bg-white dark:focus:bg-zinc-800 focus:border-[#1B4FD8] focus:ring-2 focus:ring-blue-500/10 outline-none transition-all"
+                        className="w-full pl-[82px] pr-4 py-2 rounded-xl border border-slate-200/90 dark:border-zinc-700 bg-slate-50/60 dark:bg-zinc-800/60 text-xs sm:text-sm font-mono font-medium text-slate-900 dark:text-white placeholder:text-slate-400 focus:bg-white dark:focus:bg-zinc-800 focus:border-[#1B4FD8] focus:ring-2 focus:ring-blue-500/10 outline-none transition-all"
                       />
                     </div>
                     <span className="text-[10px] text-slate-400 mt-1 block">

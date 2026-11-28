@@ -318,8 +318,9 @@ export default function NewPurchase() {
                 <span className="text-[#1B4FD8] dark:text-blue-400">ALTA DE ORDEN DE COMPRA</span>
               </div>
               <div className="flex items-center gap-2.5 mt-0.5">
-                <h1 className="text-xl font-bold text-slate-900 dark:text-white tracking-tight leading-none">
-                  Registrar Orden de Compra & Abastecimiento
+                <h1 className="text-lg sm:text-xl font-bold text-slate-900 dark:text-white tracking-tight leading-none">
+                  <span className="hidden sm:inline">Registrar Orden de Compra &amp; Abastecimiento</span>
+                  <span className="sm:hidden">Nueva Orden de Compra</span>
                 </h1>
                 <span className="hidden sm:inline-flex items-center gap-1 text-[10px] font-mono font-semibold px-2 py-0.5 rounded-md bg-blue-50 text-[#1B4FD8] dark:bg-blue-950/40 dark:text-blue-300 border border-blue-200/80 dark:border-blue-900/40">
                   <span className="w-1.5 h-1.5 rounded-full bg-[#1B4FD8]" />
