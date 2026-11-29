@@ -1,4 +1,5 @@
-import { useState, useRef, useEffect } from 'react'
+import { useState, useRef, useEffect, useCallback } from 'react'
+import { createPortal } from 'react-dom'
 import { ChevronDown, Check, Search, X } from 'lucide-react'
 
 export default function CustomSelect({
@@ -19,7 +20,9 @@ export default function CustomSelect({
 }) {
   const [isOpen, setIsOpen] = useState(false)
   const [searchTerm, setSearchTerm] = useState('')
+  const [coords, setCoords] = useState(null)
   const containerRef = useRef(null)
+  const popoverRef = useRef(null)
   const searchInputRef = useRef(null)
 
   // Normalize options to [{ value, label, sublabel, badge }]
@@ -61,11 +64,52 @@ export default function CustomSelect({
     )
   })
 
+  // Calculate fixed portal coordinates so dropdowns never clip inside overflow-hidden tables/cards
+  const updatePosition = useCallback(() => {
+    if (!containerRef.current) return
+    const rect = containerRef.current.getBoundingClientRect()
+    const viewportW = window.innerWidth
+    const viewportH = window.innerHeight
+    const minWidth = compact ? 180 : 210
+    const width = Math.min(Math.max(rect.width, minWidth), viewportW - 16)
+
+    let left = align === 'right' ? rect.right - width : rect.left
+    if (left + width > viewportW - 8) left = viewportW - width - 8
+    if (left < 8) left = 8
+
+    const spaceBelow = viewportH - rect.bottom - 12
+    const spaceAbove = rect.top - 12
+    const openUpward = spaceBelow < 220 && spaceAbove > spaceBelow
+    const maxHeight = Math.min(320, Math.max(160, openUpward ? spaceAbove : spaceBelow))
+
+    setCoords({
+      left,
+      width,
+      maxHeight,
+      openUpward,
+      top: openUpward ? undefined : rect.bottom + 6,
+      bottom: openUpward ? viewportH - rect.top + 6 : undefined,
+    })
+  }, [align, compact])
+
+  useEffect(() => {
+    if (!isOpen) return
+    updatePosition()
+    window.addEventListener('scroll', updatePosition, true)
+    window.addEventListener('resize', updatePosition)
+    return () => {
+      window.removeEventListener('scroll', updatePosition, true)
+      window.removeEventListener('resize', updatePosition)
+    }
+  }, [isOpen, updatePosition])
+
   // Handle click outside to close dropdown
   useEffect(() => {
     if (!isOpen) return
     const handleClickOutside = (e) => {
-      if (containerRef.current && !containerRef.current.contains(e.target)) {
+      const inContainer = containerRef.current && containerRef.current.contains(e.target)
+      const inPopover = popoverRef.current && popoverRef.current.contains(e.target)
+      if (!inContainer && !inPopover) {
         setIsOpen(false)
         setSearchTerm('')
       }
@@ -163,15 +207,18 @@ export default function CustomSelect({
         />
       </button>
 
-      {/* Dropdown Popover */}
-      {isOpen && (
+      {/* Dropdown Popover (Portaled to document.body to avoid table/card overflow clipping) */}
+      {isOpen && coords && typeof document !== 'undefined' && createPortal(
         <div
-          className={`absolute z-50 top-full mt-1.5 w-full min-w-[180px] sm:min-w-[210px] max-w-[calc(100vw-2rem)] bg-white dark:bg-[#18181b] border border-slate-200 dark:border-zinc-700/90 rounded-2xl shadow-xl overflow-hidden animate-slide-up flex flex-col ${
-            align === 'right' ? 'right-0 left-auto' : 'left-0 right-0'
-          } ${dropdownClassName}`}
+          ref={popoverRef}
+          className={`fixed z-[9999] bg-white dark:bg-[#18181b] border border-slate-200 dark:border-zinc-700/90 rounded-2xl shadow-2xl overflow-hidden animate-fade-in flex flex-col ${dropdownClassName}`}
           style={{
-            maxHeight: 'min(320px, 60vh)',
-            boxShadow: '0 12px 30px -4px rgba(15, 23, 42, 0.2), 0 4px 12px -2px rgba(15, 23, 42, 0.1)'
+            left: `${coords.left}px`,
+            width: `${coords.width}px`,
+            top: coords.top !== undefined ? `${coords.top}px` : undefined,
+            bottom: coords.bottom !== undefined ? `${coords.bottom}px` : undefined,
+            maxHeight: `${coords.maxHeight}px`,
+            boxShadow: '0 16px 36px -6px rgba(15, 23, 42, 0.24), 0 6px 14px -3px rgba(15, 23, 42, 0.12)'
           }}
         >
           {/* Optional Search Bar */}
@@ -251,7 +298,8 @@ export default function CustomSelect({
               })
             )}
           </div>
-        </div>
+        </div>,
+        document.body
       )}
     </div>
   )
