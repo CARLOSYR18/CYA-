@@ -8,7 +8,7 @@ import {
   Calendar, ChevronLeft, ChevronRight, Copy, Check,
   ShoppingCart, ShoppingBag, SlidersHorizontal, RefreshCw,
   Boxes, ShieldAlert, ArrowDownCircle, ArrowUpCircle, User, Bot,
-  Home, BarChart2, PieChart, Sparkles, Truck, LayoutGrid, List
+  Home, BarChart2, PieChart, Sparkles, Truck, LayoutGrid, List, Lock
 } from 'lucide-react'
 import AppLayout from '../components/layout/AppLayout'
 import Modal from '../components/ui/Modal'
@@ -501,7 +501,19 @@ export default function InventoryMovements() {
     navigate('/movimientos/nuevo')
   }
 
+  /* ─── Helper: Determinar si un movimiento proviene de Venta/Compra (protegido contra edición/borrado) ─── */
+  const isLockedMovement = (m) => {
+    if (!m) return false
+    const rsn = (m.reason || '').toLowerCase()
+    const ref = (m.reference || '').trim()
+    const isUuidRef = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(ref)
+    const isSaleOrigin = rsn === 'venta' || rsn.startsWith('venta ') || rsn.includes('venta #') || rsn.includes('anulación de venta') || rsn.includes('anulacion de venta')
+    const isPurchaseOrigin = isUuidRef && (rsn.includes('compra') || rsn.includes('orden'))
+    return isSaleOrigin || isPurchaseOrigin || (isUuidRef && m.type === 'salida')
+  }
+
   function openEdit(m) {
+    if (isLockedMovement(m)) return
     navigate(`/movimientos/editar/${m.id}`)
   }
 
@@ -1413,22 +1425,31 @@ export default function InventoryMovements() {
                         </div>
                       </div>
 
-                      <div className="flex items-center gap-1">
-                        <button
-                          onClick={() => openEdit(m)}
-                          className="p-1.5 rounded-lg text-slate-400 hover:text-blue-600 hover:bg-blue-50 dark:hover:bg-blue-500/10 transition-colors cursor-pointer"
-                          title="Editar registro"
+                      {isLockedMovement(m) ? (
+                        <span
+                          className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-slate-100 dark:bg-zinc-800 text-slate-500 dark:text-zinc-400 text-[10px] font-semibold"
+                          title="Movimiento vinculado a venta/compra. Para revertirlo anula el comprobante en Ventas."
                         >
-                          <Pencil size={15} />
-                        </button>
-                        <button
-                          onClick={() => setConfirmDelete(m)}
-                          className="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-500/10 transition-colors cursor-pointer"
-                          title="Eliminar y revertir stock"
-                        >
-                          <Trash2 size={15} />
-                        </button>
-                      </div>
+                          <Lock size={11} /> Protegido
+                        </span>
+                      ) : (
+                        <div className="flex items-center gap-1">
+                          <button
+                            onClick={() => openEdit(m)}
+                            className="p-1.5 rounded-lg text-slate-400 hover:text-blue-600 hover:bg-blue-50 dark:hover:bg-blue-500/10 transition-colors cursor-pointer"
+                            title="Editar registro"
+                          >
+                            <Pencil size={15} />
+                          </button>
+                          <button
+                            onClick={() => setConfirmDelete(m)}
+                            className="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-500/10 transition-colors cursor-pointer"
+                            title="Eliminar y revertir stock"
+                          >
+                            <Trash2 size={15} />
+                          </button>
+                        </div>
+                      )}
                     </div>
                   </div>
                 )
@@ -1507,24 +1528,33 @@ export default function InventoryMovements() {
 
                     <div className="flex items-center justify-between text-[11px] text-slate-500 dark:text-zinc-400 pt-1 border-t border-slate-50 dark:border-zinc-850">
                       <span>{date} · {time}</span>
-                      <div className="flex items-center gap-1.5">
-                        <button
-                          type="button"
-                          onClick={() => openEdit(m)}
-                          className="text-slate-500 hover:text-[#1B4FD8] p-1"
-                          title="Editar"
+                      {isLockedMovement(m) ? (
+                        <span
+                          className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-slate-100 dark:bg-zinc-800 text-slate-500 dark:text-zinc-400 text-[10px] font-semibold"
+                          title="Movimiento vinculado a venta/compra. No editable."
                         >
-                          <Pencil size={13} />
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => setConfirmDelete(m)}
-                          className="text-slate-400 hover:text-rose-600 p-1"
-                          title="Eliminar"
-                        >
-                          <Trash2 size={13} />
-                        </button>
-                      </div>
+                          <Lock size={10} /> Protegido
+                        </span>
+                      ) : (
+                        <div className="flex items-center gap-1.5">
+                          <button
+                            type="button"
+                            onClick={() => openEdit(m)}
+                            className="text-slate-500 hover:text-[#1B4FD8] p-1"
+                            title="Editar"
+                          >
+                            <Pencil size={13} />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setConfirmDelete(m)}
+                            className="text-slate-400 hover:text-rose-600 p-1"
+                            title="Eliminar"
+                          >
+                            <Trash2 size={13} />
+                          </button>
+                        </div>
+                      )}
                     </div>
                   </div>
                 )
@@ -1669,22 +1699,31 @@ export default function InventoryMovements() {
 
                         {/* 6. Acciones */}
                         <td className="py-4 px-5 text-right whitespace-nowrap">
-                          <div className="flex items-center justify-end gap-1.5">
-                            <button
-                              onClick={() => openEdit(m)}
-                              title="Editar registro"
-                              className="p-1.5 rounded-lg text-slate-400 hover:text-blue-600 hover:bg-blue-50 dark:hover:bg-blue-500/10 transition-colors cursor-pointer"
+                          {isLockedMovement(m) ? (
+                            <span
+                              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-zinc-800 text-slate-500 dark:text-zinc-400 text-[11px] font-semibold border border-slate-200/70 dark:border-zinc-700"
+                              title="Movimiento generado por una venta o compra. No se puede editar ni eliminar manualmente."
                             >
-                              <Pencil size={15} />
-                            </button>
-                            <button
-                              onClick={() => setConfirmDelete(m)}
-                              title="Eliminar y revertir stock"
-                              className="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-500/10 transition-colors cursor-pointer"
-                            >
-                              <Trash2 size={15} />
-                            </button>
-                          </div>
+                              <Lock size={12} /> Protegido
+                            </span>
+                          ) : (
+                            <div className="flex items-center justify-end gap-1.5">
+                              <button
+                                onClick={() => openEdit(m)}
+                                title="Editar registro"
+                                className="p-1.5 rounded-lg text-slate-400 hover:text-blue-600 hover:bg-blue-50 dark:hover:bg-blue-500/10 transition-colors cursor-pointer"
+                              >
+                                <Pencil size={15} />
+                              </button>
+                              <button
+                                onClick={() => setConfirmDelete(m)}
+                                title="Eliminar y revertir stock"
+                                className="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-500/10 transition-colors cursor-pointer"
+                              >
+                                <Trash2 size={15} />
+                              </button>
+                            </div>
+                          )}
                         </td>
                       </tr>
                     )

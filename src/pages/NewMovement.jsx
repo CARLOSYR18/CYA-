@@ -224,6 +224,17 @@ export default function NewMovement() {
     if (e && e.preventDefault) e.preventDefault()
     setError('')
 
+    if (isEditing && originalMovement) {
+      const rsn = (originalMovement.reason || '').toLowerCase()
+      const ref = (originalMovement.reference || '').trim()
+      const isUuidRef = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(ref)
+      const isLocked = rsn === 'venta' || rsn.startsWith('venta ') || rsn.includes('venta #') || rsn.includes('anulación de venta') || rsn.includes('anulacion de venta') || (isUuidRef && (rsn.includes('compra') || rsn.includes('orden') || originalMovement.type === 'salida'))
+      if (isLocked) {
+        setError('Este movimiento proviene de una venta o compra registrada y está protegido. No puede editarse manualmente.')
+        return
+      }
+    }
+
     if (!productId) {
       setError('Por favor selecciona un producto del catálogo.')
       return
