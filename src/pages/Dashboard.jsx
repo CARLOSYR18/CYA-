@@ -8,6 +8,7 @@ import {
   ChevronRight, Sun, Moon, LogOut, Menu, User, Users, Boxes, TrendingUp, QrCode, Package
 } from 'lucide-react'
 import AppLayout, { useLayout } from '../components/layout/AppLayout'
+import Modal from '../components/ui/Modal'
 import ReceiptModal from '../components/Receipt'
 import PaymentQrModal from '../components/PaymentQrModal'
 import { DashboardKpiSkeleton, DashboardSalesMasterSkeleton, DashboardAnalyticsSkeleton, Skeleton } from '../components/ui/Skeleton'
@@ -2526,32 +2527,39 @@ function DashboardContent() {
       )}
 
       {/* ═══════════════════════════════════════════════════════════
-          RECEIPT MODAL (When Payout now or Paperclip is clicked)
+          RECEIPT MODAL (When Ver Boleta is clicked)
          ═══════════════════════════════════════════════════════════ */}
-      {receiptOpen && (
-        <ReceiptModal
-          isOpen={receiptOpen}
-          onClose={() => setReceiptOpen(false)}
-          sale={currentInvoice?.rawSale || {
-            id: currentInvoice?.id,
-            created_at: new Date().toISOString(),
-            client_name: currentInvoice?.client_name,
-            discount: 0,
-            items: currentInvoice?.items?.map((it, i) => ({
-              id: i,
-              product_id: i,
-              quantity: it.qty || 1,
-              unit_price: it.price
-            })) || []
-          }}
-          client={{
-            name: currentInvoice?.client_name,
-            phone: '+51 987 654 321'
-          }}
-          products={products}
-          company={company}
-        />
-      )}
+      <Modal
+        open={receiptOpen}
+        onClose={() => setReceiptOpen(false)}
+        title="Comprobante de Venta"
+        width="max-w-lg"
+      >
+        {receiptOpen && (
+          <ReceiptModal
+            sale={currentInvoice?.rawSale || {
+              id: currentInvoice?.id,
+              created_at: new Date().toISOString(),
+              client_name: currentInvoice?.client_name,
+              discount: 0,
+              items: currentInvoice?.items?.map((it, i) => ({
+                id: i,
+                product_id: i,
+                quantity: it.qty || 1,
+                unit_price: it.price
+              })) || []
+            }}
+            client={
+              clients.find((c) => c.id === currentInvoice?.rawSale?.client_id) || {
+                name: currentInvoice?.client_name,
+                phone: currentInvoice?.rawSale?.client_phone || ''
+              }
+            }
+            products={products}
+            company={company}
+          />
+        )}
+      </Modal>
       {/* ═══════════════════════════════════════════════════════════
           PAYMENT QR MODAL (Yape, Plin & Banks)
          ═══════════════════════════════════════════════════════════ */}
