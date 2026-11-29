@@ -11,6 +11,7 @@ import { getEffectivePlan } from '../lib/planLimits'
 import { isSaleTrigger, isSaleConfirmation, newSaleFlowState, startSaleFlow, processSaleFlowInput } from '../lib/saleFlow'
 import { isStockTrigger, processStockCommand } from '../lib/stockFlow'
 import { planService } from '../services/planService'
+import Modal from './ui/Modal'
 import Receipt from './Receipt'
 
 function FormattedMessage({ text, isUser }) {
@@ -729,6 +730,28 @@ export default function Assistant() {
           </form>
         </div>
       )}
+
+      {/* Modal de Boleta / Comprobante generado por el Asistente */}
+      <Modal
+        open={Boolean(receiptModalData?.status === 'ready' && receiptModalData?.sale)}
+        onClose={() => setReceiptModalData(null)}
+        title="Comprobante de Venta"
+        width="max-w-lg"
+      >
+        {receiptModalData?.sale && (
+          <Receipt
+            sale={receiptModalData.sale}
+            client={
+              clients.find((c) => c.id === receiptModalData.sale.client_id) || {
+                name: receiptModalData.sale.client_name || 'Cliente Particular',
+                phone: receiptModalData.sale.client_phone || ''
+              }
+            }
+            products={products}
+            company={company}
+          />
+        )}
+      </Modal>
     </>
   )
 }
