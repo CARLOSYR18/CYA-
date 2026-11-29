@@ -1336,74 +1336,70 @@ function DashboardContent() {
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-5">
 
             {/* Card 1: Facturación del Mes */}
-            <div className="fn-card border-t-[3px] border-t-emerald-500 h-full flex flex-col justify-between transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md">
-              <div>
-                <div className="flex items-start justify-between gap-1.5">
-                  <span className="text-[11px] sm:text-[13px] font-semibold text-slate-500 dark:text-slate-400 truncate">
+            <div className="bg-white dark:bg-[#141417] rounded-2xl border border-slate-200/85 dark:border-zinc-800/90 p-3.5 sm:p-5 shadow-[0_2px_12px_-2px_rgba(15,23,42,0.05)] hover:shadow-[0_12px_28px_-6px_rgba(16,185,129,0.14)] hover:border-emerald-200/90 dark:hover:border-emerald-500/30 hover:-translate-y-0.5 transition-all duration-200 relative overflow-hidden flex flex-col justify-between h-full group">
+              <div className="absolute top-0 inset-x-0 h-[3px] bg-gradient-to-r from-emerald-500 via-teal-400 to-emerald-500" />
+              <div className="relative">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-[10.5px] sm:text-xs font-bold uppercase tracking-wider text-slate-400 dark:text-zinc-400 truncate">
                     Facturación
                   </span>
-                  <div className="w-7 h-7 sm:w-8 sm:h-8 rounded-lg sm:rounded-xl bg-emerald-50 dark:bg-emerald-500/10 border border-emerald-200/80 dark:border-emerald-500/20 flex items-center justify-center text-emerald-600 dark:text-emerald-400 shadow-2xs shrink-0">
-                    <TrendingUp size={14} />
+                  <div className="w-7 h-7 sm:w-9 sm:h-9 rounded-xl bg-emerald-50 dark:bg-emerald-500/10 border border-emerald-200/70 dark:border-emerald-500/20 flex items-center justify-center text-emerald-600 dark:text-emerald-400 shrink-0 group-hover:scale-105 transition-transform">
+                    <TrendingUp size={15} />
                   </div>
                 </div>
-                <div className="text-base sm:text-[26px] font-black text-slate-900 dark:text-white tracking-tight mt-1 sm:mt-1.5 font-sans truncate">
+                <div className="text-lg sm:text-[26px] font-black text-slate-900 dark:text-white tracking-tight mt-2 font-sans tabular-nums truncate">
                   {formatMoney(currentMonthMetrics.facturacionMes)}
                 </div>
-                <div className="flex items-center gap-1 text-[10px] sm:text-[11px] font-bold text-emerald-600 dark:text-emerald-400 mt-0.5 sm:mt-1 truncate">
-                  <ArrowUpRight size={12} strokeWidth={2.5} className="shrink-0" />
-                  <span className="truncate">{currentMonthMetrics.ventasMesCount} venta{currentMonthMetrics.ventasMesCount !== 1 ? 's' : ''}</span>
+                <div className="mt-1.5 flex items-center gap-1.5">
+                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] sm:text-[11px] font-bold bg-emerald-50 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-400 border border-emerald-200/60 dark:border-emerald-500/20">
+                    <ArrowUpRight size={11} strokeWidth={2.8} />
+                    {currentMonthMetrics.ventasMesCount} venta{currentMonthMetrics.ventasMesCount !== 1 ? 's' : ''}
+                  </span>
                 </div>
               </div>
 
-              {/* Mobile Ticket Compact Pill */}
-              <div className="sm:hidden mt-2 pt-1.5 border-t border-slate-100 dark:border-white/5 flex items-center justify-between text-[10px]">
-                <span className="text-slate-400 font-semibold truncate">Ticket:</span>
-                <span className="font-extrabold text-slate-700 dark:text-slate-200 font-mono truncate">
+              {/* Mobile & Desktop Footer */}
+              <div className="mt-3 sm:mt-4 pt-2.5 sm:pt-3 border-t border-slate-100 dark:border-zinc-800/80 flex items-center justify-between gap-2">
+                <div className="flex items-center gap-1.5 min-w-0">
+                  <div className="hidden sm:flex w-6 h-6 rounded-lg bg-blue-50 dark:bg-blue-500/15 text-[#1A5BE8] dark:text-blue-400 items-center justify-center shrink-0">
+                    <Receipt size={12} />
+                  </div>
+                  <span className="text-[10px] sm:text-[11px] font-semibold text-slate-400 dark:text-zinc-400 truncate">
+                    <span className="sm:hidden">Ticket:</span>
+                    <span className="hidden sm:inline">Ticket prom.</span>
+                  </span>
+                </div>
+                <span className="text-[11px] sm:text-xs font-extrabold text-slate-800 dark:text-zinc-100 font-mono tabular-nums shrink-0">
                   {formatMoney(currentMonthMetrics.ticketPromedio)}
-                </span>
-              </div>
-
-              {/* Desktop Clean Executive Ticket Promedio Bar */}
-              <div className="hidden sm:flex mt-4 p-2.5 rounded-xl bg-slate-50/90 dark:bg-white/[0.03] border border-slate-200/70 dark:border-white/5 items-center justify-between gap-2">
-                <div className="flex items-center gap-2 min-w-0">
-                  <div className="w-7 h-7 rounded-lg bg-blue-50 dark:bg-blue-500/15 text-[#1A5BE8] dark:text-blue-400 border border-blue-200/60 dark:border-blue-500/20 flex items-center justify-center shrink-0">
-                    <Receipt size={13} />
-                  </div>
-                  <div className="min-w-0">
-                    <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500">Ticket Promedio</p>
-                    <p className="text-xs font-black text-slate-800 dark:text-slate-200 font-mono truncate">
-                      {formatMoney(currentMonthMetrics.ticketPromedio)}
-                    </p>
-                  </div>
-                </div>
-                <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-white dark:bg-white/10 text-slate-600 dark:text-slate-300 border border-slate-200/70 dark:border-white/10 shrink-0">
-                  Por venta
                 </span>
               </div>
             </div>
 
             {/* Card 2: Capital en Inventario */}
-            <div className="fn-card border-t-[3px] border-t-[#1A5BE8] h-full flex flex-col justify-between transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md">
-              <div>
-                <div className="flex items-start justify-between gap-1.5">
-                  <span className="text-[11px] sm:text-[13px] font-semibold text-slate-500 dark:text-slate-400 truncate">
+            <div className="bg-white dark:bg-[#141417] rounded-2xl border border-slate-200/85 dark:border-zinc-800/90 p-3.5 sm:p-5 shadow-[0_2px_12px_-2px_rgba(15,23,42,0.05)] hover:shadow-[0_12px_28px_-6px_rgba(26,91,232,0.14)] hover:border-blue-200/90 dark:hover:border-blue-500/30 hover:-translate-y-0.5 transition-all duration-200 relative overflow-hidden flex flex-col justify-between h-full group">
+              <div className="absolute top-0 inset-x-0 h-[3px] bg-gradient-to-r from-[#1342B2] via-[#1A5BE8] to-[#3B82F6]" />
+              <div className="relative">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-[10.5px] sm:text-xs font-bold uppercase tracking-wider text-slate-400 dark:text-zinc-400 truncate">
                     Capital Inv.
                   </span>
-                  <div className="w-7 h-7 sm:w-8 sm:h-8 rounded-lg sm:rounded-xl bg-blue-50 dark:bg-blue-500/10 border border-blue-200/80 dark:border-blue-500/20 flex items-center justify-center text-[#1A5BE8] dark:text-blue-400 shadow-2xs shrink-0">
-                    <Wallet size={14} />
+                  <div className="w-7 h-7 sm:w-9 sm:h-9 rounded-xl bg-blue-50 dark:bg-blue-500/10 border border-blue-200/70 dark:border-blue-500/20 flex items-center justify-center text-[#1A5BE8] dark:text-blue-400 shrink-0 group-hover:scale-105 transition-transform">
+                    <Wallet size={15} />
                   </div>
                 </div>
-                <div className="text-base sm:text-[26px] font-black text-slate-900 dark:text-white tracking-tight mt-1 sm:mt-1.5 font-sans truncate">
+                <div className="text-lg sm:text-[26px] font-black text-slate-900 dark:text-white tracking-tight mt-2 font-sans tabular-nums truncate">
                   {formatMoney(currentMonthMetrics.capitalInventario)}
                 </div>
-                <div className="flex items-center gap-1 text-[10px] sm:text-[11px] font-bold text-[#1A5BE8] dark:text-blue-400 mt-0.5 sm:mt-1 truncate">
-                  <ArrowUpRight size={12} strokeWidth={2.5} className="shrink-0" />
-                  <span className="truncate">{currentMonthMetrics.totalFisicoUds} uds.</span>
+                <div className="mt-1.5 flex items-center gap-1.5">
+                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] sm:text-[11px] font-bold bg-blue-50 text-[#1A5BE8] dark:bg-blue-500/15 dark:text-blue-300 border border-blue-200/60 dark:border-blue-500/20">
+                    <ArrowUpRight size={11} strokeWidth={2.8} />
+                    {currentMonthMetrics.totalFisicoUds} uds.
+                  </span>
                 </div>
               </div>
 
               {/* Mobile Rotation Pill */}
-              <div className="sm:hidden mt-2 pt-1.5 border-t border-slate-100 dark:border-white/5 flex items-center justify-between text-[10px]">
+              <div className="sm:hidden mt-3 pt-2.5 border-t border-slate-100 dark:border-zinc-800/80 flex items-center justify-between text-[10px]">
                 <span className="text-slate-400 font-semibold truncate">Rotación:</span>
                 <span className="font-extrabold text-[#1A5BE8] dark:text-blue-400 font-mono">
                   7d activo
@@ -1411,16 +1407,16 @@ function DashboardContent() {
               </div>
 
               {/* Desktop 7 Vertical Gradient Bars */}
-              <div className="hidden sm:flex mt-4 pt-1 items-end justify-between gap-1.5 h-[56px]">
+              <div className="hidden sm:flex mt-4 pt-3 border-t border-slate-100 dark:border-zinc-800/80 items-end justify-between gap-1.5">
                 {last7DaysSales.map((bar, i) => (
-                  <div key={i} className="flex-1 flex flex-col items-center h-full justify-end group cursor-pointer" title={`${bar.label}: ${formatMoney(bar.total)} (${bar.count} ventas)`}>
-                    <div className="w-full max-w-[20px] h-[40px] bg-slate-100 dark:bg-white/5 rounded-md flex items-end overflow-hidden p-0.5">
+                  <div key={i} className="flex-1 flex flex-col items-center justify-end group/bar cursor-pointer" title={`${bar.label}: ${formatMoney(bar.total)} (${bar.count} ventas)`}>
+                    <div className="w-full max-w-[18px] h-[30px] bg-slate-100/90 dark:bg-white/5 rounded-md flex items-end overflow-hidden p-0.5">
                       <div
-                        style={{ height: `${Math.max(bar.val, 12)}%` }}
-                        className="w-full rounded-sm bg-gradient-to-t from-[#1342B2] to-[#1A5BE8] group-hover:from-[#1A5BE8] group-hover:to-[#3B82F6] transition-all shadow-2xs"
+                        style={{ height: `${Math.max(bar.val, 14)}%` }}
+                        className="w-full rounded-[3px] bg-gradient-to-t from-[#1342B2] to-[#3B82F6] group-hover/bar:from-[#1A5BE8] group-hover/bar:to-[#60A5FA] transition-all"
                       />
                     </div>
-                    <span className="text-[8.5px] font-bold text-slate-400 dark:text-slate-500 mt-1 uppercase">
+                    <span className="text-[8.5px] font-bold text-slate-400 dark:text-zinc-500 mt-1 uppercase tracking-tighter">
                       {bar.month}
                     </span>
                   </div>
@@ -1429,26 +1425,29 @@ function DashboardContent() {
             </div>
 
             {/* Card 3: Rotación & Catálogo */}
-            <div className="fn-card border-t-[3px] border-t-cyan-500 h-full flex flex-col justify-between transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md">
-              <div>
-                <div className="flex items-start justify-between gap-1.5">
-                  <span className="text-[11px] sm:text-[13px] font-semibold text-slate-500 dark:text-slate-400 truncate">
+            <div className="bg-white dark:bg-[#141417] rounded-2xl border border-slate-200/85 dark:border-zinc-800/90 p-3.5 sm:p-5 shadow-[0_2px_12px_-2px_rgba(15,23,42,0.05)] hover:shadow-[0_12px_28px_-6px_rgba(6,182,212,0.14)] hover:border-cyan-200/90 dark:hover:border-cyan-500/30 hover:-translate-y-0.5 transition-all duration-200 relative overflow-hidden flex flex-col justify-between h-full group">
+              <div className="absolute top-0 inset-x-0 h-[3px] bg-gradient-to-r from-cyan-500 via-sky-400 to-cyan-500" />
+              <div className="relative">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-[10.5px] sm:text-xs font-bold uppercase tracking-wider text-slate-400 dark:text-zinc-400 truncate">
                     Catálogo
                   </span>
-                  <div className="w-7 h-7 sm:w-8 sm:h-8 rounded-lg sm:rounded-xl bg-cyan-50 dark:bg-cyan-500/10 border border-cyan-200/80 dark:border-cyan-500/20 flex items-center justify-center text-cyan-600 dark:text-cyan-400 shadow-2xs shrink-0">
-                    <Boxes size={14} />
+                  <div className="w-7 h-7 sm:w-9 sm:h-9 rounded-xl bg-cyan-50 dark:bg-cyan-500/10 border border-cyan-200/70 dark:border-cyan-500/20 flex items-center justify-center text-cyan-600 dark:text-cyan-400 shrink-0 group-hover:scale-105 transition-transform">
+                    <Boxes size={15} />
                   </div>
                 </div>
-                <div className="text-base sm:text-[26px] font-black text-slate-900 dark:text-white tracking-tight mt-1 sm:mt-1.5 font-sans truncate">
+                <div className="text-lg sm:text-[26px] font-black text-slate-900 dark:text-white tracking-tight mt-2 font-sans tabular-nums truncate">
                   {currentMonthMetrics.totalSkus} SKUs
                 </div>
-                <div className="flex items-center gap-1 text-[10px] sm:text-[11px] font-bold text-cyan-600 dark:text-cyan-400 mt-0.5 sm:mt-1 truncate">
-                  <span className="truncate">{currentMonthMetrics.totalCategories} categorías</span>
+                <div className="mt-1.5 flex items-center gap-1.5">
+                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] sm:text-[11px] font-bold bg-cyan-50 text-cyan-700 dark:bg-cyan-500/15 dark:text-cyan-300 border border-cyan-200/60 dark:border-cyan-500/20">
+                    {currentMonthMetrics.totalCategories} categorías
+                  </span>
                 </div>
               </div>
 
               {/* Mobile Availability Mini Bar */}
-              <div className="sm:hidden mt-2 pt-1.5 border-t border-slate-100 dark:border-white/5 space-y-1">
+              <div className="sm:hidden mt-3 pt-2.5 border-t border-slate-100 dark:border-zinc-800/80 space-y-1">
                 <div className="flex items-center justify-between text-[10px]">
                   <span className="text-slate-400 font-semibold truncate">Stock:</span>
                   <span className="font-black text-emerald-600 dark:text-emerald-400 font-mono">
@@ -1463,10 +1462,10 @@ function DashboardContent() {
                 </div>
               </div>
 
-              {/* Desktop Availability & Quick Explore Box */}
-              <div className="hidden sm:flex mt-4 p-2.5 rounded-xl bg-cyan-50/50 dark:bg-cyan-500/5 border border-cyan-200/60 dark:border-cyan-500/20 flex-col gap-1.5">
+              {/* Desktop Availability & Quick Explore */}
+              <div className="hidden sm:flex mt-4 pt-3 border-t border-slate-100 dark:border-zinc-800/80 flex-col gap-2">
                 <div className="flex items-center justify-between text-[10.5px]">
-                  <span className="font-bold uppercase tracking-wider text-cyan-900 dark:text-cyan-300 truncate">
+                  <span className="font-bold uppercase tracking-wider text-slate-400 dark:text-zinc-400 truncate">
                     Disponibilidad
                   </span>
                   <span className="font-black text-emerald-600 dark:text-emerald-400 font-mono shrink-0">
@@ -1474,7 +1473,7 @@ function DashboardContent() {
                   </span>
                 </div>
 
-                <div className="w-full h-1.5 rounded-full bg-white dark:bg-white/10 overflow-hidden shadow-inner flex border border-cyan-100 dark:border-white/5">
+                <div className="w-full h-1.5 rounded-full bg-slate-100 dark:bg-white/10 overflow-hidden">
                   <div
                     style={{ width: `${currentMonthMetrics.disponibilidadPct}%` }}
                     className="h-full bg-gradient-to-r from-cyan-500 to-emerald-500 rounded-full transition-all"
@@ -1482,14 +1481,14 @@ function DashboardContent() {
                   />
                 </div>
 
-                <div className="flex items-center justify-between pt-0.5 text-[11px]">
-                  <span className="font-semibold text-slate-600 dark:text-slate-300 flex items-center gap-1.5 truncate">
+                <div className="flex items-center justify-between text-[11px]">
+                  <span className="font-semibold text-slate-500 dark:text-zinc-400 flex items-center gap-1.5 truncate">
                     <span className="w-1.5 h-1.5 rounded-full bg-cyan-500 shrink-0" />
                     <span className="truncate">{currentMonthMetrics.totalClients} clientes</span>
                   </span>
                   <button
                     onClick={() => navigate('/productos')}
-                    className="font-bold text-[#1A5BE8] dark:text-blue-400 hover:text-[#1342B2] dark:hover:text-white flex items-center gap-0.5 cursor-pointer text-xs shrink-0"
+                    className="font-bold text-[#1A5BE8] dark:text-blue-400 hover:text-[#1342B2] dark:hover:text-white flex items-center gap-0.5 cursor-pointer text-[11px] shrink-0"
                   >
                     <span>Explorar</span>
                     <ChevronRight size={13} />
@@ -1499,32 +1498,37 @@ function DashboardContent() {
             </div>
 
             {/* Card 4: Disponible para Cobro Inmediato */}
-            <div className="fn-card border-t-[3px] border-t-[#1342B2] h-full flex flex-col justify-between transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md">
-              <div>
-                <div className="flex items-start justify-between gap-1.5">
-                  <span className="text-[11px] sm:text-[13px] font-semibold text-slate-500 dark:text-slate-400 truncate">
+            <div className="bg-white dark:bg-[#141417] rounded-2xl border border-slate-200/85 dark:border-zinc-800/90 p-3.5 sm:p-5 shadow-[0_2px_12px_-2px_rgba(15,23,42,0.05)] hover:shadow-[0_12px_28px_-6px_rgba(26,91,232,0.14)] hover:border-blue-200/90 dark:hover:border-blue-500/30 hover:-translate-y-0.5 transition-all duration-200 relative overflow-hidden flex flex-col justify-between h-full group">
+              <div className="absolute top-0 inset-x-0 h-[3px] bg-gradient-to-r from-[#1A5BE8] via-[#1342B2] to-[#0A266E]" />
+              <div className="relative">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-[10.5px] sm:text-xs font-bold uppercase tracking-wider text-slate-400 dark:text-zinc-400 truncate">
                     Por Cobrar
                   </span>
-                  <div className="w-7 h-7 sm:w-8 sm:h-8 rounded-lg sm:rounded-xl bg-blue-50 dark:bg-blue-500/10 border border-blue-200/80 dark:border-blue-500/20 flex items-center justify-center text-[#1A5BE8] dark:text-blue-400 shadow-2xs shrink-0">
-                    <DollarSign size={14} />
+                  <div className="w-7 h-7 sm:w-9 sm:h-9 rounded-xl bg-blue-50 dark:bg-blue-500/10 border border-blue-200/70 dark:border-blue-500/20 flex items-center justify-center text-[#1A5BE8] dark:text-blue-400 shrink-0 group-hover:scale-105 transition-transform">
+                    <DollarSign size={15} />
                   </div>
                 </div>
-                <div className="text-base sm:text-[26px] font-black text-slate-900 dark:text-white tracking-tight mt-1 sm:mt-1.5 font-sans truncate">
+                <div className="text-lg sm:text-[26px] font-black text-slate-900 dark:text-white tracking-tight mt-2 font-sans tabular-nums truncate">
                   {formatMoney(currentMonthMetrics.facturacionMes)}
                 </div>
-                <div className="flex items-center gap-1 text-[10px] sm:text-[11px] font-bold text-[#1A5BE8] dark:text-blue-400 mt-0.5 sm:mt-1 truncate">
-                  <span className="truncate">
-                    {currentMonthMetrics.criticos > 0 ? (
-                      <span className="text-amber-600 dark:text-amber-400 font-bold">{currentMonthMetrics.criticos} crítico</span>
-                    ) : (
-                      'Al día'
-                    )}
-                  </span>
+                <div className="mt-1.5 flex items-center gap-1.5">
+                  {currentMonthMetrics.criticos > 0 ? (
+                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] sm:text-[11px] font-bold bg-amber-50 text-amber-700 dark:bg-amber-500/15 dark:text-amber-400 border border-amber-200/60 dark:border-amber-500/20">
+                      <span className="w-1.5 h-1.5 rounded-full bg-amber-500" />
+                      {currentMonthMetrics.criticos} crítico
+                    </span>
+                  ) : (
+                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] sm:text-[11px] font-bold bg-blue-50 text-[#1A5BE8] dark:bg-blue-500/15 dark:text-blue-300 border border-blue-200/60 dark:border-blue-500/20">
+                      <span className="w-1.5 h-1.5 rounded-full bg-[#1A5BE8]" />
+                      Al día
+                    </span>
+                  )}
                 </div>
               </div>
 
               {/* Mobile Quick Action Pill */}
-              <div className="sm:hidden mt-2 pt-1.5 border-t border-slate-100 dark:border-white/5 flex items-center justify-between">
+              <div className="sm:hidden mt-3 pt-2.5 border-t border-slate-100 dark:border-zinc-800/80 flex items-center justify-between gap-1">
                 <div className="flex items-center gap-1">
                   <button
                     type="button"
@@ -1551,14 +1555,14 @@ function DashboardContent() {
                 </div>
                 <button
                   onClick={() => navigate('/ventas/nueva')}
-                  className="px-2 py-0.5 rounded-lg bg-gradient-to-r from-[#1A5BE8] to-[#1342B2] hover:from-[#1650D1] hover:to-[#0F3696] text-white text-[10px] font-black shadow-xs transition-all cursor-pointer active:scale-95"
+                  className="px-2.5 py-1 rounded-lg bg-gradient-to-r from-[#1A5BE8] to-[#1342B2] text-white text-[10px] font-black shadow-xs transition-all cursor-pointer active:scale-95"
                 >
                   Cobrar
                 </button>
               </div>
 
-              {/* Desktop Payment Gateway Box */}
-              <div className="hidden sm:flex mt-4 p-2 rounded-xl bg-blue-50/50 dark:bg-blue-500/5 border border-blue-200/60 dark:border-blue-500/20 items-center justify-between gap-1.5">
+              {/* Desktop Payment Gateway Footer */}
+              <div className="hidden sm:flex mt-4 pt-3 border-t border-slate-100 dark:border-zinc-800/80 items-center justify-between gap-1.5">
                 <div className="flex items-center gap-1 min-w-0">
                   <button
                     type="button"
@@ -1566,11 +1570,11 @@ function DashboardContent() {
                       setQrModalMethod('yape')
                       setQrModalAmount(currentMonthMetrics.facturacionMes || 0)
                     }}
-                    className="text-[9.5px] font-extrabold px-1.5 py-1 rounded-lg bg-white hover:bg-[#742284] text-[#742284] hover:text-white transition-all cursor-pointer flex items-center gap-1 border border-purple-200/80 shadow-2xs dark:bg-white/5 dark:text-purple-300 dark:hover:bg-[#742284] dark:hover:text-white shrink-0"
+                    className="h-7 px-1.5 rounded-lg bg-slate-50 hover:bg-[#742284] text-[#742284] hover:text-white transition-all cursor-pointer flex items-center gap-1 border border-slate-200/80 dark:border-zinc-700/80 dark:bg-white/5 dark:text-purple-300 dark:hover:bg-[#742284] dark:hover:text-white shrink-0"
                     title="Ver QR de Yape"
                   >
                     <img src="/yape-logo.png" alt="Yape" className="w-3.5 h-3.5 rounded-sm object-cover" />
-                    <span className="hidden xl:inline">Yape</span>
+                    <span className="text-[9.5px] font-extrabold hidden 2xl:inline">Yape</span>
                   </button>
                   <button
                     type="button"
@@ -1578,11 +1582,11 @@ function DashboardContent() {
                       setQrModalMethod('plin')
                       setQrModalAmount(currentMonthMetrics.facturacionMes || 0)
                     }}
-                    className="text-[9.5px] font-extrabold px-1.5 py-1 rounded-lg bg-white hover:bg-[#00b49f] text-[#00b49f] hover:text-white transition-all cursor-pointer flex items-center gap-1 border border-teal-200/80 shadow-2xs dark:bg-white/5 dark:text-teal-300 dark:hover:bg-[#00b49f] dark:hover:text-white shrink-0"
+                    className="h-7 px-1.5 rounded-lg bg-slate-50 hover:bg-[#00b49f] text-[#00b49f] hover:text-white transition-all cursor-pointer flex items-center gap-1 border border-slate-200/80 dark:border-zinc-700/80 dark:bg-white/5 dark:text-teal-300 dark:hover:bg-[#00b49f] dark:hover:text-white shrink-0"
                     title="Ver QR de Plin"
                   >
                     <img src="/plin-logo.png" alt="Plin" className="w-3.5 h-3.5 rounded-full object-cover" />
-                    <span className="hidden xl:inline">Plin</span>
+                    <span className="text-[9.5px] font-extrabold hidden 2xl:inline">Plin</span>
                   </button>
                   <button
                     type="button"
@@ -1590,7 +1594,7 @@ function DashboardContent() {
                       setQrModalMethod('transfer')
                       setQrModalAmount(currentMonthMetrics.facturacionMes || 0)
                     }}
-                    className="text-[9.5px] font-extrabold px-1.5 py-1 rounded-lg bg-white hover:bg-[#1A5BE8] text-[#1A5BE8] hover:text-white dark:bg-white/5 dark:hover:bg-[#1A5BE8] dark:text-blue-300 dark:hover:text-white transition-all cursor-pointer border border-blue-200/80 shadow-2xs shrink-0"
+                    className="h-7 px-2 rounded-lg bg-slate-50 hover:bg-[#1A5BE8] text-[#1A5BE8] hover:text-white dark:bg-white/5 dark:hover:bg-[#1A5BE8] dark:text-blue-300 dark:hover:text-white transition-all cursor-pointer border border-slate-200/80 dark:border-zinc-700/80 text-[9.5px] font-extrabold shrink-0"
                     title="Ver Cuentas Bancarias"
                   >
                     BCP
@@ -1599,9 +1603,10 @@ function DashboardContent() {
 
                 <button
                   onClick={() => navigate('/ventas/nueva')}
-                  className="px-2.5 py-1.5 rounded-xl bg-gradient-to-r from-[#1A5BE8] to-[#1342B2] hover:from-[#1650D1] hover:to-[#0F3696] text-white text-[10.5px] font-extrabold shadow-sm shadow-blue-600/30 transition-all cursor-pointer whitespace-nowrap shrink-0 hover:scale-[1.02]"
+                  className="h-7 px-3 rounded-lg bg-gradient-to-r from-[#1A5BE8] to-[#1342B2] hover:from-[#1650D1] hover:to-[#0F3696] text-white text-[10.5px] font-bold shadow-sm shadow-blue-600/25 transition-all cursor-pointer whitespace-nowrap shrink-0 flex items-center gap-1 active:scale-95"
                 >
-                  Cobrar ahora
+                  <span>Cobrar</span>
+                  <ArrowUpRight size={12} strokeWidth={2.5} />
                 </button>
               </div>
             </div>
