@@ -1274,7 +1274,7 @@ function DashboardContent() {
               {/* Primary Action: + Nueva Venta */}
               <button
                 onClick={() => navigate('/ventas/nueva')}
-                className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-[#5550F2] text-white text-sm font-bold shadow-md shadow-indigo-600/30 hover:bg-[#4742E8] active:scale-[0.98] transition-all cursor-pointer whitespace-nowrap"
+                className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-gradient-to-r from-[#0EA5E9] to-[#1A5BE8] hover:from-[#0284C7] hover:to-[#1342B2] text-white text-sm font-bold shadow-md shadow-sky-500/25 active:scale-[0.98] transition-all cursor-pointer whitespace-nowrap"
               >
                 <Plus size={16} strokeWidth={2.5} />
                 <span>Nueva Venta</span>
@@ -1319,7 +1319,7 @@ function DashboardContent() {
             {/* Primary Action Button: + Nueva Venta */}
             <button
               onClick={() => navigate('/ventas/nueva')}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#5550F2] text-white text-xs font-bold shadow-md shadow-indigo-600/25 hover:bg-[#4742E8] active:scale-95 transition-all cursor-pointer whitespace-nowrap"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-gradient-to-r from-[#0EA5E9] to-[#1A5BE8] hover:from-[#0284C7] hover:to-[#1342B2] text-white text-xs font-bold shadow-md shadow-sky-500/25 active:scale-95 transition-all cursor-pointer whitespace-nowrap"
             >
               <Plus size={15} strokeWidth={2.5} />
               <span>Nueva Venta</span>
@@ -1551,22 +1551,22 @@ function DashboardContent() {
                 </div>
                 <button
                   onClick={() => navigate('/ventas/nueva')}
-                  className="px-2 py-0.5 rounded-lg bg-indigo-600 text-white text-[10px] font-black shadow-xs transition-all cursor-pointer active:scale-95"
+                  className="px-2 py-0.5 rounded-lg bg-gradient-to-r from-[#0EA5E9] to-[#1A5BE8] hover:from-[#0284C7] hover:to-[#1342B2] text-white text-[10px] font-black shadow-xs transition-all cursor-pointer active:scale-95"
                 >
                   Cobrar
                 </button>
               </div>
 
               {/* Desktop Payment Gateway Box */}
-              <div className="hidden sm:flex mt-4 p-2.5 rounded-xl bg-purple-50/50 dark:bg-purple-500/5 border border-purple-200/70 dark:border-purple-500/20 items-center justify-between gap-1.5">
-                <div className="flex items-center gap-1 shrink-0">
+              <div className="hidden sm:flex flex-wrap mt-4 p-2 rounded-xl bg-sky-50/60 dark:bg-sky-500/5 border border-sky-200/70 dark:border-sky-500/20 items-center justify-between gap-1.5">
+                <div className="flex items-center gap-1 min-w-0 flex-wrap">
                   <button
                     type="button"
                     onClick={() => {
                       setQrModalMethod('yape')
                       setQrModalAmount(currentMonthMetrics.facturacionMes || 0)
                     }}
-                    className="text-[9.5px] font-extrabold px-2 py-1 rounded-lg bg-white hover:bg-[#742284] text-[#742284] hover:text-white transition-all cursor-pointer flex items-center gap-1 border border-purple-200/80 shadow-2xs dark:bg-white/5 dark:text-purple-300 dark:hover:bg-[#742284] dark:hover:text-white"
+                    className="text-[9.5px] font-extrabold px-1.5 py-1 rounded-lg bg-white hover:bg-[#742284] text-[#742284] hover:text-white transition-all cursor-pointer flex items-center gap-1 border border-purple-200/80 shadow-2xs dark:bg-white/5 dark:text-purple-300 dark:hover:bg-[#742284] dark:hover:text-white"
                     title="Ver QR de Yape"
                   >
                     <img src="/yape-logo.png" alt="Yape" className="w-3.5 h-3.5 rounded-sm object-cover" />
@@ -1578,7 +1578,7 @@ function DashboardContent() {
                       setQrModalMethod('plin')
                       setQrModalAmount(currentMonthMetrics.facturacionMes || 0)
                     }}
-                    className="text-[9.5px] font-extrabold px-2 py-1 rounded-lg bg-white hover:bg-[#00b49f] text-[#00b49f] hover:text-white transition-all cursor-pointer flex items-center gap-1 border border-teal-200/80 shadow-2xs dark:bg-white/5 dark:text-teal-300 dark:hover:bg-[#00b49f] dark:hover:text-white"
+                    className="text-[9.5px] font-extrabold px-1.5 py-1 rounded-lg bg-white hover:bg-[#00b49f] text-[#00b49f] hover:text-white transition-all cursor-pointer flex items-center gap-1 border border-teal-200/80 shadow-2xs dark:bg-white/5 dark:text-teal-300 dark:hover:bg-[#00b49f] dark:hover:text-white"
                     title="Ver QR de Plin"
                   >
                     <img src="/plin-logo.png" alt="Plin" className="w-3.5 h-3.5 rounded-full object-cover" />
@@ -1590,7 +1590,7 @@ function DashboardContent() {
                       setQrModalMethod('transfer')
                       setQrModalAmount(currentMonthMetrics.facturacionMes || 0)
                     }}
-                    className="text-[9.5px] font-extrabold px-2 py-1 rounded-lg bg-white hover:bg-blue-600 text-blue-700 hover:text-white dark:bg-white/5 dark:hover:bg-blue-600 dark:text-blue-300 dark:hover:text-white transition-all cursor-pointer border border-blue-200/80 shadow-2xs"
+                    className="text-[9.5px] font-extrabold px-1.5 py-1 rounded-lg bg-white hover:bg-blue-600 text-blue-700 hover:text-white dark:bg-white/5 dark:hover:bg-blue-600 dark:text-blue-300 dark:hover:text-white transition-all cursor-pointer border border-blue-200/80 shadow-2xs"
                     title="Ver Cuentas Bancarias"
                   >
                     BCP
@@ -1599,7 +1599,7 @@ function DashboardContent() {
 
                 <button
                   onClick={() => navigate('/ventas/nueva')}
-                  className="px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-[10.5px] font-extrabold shadow-sm shadow-indigo-600/30 transition-all cursor-pointer whitespace-nowrap shrink-0 hover:scale-[1.02]"
+                  className="px-2.5 py-1.5 rounded-xl bg-gradient-to-r from-[#0EA5E9] to-[#1A5BE8] hover:from-[#0284C7] hover:to-[#1342B2] text-white text-[10.5px] font-extrabold shadow-sm shadow-sky-500/25 transition-all cursor-pointer whitespace-nowrap shrink-0 hover:scale-[1.02]"
                 >
                   Cobrar ahora
                 </button>
