@@ -1274,7 +1274,7 @@ function DashboardContent() {
               {/* Primary Action: + Nueva Venta */}
               <button
                 onClick={() => navigate('/ventas/nueva')}
-                className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-gradient-to-r from-[#0EA5E9] to-[#1A5BE8] hover:from-[#0284C7] hover:to-[#1342B2] text-white text-sm font-bold shadow-md shadow-sky-500/25 active:scale-[0.98] transition-all cursor-pointer whitespace-nowrap"
+                className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-gradient-to-r from-[#1A5BE8] to-[#1342B2] hover:from-[#1650D1] hover:to-[#0F3696] text-white text-sm font-bold shadow-md shadow-blue-600/30 active:scale-[0.98] transition-all cursor-pointer whitespace-nowrap"
               >
                 <Plus size={16} strokeWidth={2.5} />
                 <span>Nueva Venta</span>
@@ -1319,7 +1319,7 @@ function DashboardContent() {
             {/* Primary Action Button: + Nueva Venta */}
             <button
               onClick={() => navigate('/ventas/nueva')}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-gradient-to-r from-[#0EA5E9] to-[#1A5BE8] hover:from-[#0284C7] hover:to-[#1342B2] text-white text-xs font-bold shadow-md shadow-sky-500/25 active:scale-95 transition-all cursor-pointer whitespace-nowrap"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-gradient-to-r from-[#1A5BE8] to-[#1342B2] hover:from-[#1650D1] hover:to-[#0F3696] text-white text-xs font-bold shadow-md shadow-blue-600/30 active:scale-95 transition-all cursor-pointer whitespace-nowrap"
             >
               <Plus size={15} strokeWidth={2.5} />
               <span>Nueva Venta</span>
@@ -1551,14 +1551,14 @@ function DashboardContent() {
                 </div>
                 <button
                   onClick={() => navigate('/ventas/nueva')}
-                  className="px-2 py-0.5 rounded-lg bg-gradient-to-r from-[#0EA5E9] to-[#1A5BE8] hover:from-[#0284C7] hover:to-[#1342B2] text-white text-[10px] font-black shadow-xs transition-all cursor-pointer active:scale-95"
+                  className="px-2 py-0.5 rounded-lg bg-gradient-to-r from-[#1A5BE8] to-[#1342B2] hover:from-[#1650D1] hover:to-[#0F3696] text-white text-[10px] font-black shadow-xs transition-all cursor-pointer active:scale-95"
                 >
                   Cobrar
                 </button>
               </div>
 
               {/* Desktop Payment Gateway Box */}
-              <div className="hidden sm:flex flex-wrap mt-4 p-2 rounded-xl bg-sky-50/60 dark:bg-sky-500/5 border border-sky-200/70 dark:border-sky-500/20 items-center justify-between gap-1.5">
+              <div className="hidden sm:flex flex-wrap mt-4 p-2 rounded-xl bg-blue-50/60 dark:bg-blue-500/5 border border-blue-200/70 dark:border-blue-500/20 items-center justify-between gap-1.5">
                 <div className="flex items-center gap-1 min-w-0 flex-wrap">
                   <button
                     type="button"
@@ -1599,7 +1599,7 @@ function DashboardContent() {
 
                 <button
                   onClick={() => navigate('/ventas/nueva')}
-                  className="px-2.5 py-1.5 rounded-xl bg-gradient-to-r from-[#0EA5E9] to-[#1A5BE8] hover:from-[#0284C7] hover:to-[#1342B2] text-white text-[10.5px] font-extrabold shadow-sm shadow-sky-500/25 transition-all cursor-pointer whitespace-nowrap shrink-0 hover:scale-[1.02]"
+                  className="px-2.5 py-1.5 rounded-xl bg-gradient-to-r from-[#1A5BE8] to-[#1342B2] hover:from-[#1650D1] hover:to-[#0F3696] text-white text-[10.5px] font-extrabold shadow-sm shadow-blue-600/30 transition-all cursor-pointer whitespace-nowrap shrink-0 hover:scale-[1.02]"
                 >
                   Cobrar ahora
                 </button>
