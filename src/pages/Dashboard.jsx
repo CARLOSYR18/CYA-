@@ -846,7 +846,7 @@ function DashboardContent() {
         title="Perfil de usuario"
       >
         <div
-          className="company-logo-badge h-8 w-8 sm:h-9 sm:w-9 rounded-xl overflow-hidden ring-2 ring-indigo-500/25 dark:ring-indigo-400/30 hover:ring-indigo-500 transition-all shadow-2xs border border-slate-200/80 dark:border-white/10 flex items-center justify-center p-0.5"
+          className="company-logo-badge h-8 w-8 sm:h-9 sm:w-9 rounded-xl overflow-hidden ring-2 ring-[#1A5BE8]/25 dark:ring-blue-400/30 hover:ring-[#1A5BE8] transition-all shadow-2xs border border-slate-200/80 dark:border-white/10 flex items-center justify-center p-0.5"
           style={{ backgroundColor: '#ffffff' }}
         >
           {((company?.logo_url && !logoError) || user?.avatar_url) ? (
@@ -1202,7 +1202,7 @@ function DashboardContent() {
                   <h1 className="text-base sm:text-xl lg:text-2xl font-black text-slate-900 dark:text-white tracking-tight leading-tight truncate">
                     {company?.name || 'Cleanig Service'}
                   </h1>
-                  <span className="text-[10px] sm:text-[10.5px] font-black px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-600 dark:bg-white/10 dark:text-indigo-300 border border-indigo-200/50 dark:border-white/10 shrink-0">
+                  <span className="text-[10px] sm:text-[10.5px] font-black px-2 py-0.5 rounded-full bg-blue-50 text-[#1A5BE8] dark:bg-blue-500/15 dark:text-blue-300 border border-blue-200/60 dark:border-blue-500/30 shrink-0">
                     ERP PRO
                   </span>
                   <span className="hidden sm:inline-flex items-center gap-1.5 text-[11px] font-semibold text-emerald-600 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-500/10 px-2.5 py-0.5 rounded-full border border-emerald-200/50 dark:border-emerald-500/20">
@@ -1231,7 +1231,7 @@ function DashboardContent() {
                 title="Cambiar Moneda (S/ / $)"
               >
                 <span className="text-slate-400 text-[11px] hidden sm:inline">Moneda:</span>
-                <span className="font-extrabold text-indigo-600 dark:text-indigo-400">{currency === 'S/' ? 'PEN (S/)' : 'USD ($)'}</span>
+                <span className="font-extrabold text-[#1A5BE8] dark:text-blue-400">{currency === 'S/' ? 'PEN (S/)' : 'USD ($)'}</span>
               </button>
 
               {/* Theme Toggle */}
@@ -1252,7 +1252,7 @@ function DashboardContent() {
                 title="Actualizar Datos del ERP"
                 aria-label="Actualizar Datos"
               >
-                <RefreshCw size={14} className={refreshing ? 'animate-spin text-indigo-600 dark:text-indigo-400' : ''} />
+                <RefreshCw size={14} className={refreshing ? 'animate-spin text-[#1A5BE8] dark:text-blue-400' : ''} />
               </button>
 
               {/* Notification Bell */}
@@ -1267,7 +1267,7 @@ function DashboardContent() {
                 className="hidden xl:inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold text-slate-700 dark:text-slate-200 bg-slate-50 dark:bg-white/5 hover:bg-slate-100 dark:hover:bg-white/10 border border-slate-200/80 dark:border-white/10 transition-all cursor-pointer shadow-2xs"
                 title="Abrir Punto de Venta"
               >
-                <ShoppingBag size={14} className="text-indigo-600 dark:text-indigo-400" />
+                <ShoppingBag size={14} className="text-[#1A5BE8] dark:text-blue-400" />
                 <span>Punto de Venta</span>
               </button>
 
@@ -1291,7 +1291,7 @@ function DashboardContent() {
                 className="px-2.5 py-1.5 text-xs font-bold rounded-xl border border-slate-200/80 dark:border-white/10 bg-slate-50 dark:bg-white/5 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-white/10 transition-all cursor-pointer shadow-2xs flex items-center gap-1"
                 title="Cambiar Moneda"
               >
-                <span className="font-extrabold text-indigo-600 dark:text-indigo-400">{currency === 'S/' ? 'S/' : '$'}</span>
+                <span className="font-extrabold text-[#1A5BE8] dark:text-blue-400">{currency === 'S/' ? 'S/' : '$'}</span>
                 <span className="text-[11px] font-semibold text-slate-500">{currency === 'S/' ? 'PEN' : 'USD'}</span>
               </button>
 
