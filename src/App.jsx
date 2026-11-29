@@ -17,6 +17,8 @@ import InventoryMovements from './pages/InventoryMovements'
 import NewMovement from './pages/NewMovement'
 import Sales from './pages/Sales'
 import NewSale from './pages/NewSale'
+import Quotes from './pages/Quotes'
+import NewQuote from './pages/NewQuote'
 import Purchases from './pages/Purchases'
 import NewPurchase from './pages/NewPurchase'
 import Clients from './pages/Clients'
@@ -66,6 +68,9 @@ export default function App() {
               <Route path="/movimientos/editar/:id" element={<ProtectedRoute><NewMovement /></ProtectedRoute>} />
               <Route path="/ventas" element={<ProtectedRoute><Sales /></ProtectedRoute>} />
               <Route path="/ventas/nueva" element={<ProtectedRoute><NewSale /></ProtectedRoute>} />
+              <Route path="/cotizaciones" element={<ProtectedRoute><Quotes /></ProtectedRoute>} />
+              <Route path="/cotizaciones/nueva" element={<ProtectedRoute><NewQuote /></ProtectedRoute>} />
+              <Route path="/cotizaciones/editar/:id" element={<ProtectedRoute><NewQuote /></ProtectedRoute>} />
               <Route path="/compras" element={<ProtectedRoute><Purchases /></ProtectedRoute>} />
               <Route path="/compras/nueva" element={<ProtectedRoute><NewPurchase /></ProtectedRoute>} />
               <Route path="/clientes" element={<ProtectedRoute><Clients /></ProtectedRoute>} />

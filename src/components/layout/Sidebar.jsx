@@ -5,7 +5,7 @@ import {
   LayoutDashboard, Boxes, Tags, ArrowLeftRight, ShoppingCart,
   Truck, Users, UserCog, Warehouse, X, Settings2, Sparkles, ShieldAlert,
   ChevronsLeft, ChevronsRight, Activity, LogOut, ChevronRight, ChevronDown,
-  ChevronUp, Headphones, Bell
+  ChevronUp, Headphones, Bell, FileText
 } from 'lucide-react'
 import { useAuth } from '../../context/AuthContext'
 import { companySettingsService } from '../../services/companySettingsService'
@@ -26,6 +26,7 @@ const MODULES = [
     basePath: '/ventas',
     items: [
       { to: '/ventas', label: 'Ventas', icon: ShoppingCart, end: true },
+      { to: '/cotizaciones', label: 'Cotizaciones', icon: FileText },
       { to: '/clientes', label: 'Clientes', icon: Users },
     ],
   },
@@ -115,7 +116,7 @@ export default function Sidebar({ isOpen, onClose, isCollapsed = false, onToggle
     const p = window.location.pathname
     const saved = getSavedModules()
     return {
-      ventas: saved?.ventas ?? (p.startsWith('/ventas') || p === '/clientes'),
+      ventas: saved?.ventas ?? (p.startsWith('/ventas') || p.startsWith('/cotizaciones') || p === '/clientes'),
       compras: saved?.compras ?? (p.startsWith('/compras') || p === '/proveedores'),
       inventario: saved?.inventario ?? (p.startsWith('/productos') || p.startsWith('/categorias') || p.startsWith('/movimientos')),
       administracion: saved?.administracion ?? (p === '/actividad-empleados' || p === '/usuarios' || p === '/notificaciones' || p === '/planes' || p === '/configuracion'),
@@ -128,7 +129,7 @@ export default function Sidebar({ isOpen, onClose, isCollapsed = false, onToggle
     setOpenModules(prev => {
       const next = {
         ...prev,
-        ventas: prev.ventas || p.startsWith('/ventas') || p === '/clientes',
+        ventas: prev.ventas || p.startsWith('/ventas') || p.startsWith('/cotizaciones') || p === '/clientes',
         compras: prev.compras || p.startsWith('/compras') || p === '/proveedores',
         inventario: prev.inventario || p.startsWith('/productos') || p.startsWith('/categorias') || p.startsWith('/movimientos'),
         administracion: prev.administracion || p === '/actividad-empleados' || p === '/usuarios' || p === '/notificaciones' || p === '/planes' || p === '/configuracion',
