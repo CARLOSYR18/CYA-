@@ -149,12 +149,21 @@ a, button, input, select, textarea {
 /* ── Print ── */
 #receipt-print-area { display: none; }
 @media print {
-  body * { visibility: hidden; }
-  #receipt-print-area {
-    display: block !important; visibility: visible;
-    position: fixed; top: 0; left: 0; width: 100%;
+  html, body {
+    height: auto !important;
+    overflow: visible !important;
+    background: #ffffff !important;
   }
-  #receipt-print-area * { visibility: visible; }
+  body > *:not(#receipt-print-area) { display: none !important; }
+  #receipt-print-area {
+    display: block !important;
+    visibility: visible !important;
+    position: static !important;
+    width: 100% !important;
+    margin: 0 !important;
+    padding: 8px 0 !important;
+  }
+  #receipt-print-area * { visibility: visible !important; }
 }
 
 /* ── Mobile font-size fix ── */

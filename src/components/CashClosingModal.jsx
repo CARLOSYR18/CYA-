@@ -451,108 +451,181 @@ export default function CashClosingModal({ open, onClose, sales = [], company = 
 
       {/* ─── Printable Thermal Ticket Layout (80mm) ─── */}
       {typeof document !== 'undefined' && createPortal(
-        <div id="receipt-print-area" className="bg-white p-4 text-black font-mono text-[11px] leading-tight">
-        <div className="max-w-[320px] mx-auto text-center space-y-2 border-b border-black pb-2">
-          <h2 className="font-extrabold text-sm uppercase">{companyName}</h2>
-          {companyRuc && <p className="font-bold">{companyRuc}</p>}
-          {company?.address && <p className="text-[10px]">{company.address}</p>}
-          <p className="font-bold text-xs uppercase mt-2">=== CIERRE DE CAJA / ARQUEO ===</p>
-          <div className="text-[10px] text-left pt-1">
-            <p>Fecha Cierre: {selectedDate} {new Date().toLocaleTimeString('es-PE')}</p>
-            <p>Operador / Cajero: {cashierName}</p>
-          </div>
-        </div>
+        <div id="receipt-print-area" className="bg-white text-slate-900">
+          <div
+            className="w-[315px] mx-auto bg-white text-slate-900 px-5 pt-4 pb-6 text-[11px] leading-tight border border-slate-300 rounded-md"
+            style={{ fontFamily: "'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" }}
+          >
+            {/* Encabezado con Logo de la Empresa */}
+            <div className="text-center pb-2.5">
+              {company?.logo_url ? (
+                <div className="h-12 max-w-[160px] mx-auto mb-2 flex items-center justify-center">
+                  <img
+                    src={company.logo_url}
+                    alt={companyName}
+                    className="max-h-12 max-w-full w-auto h-auto object-contain"
+                    crossOrigin="anonymous"
+                  />
+                </div>
+              ) : (
+                <div className="w-10 h-10 rounded-lg bg-slate-900 text-white flex items-center justify-center font-black text-sm mx-auto mb-2">
+                  {companyName.slice(0, 2).toUpperCase()}
+                </div>
+              )}
 
-        <div className="max-w-[320px] mx-auto py-2 border-b border-black space-y-1 text-xs">
-          <div className="flex justify-between">
-            <span>Ventas Totales:</span>
-            <span className="font-bold">{breakdown.salesCount} ops</span>
-          </div>
-          <div className="flex justify-between">
-            <span>Total Facturado:</span>
-            <span className="font-bold">{fmtMoney(breakdown.totalFacturado)}</span>
-          </div>
-        </div>
-
-        <div className="max-w-[320px] mx-auto py-2 border-b border-black space-y-1 text-[11px]">
-          <p className="font-bold uppercase text-[10px] mb-1">--- DESGLOSE POR MEDIO DE PAGO ---</p>
-          <div className="flex justify-between">
-            <span>Efectivo ({breakdown.efectivoCount}):</span>
-            <span className="font-bold">{fmtMoney(breakdown.efectivo)}</span>
-          </div>
-          <div className="flex justify-between">
-            <span>Yape ({breakdown.yapeCount}):</span>
-            <span className="font-bold">{fmtMoney(breakdown.yape)}</span>
-          </div>
-          <div className="flex justify-between">
-            <span>Plin ({breakdown.plinCount}):</span>
-            <span className="font-bold">{fmtMoney(breakdown.plin)}</span>
-          </div>
-          <div className="flex justify-between">
-            <span>Transferencias:</span>
-            <span className="font-bold">{fmtMoney(breakdown.transfer)}</span>
-          </div>
-          <div className="flex justify-between">
-            <span>Tarjeta / POS:</span>
-            <span className="font-bold">{fmtMoney(breakdown.pos)}</span>
-          </div>
-          {breakdown.credito > 0 && (
-            <div className="flex justify-between text-[10px]">
-              <span>Créditos (Pend.):</span>
-              <span className="font-bold">{fmtMoney(breakdown.credito)}</span>
+              <h2 className="font-black text-[13.5px] text-slate-900 uppercase tracking-tight leading-snug">
+                {companyName}
+              </h2>
+              {company?.address && (
+                <p className="text-[10px] text-slate-500 leading-tight mt-0.5">
+                  {company.address}
+                </p>
+              )}
+              {company?.phone && (
+                <p className="text-[10px] font-mono text-slate-600 mt-0.5">
+                  Telf: {company.phone}
+                </p>
+              )}
             </div>
-          )}
-        </div>
 
-        <div className="max-w-[320px] mx-auto py-2 border-b border-black space-y-1 text-xs">
-          <p className="font-bold uppercase text-[10px] mb-1">--- AUDITORÍA DE CAJA FÍSICA ---</p>
-          <div className="flex justify-between">
-            <span>Fondo Inicial:</span>
-            <span>{fmtMoney(aperturaNum)}</span>
-          </div>
-          <div className="flex justify-between">
-            <span>Ventas Efectivo:</span>
-            <span>+{fmtMoney(breakdown.efectivo)}</span>
-          </div>
-          <div className="flex justify-between font-bold">
-            <span>Efectivo Esperado:</span>
-            <span>{fmtMoney(expectedCash)}</span>
-          </div>
-          {countedNum !== null && (
-            <>
+            {/* Recuadro Institucional de Arqueo */}
+            <div className="my-2 py-2 px-2.5 border border-slate-800 rounded text-center bg-slate-50">
+              {company?.ruc && (
+                <p className="font-mono text-[10.5px] font-bold text-slate-900 tracking-wider">
+                  R.U.C. N° {company.ruc}
+                </p>
+              )}
+              <p className="font-black text-[11px] uppercase text-slate-900 tracking-wide mt-0.5">
+                CIERRE DE CAJA &amp; ARQUEO
+              </p>
+              <p className="font-mono text-[10px] text-slate-600 mt-0.5">
+                TICKET DE TURNO · 80MM
+              </p>
+            </div>
+
+            {/* Datos del Turno */}
+            <div className="border-t border-b border-dashed border-slate-300 py-2 my-2 space-y-1 text-[10.5px]">
+              <div className="flex justify-between items-baseline">
+                <span className="text-slate-500 font-semibold text-[10px]">FECHA ARQUEO:</span>
+                <span className="font-mono font-bold text-slate-900">{selectedDate}</span>
+              </div>
+              <div className="flex justify-between items-baseline">
+                <span className="text-slate-500 font-semibold text-[10px]">HORA CIERRE:</span>
+                <span className="font-mono font-bold text-slate-900">{new Date().toLocaleTimeString('es-PE', { hour: '2-digit', minute: '2-digit', second: '2-digit' })}</span>
+              </div>
+              <div className="flex justify-between items-baseline gap-2">
+                <span className="text-slate-500 font-semibold text-[10px] shrink-0">OPERADOR:</span>
+                <span className="font-bold text-slate-900 uppercase truncate">{cashierName}</span>
+              </div>
+            </div>
+
+            {/* Resumen General */}
+            <div className="py-1.5 border-b border-dashed border-slate-300 space-y-1 text-[11px]">
+              <div className="flex justify-between items-center">
+                <span className="text-slate-600 font-medium">Ventas válidas del turno:</span>
+                <span className="font-mono font-bold text-slate-900">{breakdown.salesCount} ops</span>
+              </div>
+              <div className="flex justify-between items-center text-[12px] pt-0.5">
+                <span className="font-extrabold text-slate-900 uppercase">Total Facturado:</span>
+                <span className="font-mono font-black text-slate-900">{fmtMoney(breakdown.totalFacturado)}</span>
+              </div>
+            </div>
+
+            {/* Desglose por Medio de Pago */}
+            <div className="py-2 border-b border-dashed border-slate-300 space-y-1 text-[10.5px]">
+              <p className="font-extrabold uppercase text-[9.5px] tracking-wider text-slate-500 mb-1.5">
+                Desglose por Medio de Pago
+              </p>
               <div className="flex justify-between">
-                <span>Efectivo Contado:</span>
-                <span>{fmtMoney(countedNum)}</span>
+                <span className="text-slate-700">Efectivo ({breakdown.efectivoCount} ops):</span>
+                <span className="font-mono font-bold text-slate-900">{fmtMoney(breakdown.efectivo)}</span>
               </div>
-              <div className="flex justify-between font-bold text-sm pt-1 border-t border-dashed border-black">
-                <span>Diferencia:</span>
-                <span>{difference >= 0 ? `+${fmtMoney(difference)}` : fmtMoney(difference)}</span>
+              <div className="flex justify-between">
+                <span className="text-slate-700">Yape ({breakdown.yapeCount} ops):</span>
+                <span className="font-mono font-bold text-slate-900">{fmtMoney(breakdown.yape)}</span>
               </div>
-            </>
-          )}
-        </div>
-
-        {notes && (
-          <div className="max-w-[320px] mx-auto py-2 border-b border-black text-[10px]">
-            <p className="font-bold">Observaciones:</p>
-            <p>{notes}</p>
-          </div>
-        )}
-
-        <div className="max-w-[320px] mx-auto pt-6 text-center text-[10px] space-y-6">
-          <div className="flex justify-between gap-4">
-            <div className="flex-1 border-t border-black pt-1">
-              <p className="font-bold">Firma Cajero</p>
-              <p>{cashierName}</p>
+              <div className="flex justify-between">
+                <span className="text-slate-700">Plin ({breakdown.plinCount} ops):</span>
+                <span className="font-mono font-bold text-slate-900">{fmtMoney(breakdown.plin)}</span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-slate-700">Transferencias ({breakdown.transferCount} ops):</span>
+                <span className="font-mono font-bold text-slate-900">{fmtMoney(breakdown.transfer)}</span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-slate-700">Tarjeta / POS ({breakdown.posCount} ops):</span>
+                <span className="font-mono font-bold text-slate-900">{fmtMoney(breakdown.pos)}</span>
+              </div>
+              {breakdown.credito > 0 && (
+                <div className="flex justify-between text-slate-500 pt-0.5">
+                  <span>Créditos pendientes ({breakdown.creditoCount}):</span>
+                  <span className="font-mono font-bold">{fmtMoney(breakdown.credito)}</span>
+                </div>
+              )}
             </div>
-            <div className="flex-1 border-t border-black pt-1">
-              <p className="font-bold">Firma Supervisor</p>
-              <p>Auditoría / V°B°</p>
+
+            {/* Auditoría de Caja Física */}
+            <div className="py-2 border-b border-dashed border-slate-300 space-y-1 text-[10.5px]">
+              <p className="font-extrabold uppercase text-[9.5px] tracking-wider text-slate-500 mb-1.5">
+                Auditoría de Caja Física
+              </p>
+              <div className="flex justify-between">
+                <span className="text-slate-700">Fondo Inicial (Apertura):</span>
+                <span className="font-mono font-semibold text-slate-900">{fmtMoney(aperturaNum)}</span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-slate-700">Ingresos en Efectivo:</span>
+                <span className="font-mono font-semibold text-slate-900">+{fmtMoney(breakdown.efectivo)}</span>
+              </div>
+              <div className="flex justify-between font-bold text-slate-900 pt-1 border-t border-slate-200">
+                <span>Efectivo Esperado:</span>
+                <span className="font-mono">{fmtMoney(expectedCash)}</span>
+              </div>
+              {countedNum !== null && (
+                <>
+                  <div className="flex justify-between font-bold text-slate-900">
+                    <span>Efectivo Real Contado:</span>
+                    <span className="font-mono">{fmtMoney(countedNum)}</span>
+                  </div>
+                  <div className="mt-1.5 p-2 rounded border border-slate-800 bg-slate-50 flex justify-between items-center font-black text-[11px]">
+                    <span>
+                      {isExact ? '✓ CAJA CUADRADA' : difference > 0 ? '▲ SOBRANTE' : '▼ FALTANTE'}
+                    </span>
+                    <span className="font-mono">
+                      {difference >= 0 ? `+${fmtMoney(difference)}` : fmtMoney(difference)}
+                    </span>
+                  </div>
+                </>
+              )}
+            </div>
+
+            {notes && (
+              <div className="py-2 border-b border-dashed border-slate-300 text-[10px]">
+                <p className="font-extrabold uppercase text-[9.5px] text-slate-500 mb-0.5">Observaciones:</p>
+                <p className="text-slate-800 leading-snug">{notes}</p>
+              </div>
+            )}
+
+            {/* Firmas */}
+            <div className="pt-7 text-center text-[9.5px] space-y-4">
+              <div className="flex justify-between gap-4">
+                <div className="flex-1 border-t border-slate-700 pt-1">
+                  <p className="font-bold text-slate-900 uppercase">Firma Cajero</p>
+                  <p className="text-slate-500 truncate">{cashierName}</p>
+                </div>
+                <div className="flex-1 border-t border-slate-700 pt-1">
+                  <p className="font-bold text-slate-900 uppercase">Firma Supervisor</p>
+                  <p className="text-slate-500">Auditoría / V°B°</p>
+                </div>
+              </div>
+
+              <div className="pt-2 border-t border-dashed border-slate-300 text-slate-400 font-mono text-[8.5px] space-y-1">
+                <p className="font-bold text-slate-600 uppercase">{companyName} · ERP PRO</p>
+                <p>✂ - - - - - - - - - - - - - - - - - - - - - - - ✂</p>
+              </div>
             </div>
           </div>
-          <p className="text-[9px]">ERP {companyName.toUpperCase()} • SISTEMA DE GESTIÓN PRO</p>
-        </div>
-      </div>,
+        </div>,
         document.body
       )}
     </div>
