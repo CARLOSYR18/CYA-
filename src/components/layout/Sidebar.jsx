@@ -210,7 +210,7 @@ export default function Sidebar({ isOpen, onClose, isCollapsed = false, onToggle
       )}
       <aside
         id="cya-main-sidebar"
-        className={`fixed inset-y-0 top-0 bottom-0 left-0 z-50 flex flex-col shrink-0 bg-white dark:bg-[#121215] border-r border-slate-200/90 dark:border-[#27272a] text-slate-800 dark:text-zinc-100 shadow-xl lg:shadow-none transition-[width,transform] duration-300 ease-in-out ${
+        className={`fixed inset-y-0 top-0 bottom-0 left-0 z-50 flex flex-col shrink-0 bg-gradient-to-b from-[#1A5BE8] via-[#1342B2] to-[#0A266E] dark:from-[#123B9E] dark:via-[#0D2B7A] dark:to-[#07184A] border-r border-blue-900/30 dark:border-blue-950/60 text-white shadow-xl lg:shadow-none transition-[width,transform] duration-300 ease-in-out ${
           isOpen ? 'translate-x-0 w-[270px]' : '-translate-x-full lg:translate-x-0'
         } ${isCollapsed ? 'lg:w-[76px]' : 'lg:w-[270px]'}`}
       >
@@ -220,7 +220,7 @@ export default function Sidebar({ isOpen, onClose, isCollapsed = false, onToggle
           <button
             type="button"
             onClick={onToggleCollapse}
-            className="hidden lg:flex absolute -right-3 top-5 z-[60] w-6 h-6 rounded-full bg-white dark:bg-[#18181b] border border-slate-200 dark:border-[#27272a] shadow-md items-center justify-center text-slate-500 dark:text-zinc-400 hover:text-blue-600 dark:hover:text-white hover:bg-slate-50 dark:hover:bg-zinc-800 hover:border-blue-300 dark:hover:border-zinc-600 hover:scale-110 transition-all cursor-pointer"
+            className="hidden lg:flex absolute -right-3 top-5 z-[60] w-6 h-6 rounded-full bg-white dark:bg-[#18181b] border border-blue-200/80 dark:border-zinc-700 shadow-md items-center justify-center text-[#1342B2] dark:text-zinc-300 hover:text-[#1A5BE8] dark:hover:text-white hover:bg-blue-50 dark:hover:bg-zinc-800 hover:scale-110 transition-all cursor-pointer"
             title={isCollapsed ? 'Expandir menú lateral' : 'Contraer menú lateral'}
             aria-label={isCollapsed ? 'Expandir menú lateral' : 'Contraer menú lateral'}
           >
@@ -229,13 +229,12 @@ export default function Sidebar({ isOpen, onClose, isCollapsed = false, onToggle
         )}
 
         {/* Logo Header */}
-        <div className={`h-[68px] flex items-center ${effectiveCollapsed ? 'justify-center px-2' : 'justify-between px-4'} border-b border-slate-100 dark:border-[#27272a] shrink-0 bg-white/95 dark:bg-[#121215]/95 backdrop-blur-sm z-10`}>
+        <div className={`h-[68px] flex items-center ${effectiveCollapsed ? 'justify-center px-2' : 'justify-between px-4'} border-b border-white/15 shrink-0 bg-transparent z-10`}>
           <div className="flex items-center gap-3 min-w-0">
             <div
-              className={`h-10 w-10 rounded-xl overflow-hidden ring-2 ring-indigo-500/25 dark:ring-indigo-400/30 shrink-0 flex items-center justify-center border border-slate-200/80 dark:border-white/10 shadow-2xs ${
-                !isPlatformAdmin && !company ? 'bg-slate-100 dark:bg-zinc-800 animate-pulse' : 'company-logo-badge p-1'
+              className={`h-10 w-10 rounded-xl overflow-hidden ring-2 ring-white/25 shrink-0 flex items-center justify-center border border-white/20 shadow-sm ${
+                !isPlatformAdmin && !company ? 'bg-white/20 animate-pulse' : 'bg-white p-1'
               }`}
-              style={(isPlatformAdmin || (company?.logo_url && !logoError)) ? { backgroundColor: '#ffffff' } : undefined}
               title={isPlatformAdmin ? 'CYA SaaS Platform' : (company?.name || '')}
             >
               {isPlatformAdmin ? (
@@ -245,7 +244,7 @@ export default function Sidebar({ isOpen, onClose, isCollapsed = false, onToggle
                   className="max-h-full max-w-full w-auto h-auto object-contain"
                 />
               ) : !company ? (
-                <div className="w-5 h-5 rounded-md bg-slate-200 dark:bg-zinc-700" />
+                <div className="w-5 h-5 rounded-md bg-white/30" />
               ) : company.logo_url && !logoError ? (
                 <img
                   src={company.logo_url}
@@ -254,7 +253,7 @@ export default function Sidebar({ isOpen, onClose, isCollapsed = false, onToggle
                   onError={() => setLogoError(true)}
                 />
               ) : (
-                <span className="font-display font-extrabold text-sm text-blue-600 dark:text-blue-400 tracking-tight">
+                <span className="font-display font-extrabold text-sm text-[#1342B2] tracking-tight">
                   {(company.name || 'E').trim().split(/\s+/).map(w => w[0]).slice(0, 2).join('').toUpperCase()}
                 </span>
               )}
@@ -263,15 +262,15 @@ export default function Sidebar({ isOpen, onClose, isCollapsed = false, onToggle
               <div className="min-w-0">
                 {!isPlatformAdmin && !company ? (
                   <div className="space-y-1.5 py-0.5">
-                    <div className="h-3.5 w-28 rounded bg-slate-200 dark:bg-zinc-800 animate-pulse" />
-                    <div className="h-2.5 w-20 rounded bg-slate-100 dark:bg-zinc-800/60 animate-pulse" />
+                    <div className="h-3.5 w-28 rounded bg-white/25 animate-pulse" />
+                    <div className="h-2.5 w-20 rounded bg-white/15 animate-pulse" />
                   </div>
                 ) : (
                   <>
-                    <p className="font-display font-bold text-slate-900 dark:text-zinc-100 text-[14.5px] leading-tight truncate">
+                    <p className="font-display font-bold text-white text-[14.5px] leading-tight truncate">
                       {isPlatformAdmin ? 'CYA PLATFORM' : (company?.name || 'Mi Empresa')}
                     </p>
-                    <p className="text-[10.5px] text-blue-600 dark:text-blue-400 font-bold uppercase tracking-wider mt-0.5 truncate">
+                    <p className="text-[10.5px] text-blue-200 font-semibold uppercase tracking-wider mt-0.5 truncate">
                       {isPlatformAdmin ? 'SUPER ADMIN GLOBAL' : (company?.ruc ? `RUC: ${company.ruc}` : 'ERP')}
                     </p>
                   </>
@@ -280,7 +279,7 @@ export default function Sidebar({ isOpen, onClose, isCollapsed = false, onToggle
             )}
           </div>
 
-          <button onClick={onClose} className="lg:hidden p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 dark:text-zinc-400 dark:hover:text-zinc-100 dark:hover:bg-zinc-800 transition-colors">
+          <button onClick={onClose} className="lg:hidden p-1.5 rounded-lg text-white/80 hover:text-white hover:bg-white/15 transition-colors cursor-pointer">
             <X size={16} />
           </button>
         </div>
@@ -298,11 +297,11 @@ export default function Sidebar({ isOpen, onClose, isCollapsed = false, onToggle
                   `group relative flex items-center transition-all duration-150 ${
                     effectiveCollapsed
                       ? 'justify-center mx-1 px-0 py-2.5 rounded-2xl'
-                      : 'gap-3 mx-1 px-3.5 py-2.5 rounded-2xl text-[13.5px]'
+                      : 'gap-3 mx-1 px-3.5 py-2.5 rounded-full text-[13.5px]'
                   } font-bold ${
                     isActive
-                      ? 'bg-gradient-to-r from-blue-600 to-indigo-600 text-white shadow-lg shadow-blue-600/30 font-bold'
-                      : 'text-slate-600 dark:text-zinc-400 hover:text-slate-900 dark:hover:text-zinc-100 hover:bg-slate-100 dark:hover:bg-zinc-800/60 active:scale-[0.98]'
+                      ? 'bg-white text-[#1342B2] shadow-md font-bold'
+                      : 'text-white/85 hover:text-white hover:bg-white/10 active:scale-[0.98]'
                   }`
                 }
               >
@@ -311,7 +310,7 @@ export default function Sidebar({ isOpen, onClose, isCollapsed = false, onToggle
                     <ShieldAlert
                       size={18}
                       strokeWidth={isActive ? 2.4 : 2}
-                      className={`shrink-0 ${isActive ? 'text-white' : 'text-amber-500 dark:text-amber-400 group-hover:text-blue-600 dark:group-hover:text-white'}`}
+                      className={`shrink-0 ${isActive ? 'text-[#1342B2]' : 'text-amber-300 group-hover:text-white'}`}
                     />
                     {!effectiveCollapsed && <span className="truncate flex-1">Panel de Plataforma</span>}
                   </>
@@ -326,11 +325,11 @@ export default function Sidebar({ isOpen, onClose, isCollapsed = false, onToggle
                   `group relative flex items-center transition-all duration-150 ${
                     effectiveCollapsed
                       ? 'justify-center mx-1 px-0 py-2.5 rounded-2xl'
-                      : 'gap-3 mx-1 px-3.5 py-2.5 rounded-2xl text-[13.5px]'
+                      : 'gap-3 mx-1 px-3.5 py-2.5 rounded-full text-[13.5px]'
                   } font-semibold ${
                     isActive
-                      ? 'bg-blue-600 text-white shadow-md shadow-blue-500/30 font-bold'
-                      : 'text-slate-600 dark:text-zinc-400 hover:text-slate-900 dark:hover:text-zinc-100 hover:bg-slate-100 dark:hover:bg-zinc-800/60 active:scale-[0.98]'
+                      ? 'bg-white text-[#1342B2] shadow-md font-bold'
+                      : 'text-white/85 hover:text-white hover:bg-white/10 active:scale-[0.98]'
                   }`
                 }
               >
@@ -339,7 +338,7 @@ export default function Sidebar({ isOpen, onClose, isCollapsed = false, onToggle
                     <UserCog
                       size={18}
                       strokeWidth={isActive ? 2.4 : 2}
-                      className={`shrink-0 ${isActive ? 'text-white' : 'text-slate-400 dark:text-zinc-400 group-hover:text-blue-600 dark:group-hover:text-zinc-100'}`}
+                      className={`shrink-0 ${isActive ? 'text-[#1342B2]' : 'text-white/75 group-hover:text-white'}`}
                     />
                     {!effectiveCollapsed && <span className="truncate flex-1">Mi Cuenta Master</span>}
                   </>
@@ -363,11 +362,11 @@ export default function Sidebar({ isOpen, onClose, isCollapsed = false, onToggle
                       `group relative flex items-center transition-all duration-150 ${
                         effectiveCollapsed
                           ? 'justify-center mx-1 px-0 py-2.5 rounded-2xl'
-                          : 'gap-3 mx-1 px-3.5 py-2.5 rounded-2xl text-[13.5px]'
+                          : 'gap-3 mx-1 px-3.5 py-2.5 rounded-full text-[13.5px]'
                       } font-semibold ${
                         isActive
-                          ? 'bg-slate-900 text-white dark:bg-white dark:text-slate-900 shadow-xs font-bold'
-                          : 'text-slate-600 dark:text-zinc-400 hover:text-slate-900 dark:hover:text-zinc-100 hover:bg-slate-100 dark:hover:bg-zinc-800/60 active:scale-[0.98]'
+                          ? 'bg-white text-[#1342B2] shadow-md font-bold'
+                          : 'text-white/85 hover:text-white hover:bg-white/10 active:scale-[0.98]'
                       }`
                     }
                   >
@@ -378,7 +377,7 @@ export default function Sidebar({ isOpen, onClose, isCollapsed = false, onToggle
                           <Icon
                             size={18}
                             strokeWidth={isActive ? 2.4 : 2}
-                            className={`shrink-0 ${isActive ? 'text-white' : 'text-slate-400 dark:text-zinc-400 group-hover:text-blue-600 dark:group-hover:text-zinc-100'}`}
+                            className={`shrink-0 ${isActive ? 'text-[#1342B2]' : 'text-white/80 group-hover:text-white'}`}
                           />
                           {!effectiveCollapsed && <span className="truncate flex-1">{mod.label}</span>}
                         </>
@@ -413,10 +412,10 @@ export default function Sidebar({ isOpen, onClose, isCollapsed = false, onToggle
                       }}
                       className={`w-full flex items-center justify-center py-2.5 rounded-2xl transition-all cursor-pointer ${
                         isChildActive
-                          ? 'bg-blue-600 text-white shadow-md shadow-blue-600/40 font-bold'
+                          ? 'bg-white text-[#1342B2] shadow-md font-bold'
                           : isOpenFlyout
-                          ? 'bg-blue-50 text-blue-600 dark:bg-zinc-800 dark:text-white ring-2 ring-blue-500/50'
-                          : 'text-slate-400 dark:text-zinc-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-zinc-800/60'
+                          ? 'bg-white/20 text-white ring-2 ring-white/40'
+                          : 'text-white/80 hover:text-white hover:bg-white/10'
                       }`}
                       title={!isOpenFlyout ? mod.label : undefined}
                       aria-expanded={isOpenFlyout}
@@ -508,8 +507,8 @@ export default function Sidebar({ isOpen, onClose, isCollapsed = false, onToggle
                     onClick={() => toggleModule(mod.id)}
                     className={`w-full group flex items-center justify-between mx-1 px-3 py-2 rounded-xl text-left transition-all duration-150 select-none cursor-pointer ${
                       isChildActive
-                        ? 'text-blue-600 dark:text-blue-400 font-extrabold bg-blue-50/70 dark:bg-zinc-800/60'
-                        : 'text-slate-600 dark:text-zinc-400 hover:text-slate-900 dark:hover:text-zinc-100 hover:bg-slate-100/70 dark:hover:bg-zinc-800/40'
+                        ? 'text-white font-extrabold bg-white/10'
+                        : 'text-white/80 hover:text-white hover:bg-white/10'
                     }`}
                   >
                     <div className="flex items-center gap-2.5 min-w-0">
@@ -518,8 +517,8 @@ export default function Sidebar({ isOpen, onClose, isCollapsed = false, onToggle
                         strokeWidth={2.2}
                         className={`shrink-0 transition-colors ${
                           isChildActive
-                            ? 'text-blue-600 dark:text-blue-400'
-                            : 'text-slate-400 dark:text-zinc-400 group-hover:text-blue-600 dark:group-hover:text-zinc-100'
+                            ? 'text-white'
+                            : 'text-white/75 group-hover:text-white'
                         }`}
                       />
                       <span className="text-[11.5px] font-bold uppercase tracking-wider truncate">
@@ -528,7 +527,7 @@ export default function Sidebar({ isOpen, onClose, isCollapsed = false, onToggle
                     </div>
 
                     {/* Chevron indicator: Up when open, Down when closed */}
-                    <span className="p-0.5 text-slate-400 group-hover:text-slate-700 dark:text-zinc-500 dark:group-hover:text-zinc-200 transition-colors shrink-0">
+                    <span className="p-0.5 text-white/70 group-hover:text-white transition-colors shrink-0">
                       {isOpenModule ? (
                         <ChevronUp size={14} strokeWidth={2.5} />
                       ) : (
@@ -539,7 +538,7 @@ export default function Sidebar({ isOpen, onClose, isCollapsed = false, onToggle
 
                   {/* Submenu items with vertical hierarchy tree branch line */}
                   {isOpenModule && (
-                    <div className="relative ml-5 pl-3.5 my-1 space-y-1 border-l-2 border-slate-200 dark:border-zinc-800 animate-fade-in">
+                    <div className="relative ml-5 pl-3.5 my-1 space-y-1 border-l border-white/20 animate-fade-in">
                       {mod.items.map((sub) => {
                         const SubIcon = sub.icon
                         return (
@@ -549,10 +548,10 @@ export default function Sidebar({ isOpen, onClose, isCollapsed = false, onToggle
                             end={sub.end}
                             onClick={onClose}
                             className={({ isActive }) =>
-                              `group flex items-center gap-2.5 px-3 py-2 rounded-xl text-[13px] font-medium transition-all ${
+                              `group flex items-center gap-2.5 px-3.5 py-2 rounded-full text-[13px] font-medium transition-all ${
                                 isActive
-                                  ? 'bg-slate-900 text-white dark:bg-white dark:text-slate-900 font-semibold shadow-xs'
-                                  : 'text-slate-600 dark:text-zinc-300 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-zinc-800/60'
+                                  ? 'bg-white text-[#1342B2] font-bold shadow-md'
+                                  : 'text-white/85 hover:text-white hover:bg-white/10'
                               }`
                             }
                           >
@@ -563,8 +562,8 @@ export default function Sidebar({ isOpen, onClose, isCollapsed = false, onToggle
                                   strokeWidth={isActive ? 2.3 : 1.9}
                                   className={`shrink-0 transition-colors ${
                                     isActive
-                                      ? 'text-white'
-                                      : 'text-slate-400 dark:text-zinc-400 group-hover:text-blue-600 dark:group-hover:text-white'
+                                      ? 'text-[#1342B2]'
+                                      : 'text-white/75 group-hover:text-white'
                                   }`}
                                 />
                                 <span className="truncate flex-1">{sub.label}</span>
@@ -582,17 +581,17 @@ export default function Sidebar({ isOpen, onClose, isCollapsed = false, onToggle
 
           {/* Help Support Card */}
           {!effectiveCollapsed && (
-            <div className="mx-2 mt-4 mb-2 p-3.5 rounded-2xl bg-gradient-to-b from-blue-50/80 to-indigo-50/50 dark:from-zinc-900/90 dark:to-zinc-900/50 backdrop-blur-md border border-blue-200/70 dark:border-zinc-800 text-center relative overflow-hidden shadow-xs dark:shadow-xl dark:shadow-black/40 z-10">
-              <div className="w-11 h-11 mx-auto rounded-full bg-blue-600 flex items-center justify-center text-white shadow-md shadow-blue-500/30 ring-4 ring-blue-500/20">
+            <div className="mx-2 mt-4 mb-2 p-3.5 rounded-2xl bg-white/10 backdrop-blur-md border border-white/15 text-center relative overflow-hidden shadow-lg z-10">
+              <div className="w-11 h-11 mx-auto rounded-full bg-white/15 flex items-center justify-center text-white shadow-sm ring-4 ring-white/10">
                 <Headphones size={20} strokeWidth={2.3} />
               </div>
-              <p className="text-[13px] font-bold text-slate-900 dark:text-zinc-100 mt-2 leading-tight">¿Necesitas ayuda?</p>
-              <p className="text-[11px] text-slate-500 dark:text-zinc-400 mt-0.5">Contáctanos en soporte</p>
+              <p className="text-[13px] font-bold text-white mt-2 leading-tight">¿Necesitas ayuda?</p>
+              <p className="text-[11px] text-blue-100/85 mt-0.5">Contáctanos en soporte</p>
               <a
                 href="https://wa.me/51940557521?text=Hola,%20necesito%20soporte%20con%20el%20sistema%20ERP"
                 target="_blank"
                 rel="noreferrer"
-                className="mt-3 w-full py-2.5 px-4 rounded-xl bg-blue-600 hover:bg-blue-700 active:scale-[0.98] text-white font-semibold text-xs flex items-center justify-center gap-1.5 shadow-md shadow-blue-600/30 transition-all cursor-pointer"
+                className="mt-3 w-full py-2.5 px-4 rounded-xl bg-white hover:bg-blue-50 active:scale-[0.98] text-[#1342B2] font-bold text-xs flex items-center justify-center gap-1.5 shadow-md transition-all cursor-pointer"
               >
                 <span>Soporte en línea</span>
                 <span className="text-sm">→</span>
@@ -602,24 +601,24 @@ export default function Sidebar({ isOpen, onClose, isCollapsed = false, onToggle
         </nav>
 
         {/* Footer - User Profile */}
-        <div className={`border-t border-slate-100 dark:border-[#27272a] shrink-0 ${effectiveCollapsed ? 'p-2 flex flex-col items-center gap-2' : 'p-3'} bg-slate-50/80 dark:bg-[#121215] backdrop-blur-sm z-10`}>
+        <div className={`border-t border-white/15 shrink-0 ${effectiveCollapsed ? 'p-2 flex flex-col items-center gap-2' : 'p-3'} bg-black/15 backdrop-blur-sm z-10`}>
           {effectiveCollapsed ? (
             <>
               <NavLink
                 to="/perfil"
                 onClick={onClose}
-                className="relative w-10 h-10 rounded-full flex items-center justify-center bg-blue-600 text-white font-bold text-xs shadow-xs hover:scale-105 transition-transform"
+                className="relative w-10 h-10 rounded-full flex items-center justify-center bg-white/20 border border-white/25 text-white font-bold text-xs shadow-xs hover:scale-105 transition-transform"
                 title={`${displayName} (${user?.email || ''})`}
               >
                 <span className="text-white font-bold text-xs">{userInitials}</span>
-                <span className="absolute bottom-0 right-0 w-2.5 h-2.5 rounded-full bg-emerald-500 ring-2 ring-white dark:ring-[#121215]" />
+                <span className="absolute bottom-0 right-0 w-2.5 h-2.5 rounded-full bg-emerald-400 ring-2 ring-[#0A266E]" />
               </NavLink>
 
               <button
                 type="button"
                 onClick={handleLogout}
                 title="Cerrar sesión"
-                className="w-10 h-10 rounded-xl bg-slate-100 hover:bg-red-50 text-slate-500 hover:text-red-600 dark:bg-zinc-800/70 dark:hover:bg-red-500/20 dark:text-zinc-400 dark:hover:text-red-400 flex items-center justify-center transition-all cursor-pointer"
+                className="w-10 h-10 rounded-xl bg-white/10 hover:bg-red-500/25 text-white/85 hover:text-white border border-white/15 flex items-center justify-center transition-all cursor-pointer"
               >
                 <LogOut size={16} />
               </button>
@@ -632,15 +631,15 @@ export default function Sidebar({ isOpen, onClose, isCollapsed = false, onToggle
                 className="flex items-center gap-2.5 min-w-0 flex-1 group cursor-pointer"
                 title="Ver Mi Perfil"
               >
-                <div className="relative w-9 h-9 rounded-full flex items-center justify-center bg-blue-600 text-white font-bold text-xs shrink-0 shadow-xs">
+                <div className="relative w-9 h-9 rounded-full flex items-center justify-center bg-white/20 border border-white/25 text-white font-bold text-xs shrink-0 shadow-xs">
                   <span className="text-white font-bold text-xs">{userInitials}</span>
-                  <span className="absolute bottom-0 right-0 w-2.5 h-2.5 rounded-full bg-emerald-500 ring-2 ring-white dark:ring-[#121215]" />
+                  <span className="absolute bottom-0 right-0 w-2.5 h-2.5 rounded-full bg-emerald-400 ring-2 ring-[#0A266E]" />
                 </div>
                 <div className="min-w-0 flex-1">
-                  <p className="text-xs font-bold text-slate-800 dark:text-zinc-100 truncate group-hover:text-blue-600 dark:group-hover:text-blue-400 transition-colors">
+                  <p className="text-xs font-bold text-white truncate group-hover:text-blue-200 transition-colors">
                     {displayName}
                   </p>
-                  <p className="text-[11px] text-slate-500 dark:text-zinc-400 truncate">
+                  <p className="text-[11px] text-blue-200/85 truncate">
                     {userRole}
                   </p>
                 </div>
@@ -650,9 +649,9 @@ export default function Sidebar({ isOpen, onClose, isCollapsed = false, onToggle
                 type="button"
                 onClick={handleLogout}
                 title="Cerrar sesión"
-                className="p-1.5 rounded-lg text-slate-400 hover:text-red-600 hover:bg-red-50 dark:text-zinc-400 dark:hover:text-red-400 dark:hover:bg-red-500/20 active:scale-95 transition-all cursor-pointer shrink-0"
+                className="p-2 rounded-xl text-white/85 hover:text-white bg-white/10 hover:bg-red-500/25 border border-white/15 active:scale-95 transition-all cursor-pointer shrink-0"
               >
-                <LogOut size={16} strokeWidth={2.2} />
+                <LogOut size={15} strokeWidth={2.2} />
               </button>
             </div>
           )}
