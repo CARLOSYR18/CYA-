@@ -3,8 +3,9 @@ import { createPortal } from 'react-dom'
 import {
   DollarSign, Calculator, Printer, CheckCircle2, AlertTriangle,
   ArrowRight, ShieldCheck, X, Calendar, Wallet, Smartphone, CreditCard,
-  Building, RefreshCw, FileText
+  Building, RefreshCw, FileText, Lock, Unlock
 } from 'lucide-react'
+import { closeShift, reopenShift, getShiftStatus } from '../lib/cashShift'
 
 const fmtMoney = (n) =>
   `S/ ${(Number(n) || 0).toLocaleString('es-PE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
@@ -122,6 +123,7 @@ export default function CashClosingModal({ open, onClose, sales = [], company = 
       existing.unshift(closingRecord)
       localStorage.setItem('cya_cash_closings', JSON.stringify(existing.slice(0, 100)))
       localStorage.setItem(`cya_cash_initial_${selectedDate}`, String(aperturaNum))
+      closeShift(selectedDate, closingRecord)
 
       setSavedSuccess(true)
       setTimeout(() => {
@@ -178,6 +180,27 @@ export default function CashClosingModal({ open, onClose, sales = [], company = 
 
         {/* ─── Modal Body ─── */}
         <div className="p-5 overflow-y-auto space-y-5 flex-1">
+          {getShiftStatus(selectedDate).isClosed && (
+            <div className="p-3.5 rounded-2xl bg-rose-50 dark:bg-rose-950/30 border border-rose-200 dark:border-rose-800/40 flex flex-wrap items-center justify-between gap-3">
+              <div className="flex items-center gap-2.5 text-rose-800 dark:text-rose-300">
+                <Lock className="w-4 h-4 shrink-0 text-rose-600 dark:text-rose-400" />
+                <div>
+                  <p className="text-xs font-extrabold">Turno cerrado para {selectedDate}</p>
+                  <p className="text-[11px] text-rose-600 dark:text-rose-400">
+                    Las nuevas ventas están bloqueadas hasta abrir un nuevo turno.
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => reopenShift(selectedDate)}
+                className="px-3 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold flex items-center gap-1.5 cursor-pointer transition-colors"
+              >
+                <Unlock className="w-3.5 h-3.5" />
+                <span>Abrir Nuevo Turno</span>
+              </button>
+            </div>
+          )}
           
           {/* Top Controls: Selector de Fecha & Cajero */}
           <div className="flex flex-wrap items-center justify-between gap-3 p-3.5 rounded-2xl bg-slate-50 dark:bg-zinc-800/50 border border-slate-200/80 dark:border-zinc-700/60 text-xs">

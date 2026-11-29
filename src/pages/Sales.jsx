@@ -14,6 +14,7 @@ import ReceiptModal from '../components/Receipt'
 import PageHeaderBadge from '../components/ui/PageHeaderBadge'
 import CashClosingModal from '../components/CashClosingModal'
 import CustomSelect from '../components/ui/CustomSelect'
+import { getShiftStatus, reopenShift, getTodayDateStr } from '../lib/cashShift'
 import { exportToExcel } from '../utils/exportToExcel'
 import { salesService } from '../services/salesService'
 import { productsService } from '../services/productsService'
@@ -97,6 +98,17 @@ export default function Sales() {
 
   // Cierre de Caja / Arqueo de Turno
   const [cashClosingOpen, setCashClosingOpen] = useState(false)
+  const [shiftStatus, setShiftStatus] = useState(() => getShiftStatus(getTodayDateStr()))
+
+  useEffect(() => {
+    const syncShift = () => setShiftStatus(getShiftStatus(getTodayDateStr()))
+    window.addEventListener('cya_shift_changed', syncShift)
+    window.addEventListener('storage', syncShift)
+    return () => {
+      window.removeEventListener('cya_shift_changed', syncShift)
+      window.removeEventListener('storage', syncShift)
+    }
+  }, [])
 
   // Quick Settlement Modal
   const [settlingSale, setSettlingSale] = useState(null)
@@ -1596,9 +1608,15 @@ export default function Sales() {
                     Control de Caja & Fiscal
                   </h3>
                 </div>
-                <span className="inline-flex items-center gap-1 text-[10px] font-bold text-emerald-600 bg-emerald-50 dark:bg-emerald-950/40 px-2 py-0.5 rounded font-mono">
-                  ● Turno Abierto
-                </span>
+                {shiftStatus.isClosed ? (
+                  <span className="inline-flex items-center gap-1 text-[10px] font-bold text-rose-600 bg-rose-50 dark:bg-rose-950/40 px-2 py-0.5 rounded font-mono">
+                    ● Turno Cerrado
+                  </span>
+                ) : (
+                  <span className="inline-flex items-center gap-1 text-[10px] font-bold text-emerald-600 bg-emerald-50 dark:bg-emerald-950/40 px-2 py-0.5 rounded font-mono">
+                    ● Turno Abierto
+                  </span>
+                )}
               </div>
               <p className="text-[11px] text-slate-500 dark:text-zinc-400 mb-4">
                 Balance físico en gaveta y estado de emisión electrónica
@@ -1626,15 +1644,27 @@ export default function Sales() {
                 </div>
               </div>
 
-              {/* Action Button: Arqueo */}
-              <button
-                type="button"
-                onClick={() => setCashClosingOpen(true)}
-                className="w-full py-2.5 px-3 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs flex items-center justify-center gap-2 shadow-xs transition-colors cursor-pointer"
-              >
-                <Printer size={14} />
-                <span>Emitir Reporte de Arqueo (80mm)</span>
-              </button>
+              {/* Action Button: Arqueo / Abrir Turno */}
+              <div className="space-y-2">
+                <button
+                  type="button"
+                  onClick={() => setCashClosingOpen(true)}
+                  className="w-full py-2.5 px-3 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs flex items-center justify-center gap-2 shadow-xs transition-colors cursor-pointer"
+                >
+                  <Printer size={14} />
+                  <span>Emitir Reporte de Arqueo (80mm)</span>
+                </button>
+                {shiftStatus.isClosed && (
+                  <button
+                    type="button"
+                    onClick={() => reopenShift(getTodayDateStr())}
+                    className="w-full py-2 px-3 rounded-lg bg-[#1A5BE8] hover:bg-[#1342B2] text-white font-bold text-xs flex items-center justify-center gap-1.5 shadow-xs transition-colors cursor-pointer"
+                  >
+                    <RotateCcw size={13} />
+                    <span>Abrir Nuevo Turno para Vender</span>
+                  </button>
+                )}
+              </div>
             </div>
 
             {/* SUNAT & System Certification Info */}

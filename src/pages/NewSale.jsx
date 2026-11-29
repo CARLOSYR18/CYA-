@@ -5,7 +5,7 @@ import {
   Calendar, Clock, Package, Check, AlertCircle, FileText,
   Building2, DollarSign, ShieldCheck, QrCode, CreditCard,
   Banknote, ChevronDown, Minus, Search, X, Zap, CornerDownLeft,
-  Barcode, CheckCircle2, Info, ScanBarcode
+  Barcode, CheckCircle2, Info, ScanBarcode, Lock, Unlock
 } from 'lucide-react'
 import AppLayout from '../components/layout/AppLayout'
 import CustomSelect from '../components/ui/CustomSelect'
@@ -24,6 +24,7 @@ import { paymentMethodsService } from '../services/paymentMethodsService'
 import { useAuth } from '../context/AuthContext'
 import { getDisplayUserName } from '../lib/userDisplay'
 import { numberToWordsPE } from '../utils/numberToWords'
+import { getShiftStatus, reopenShift, getTodayDateStr } from '../lib/cashShift'
 
 const fmt = (n) =>
   `S/ ${(Number(n) || 0).toLocaleString('es-PE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
@@ -38,6 +39,17 @@ export default function NewSale() {
   const [sellers, setSellers] = useState([])
   const [company, setCompany] = useState(null)
   const [loadingData, setLoadingData] = useState(true)
+  const [shiftStatus, setShiftStatus] = useState(() => getShiftStatus(getTodayDateStr()))
+
+  useEffect(() => {
+    const syncShift = () => setShiftStatus(getShiftStatus(getTodayDateStr()))
+    window.addEventListener('cya_shift_changed', syncShift)
+    window.addEventListener('storage', syncShift)
+    return () => {
+      window.removeEventListener('cya_shift_changed', syncShift)
+      window.removeEventListener('storage', syncShift)
+    }
+  }, [])
 
   // Document Type & Series
   const [docType, setDocType] = useState('BOLETA') // 'BOLETA' | 'FACTURA' | 'NOTA'
@@ -325,6 +337,11 @@ export default function NewSale() {
     if (e && e.preventDefault) e.preventDefault()
     setError('')
 
+    if (getShiftStatus(getTodayDateStr()).isClosed) {
+      setError('El turno de caja de hoy ya fue cerrado. Abre un nuevo turno para emitir más comprobantes.')
+      return
+    }
+
     if (!clientName.trim()) {
       setError(
         docType === 'FACTURA'
@@ -497,6 +514,43 @@ export default function NewSale() {
   return (
     <AppLayout title="Nueva Venta">
       <div className="max-w-[1440px] mx-auto space-y-3 pb-28 lg:pb-6 animate-fade-in">
+        {shiftStatus.isClosed && !createdSale && (
+          <div className="bg-rose-50 dark:bg-rose-950/30 border border-rose-200 dark:border-rose-800/50 rounded-2xl p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-xs">
+            <div className="flex items-start sm:items-center gap-3">
+              <div className="w-10 h-10 rounded-xl bg-rose-100 dark:bg-rose-900/40 text-rose-600 dark:text-rose-400 flex items-center justify-center shrink-0">
+                <Lock size={20} />
+              </div>
+              <div>
+                <h2 className="text-sm sm:text-base font-black text-rose-900 dark:text-rose-200">
+                  Turno de Caja Cerrado por Hoy
+                </h2>
+                <p className="text-xs text-rose-700 dark:text-rose-300 mt-0.5">
+                  Ya se realizó el cierre y arqueo de caja del día. Para continuar registrando ventas debes abrir un nuevo turno.
+                </p>
+              </div>
+            </div>
+            <div className="flex items-center gap-2 shrink-0">
+              <button
+                type="button"
+                onClick={() => navigate('/ventas')}
+                className="px-3.5 py-2 rounded-xl border border-rose-200 dark:border-rose-800 bg-white dark:bg-zinc-900 text-rose-700 dark:text-rose-300 text-xs font-bold cursor-pointer hover:bg-rose-50 transition-colors"
+              >
+                Volver a Ventas
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  reopenShift(getTodayDateStr())
+                  setError('')
+                }}
+                className="px-4 py-2 rounded-xl bg-[#1A5BE8] hover:bg-[#1342B2] text-white text-xs font-bold flex items-center gap-1.5 shadow-sm cursor-pointer transition-colors"
+              >
+                <Unlock size={14} />
+                <span>Abrir Nuevo Turno</span>
+              </button>
+            </div>
+          </div>
+        )}
 
         {/* ═════════════════════════════════════════════════════════
             0. INSTITUTIONAL HEADER BAR
