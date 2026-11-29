@@ -1,4 +1,5 @@
 import { useState, useMemo, useRef } from 'react'
+import { createPortal } from 'react-dom'
 import {
   DollarSign, Calculator, Printer, CheckCircle2, AlertTriangle,
   ArrowRight, ShieldCheck, X, Calendar, Wallet, Smartphone, CreditCard,
@@ -449,7 +450,8 @@ export default function CashClosingModal({ open, onClose, sales = [], company = 
       </div>
 
       {/* ─── Printable Thermal Ticket Layout (80mm) ─── */}
-      <div className="hidden print:block fixed inset-0 bg-white z-[9999] p-4 text-black font-mono text-[11px] leading-tight">
+      {typeof document !== 'undefined' && createPortal(
+        <div id="receipt-print-area" className="bg-white p-4 text-black font-mono text-[11px] leading-tight">
         <div className="max-w-[320px] mx-auto text-center space-y-2 border-b border-black pb-2">
           <h2 className="font-extrabold text-sm uppercase">{companyName}</h2>
           {companyRuc && <p className="font-bold">{companyRuc}</p>}
@@ -548,9 +550,11 @@ export default function CashClosingModal({ open, onClose, sales = [], company = 
               <p>Auditoría / V°B°</p>
             </div>
           </div>
-          <p className="text-[9px]">ERP CLEANIG SERVICE • SISTEMA DE GESTIÓN PRO</p>
+          <p className="text-[9px]">ERP {companyName.toUpperCase()} • SISTEMA DE GESTIÓN PRO</p>
         </div>
-      </div>
+      </div>,
+        document.body
+      )}
     </div>
   )
 }
