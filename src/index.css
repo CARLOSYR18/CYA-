@@ -646,7 +646,7 @@ html.dark .logo-badge-pure-white {
   min-height: 100% !important;
 }
 
-/* ── Soft Anti-Glare Light Theme (Clean White without harsh glare) ── */
+/* ── Windows Night-Light Equivalent Filter (Light Mode) ── */
 @media screen {
   html:not(.dark) body::after {
     content: '';
@@ -654,38 +654,7 @@ html.dark .logo-badge-pure-white {
     inset: 0;
     pointer-events: none;
     z-index: 2147483647;
-    background: rgba(255, 205, 145, 0.015);
+    background: rgba(255, 168, 68, 0.085);
     mix-blend-mode: multiply;
-  }
-
-  html:not(.dark) body,
-  html:not(.dark) .bg-base-bg {
-    background-color: #ECEEF2 !important;
-  }
-
-  html:not(.dark) .bg-white:not(.company-logo-badge),
-  html:not(.dark) .bg-white\/95:not(.company-logo-badge),
-  html:not(.dark) .bg-white\/90:not(.company-logo-badge),
-  html:not(.dark) .bg-white\/80:not(.company-logo-badge),
-  html:not(.dark) .bg-base-surface {
-    background-color: #F8F8FA !important;
-  }
-
-  html:not(.dark) .bg-slate-50,
-  html:not(.dark) .bg-slate-50\/80,
-  html:not(.dark) .bg-slate-50\/90,
-  html:not(.dark) .bg-base-raised {
-    background-color: #F0F1F4 !important;
-  }
-
-  html:not(.dark) .bg-slate-100 {
-    background-color: #E5E7EC !important;
-  }
-
-  html:not(.dark) .border-slate-200,
-  html:not(.dark) .border-slate-200\/80,
-  html:not(.dark) .border-slate-200\/90,
-  html:not(.dark) .border-base-border {
-    border-color: #DCE0E7 !important;
   }
 }
