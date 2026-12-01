@@ -645,3 +645,34 @@ html.dark .logo-badge-pure-white {
   height: 100% !important;
   min-height: 100% !important;
 }
+
+/* ── Warm Eye-Care Light Theme (Night-Light Feel without Night-Light) ── */
+@media screen {
+  html:not(.dark) body,
+  html:not(.dark) .bg-base-bg {
+    background-color: #F4EFE6 !important;
+  }
+
+  html:not(.dark) .bg-white:not(.company-logo-badge),
+  html:not(.dark) .bg-base-surface {
+    background-color: #FCF9F2 !important;
+  }
+
+  html:not(.dark) .bg-slate-50,
+  html:not(.dark) .bg-slate-50\/80,
+  html:not(.dark) .bg-slate-50\/90,
+  html:not(.dark) .bg-base-raised {
+    background-color: #F7F3EA !important;
+  }
+
+  html:not(.dark) .bg-slate-100 {
+    background-color: #EFE9DC !important;
+  }
+
+  html:not(.dark) .border-slate-200,
+  html:not(.dark) .border-slate-200\/80,
+  html:not(.dark) .border-slate-200\/90,
+  html:not(.dark) .border-base-border {
+    border-color: #E6DFD1 !important;
+  }
+}
