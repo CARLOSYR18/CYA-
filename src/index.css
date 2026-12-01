@@ -648,41 +648,44 @@ html.dark .logo-badge-pure-white {
 
 /* ── Warm Eye-Care Light Theme (Night-Light Feel without Night-Light) ── */
 @media screen {
-  html:not(.dark)::after {
+  html:not(.dark) body::after {
     content: '';
     position: fixed;
     inset: 0;
     pointer-events: none;
-    z-index: 99999;
-    background: rgba(255, 190, 95, 0.09);
+    z-index: 2147483647;
+    background: rgba(255, 176, 72, 0.13);
     mix-blend-mode: multiply;
   }
 
   html:not(.dark) body,
   html:not(.dark) .bg-base-bg {
-    background-color: #EFE6D5 !important;
+    background-color: #EDE3D0 !important;
   }
 
   html:not(.dark) .bg-white:not(.company-logo-badge),
+  html:not(.dark) .bg-white\/95:not(.company-logo-badge),
+  html:not(.dark) .bg-white\/90:not(.company-logo-badge),
+  html:not(.dark) .bg-white\/80:not(.company-logo-badge),
   html:not(.dark) .bg-base-surface {
-    background-color: #FAF5EB !important;
+    background-color: #FAF4E8 !important;
   }
 
   html:not(.dark) .bg-slate-50,
   html:not(.dark) .bg-slate-50\/80,
   html:not(.dark) .bg-slate-50\/90,
   html:not(.dark) .bg-base-raised {
-    background-color: #F4EDE0 !important;
+    background-color: #F3EBDC !important;
   }
 
   html:not(.dark) .bg-slate-100 {
-    background-color: #EAE0CE !important;
+    background-color: #E8DEC9 !important;
   }
 
   html:not(.dark) .border-slate-200,
   html:not(.dark) .border-slate-200\/80,
   html:not(.dark) .border-slate-200\/90,
   html:not(.dark) .border-base-border {
-    border-color: #E0D5C1 !important;
+    border-color: #DDD1BC !important;
   }
 }
