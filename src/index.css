@@ -648,31 +648,41 @@ html.dark .logo-badge-pure-white {
 
 /* ── Warm Eye-Care Light Theme (Night-Light Feel without Night-Light) ── */
 @media screen {
+  html:not(.dark)::after {
+    content: '';
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 99999;
+    background: rgba(255, 190, 95, 0.09);
+    mix-blend-mode: multiply;
+  }
+
   html:not(.dark) body,
   html:not(.dark) .bg-base-bg {
-    background-color: #F4EFE6 !important;
+    background-color: #EFE6D5 !important;
   }
 
   html:not(.dark) .bg-white:not(.company-logo-badge),
   html:not(.dark) .bg-base-surface {
-    background-color: #FCF9F2 !important;
+    background-color: #FAF5EB !important;
   }
 
   html:not(.dark) .bg-slate-50,
   html:not(.dark) .bg-slate-50\/80,
   html:not(.dark) .bg-slate-50\/90,
   html:not(.dark) .bg-base-raised {
-    background-color: #F7F3EA !important;
+    background-color: #F4EDE0 !important;
   }
 
   html:not(.dark) .bg-slate-100 {
-    background-color: #EFE9DC !important;
+    background-color: #EAE0CE !important;
   }
 
   html:not(.dark) .border-slate-200,
   html:not(.dark) .border-slate-200\/80,
   html:not(.dark) .border-slate-200\/90,
   html:not(.dark) .border-base-border {
-    border-color: #E6DFD1 !important;
+    border-color: #E0D5C1 !important;
   }
 }
