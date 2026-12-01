@@ -654,13 +654,13 @@ html.dark .logo-badge-pure-white {
     inset: 0;
     pointer-events: none;
     z-index: 2147483647;
-    background: rgba(255, 205, 145, 0.035);
+    background: rgba(255, 205, 145, 0.015);
     mix-blend-mode: multiply;
   }
 
   html:not(.dark) body,
   html:not(.dark) .bg-base-bg {
-    background-color: #F2F3F5 !important;
+    background-color: #ECEEF2 !important;
   }
 
   html:not(.dark) .bg-white:not(.company-logo-badge),
@@ -668,24 +668,24 @@ html.dark .logo-badge-pure-white {
   html:not(.dark) .bg-white\/90:not(.company-logo-badge),
   html:not(.dark) .bg-white\/80:not(.company-logo-badge),
   html:not(.dark) .bg-base-surface {
-    background-color: #FCFCFD !important;
+    background-color: #F8F8FA !important;
   }
 
   html:not(.dark) .bg-slate-50,
   html:not(.dark) .bg-slate-50\/80,
   html:not(.dark) .bg-slate-50\/90,
   html:not(.dark) .bg-base-raised {
-    background-color: #F4F5F7 !important;
+    background-color: #F0F1F4 !important;
   }
 
   html:not(.dark) .bg-slate-100 {
-    background-color: #EAECEF !important;
+    background-color: #E5E7EC !important;
   }
 
   html:not(.dark) .border-slate-200,
   html:not(.dark) .border-slate-200\/80,
   html:not(.dark) .border-slate-200\/90,
   html:not(.dark) .border-base-border {
-    border-color: #E2E5EA !important;
+    border-color: #DCE0E7 !important;
   }
 }
