@@ -234,7 +234,7 @@ export default function Sidebar({ isOpen, onClose, isCollapsed = false, onToggle
           <div className="flex items-center gap-3 min-w-0">
             <div
               className={`h-10 w-10 rounded-xl overflow-hidden ring-2 ring-white/25 dark:ring-[#1A5BE8]/30 shrink-0 flex items-center justify-center border border-white/20 dark:border-white/10 shadow-sm ${
-                !isPlatformAdmin && !company ? 'bg-white/20 dark:bg-zinc-800 animate-pulse' : 'bg-white p-1'
+                !isPlatformAdmin && !company ? 'bg-white/20 dark:bg-zinc-800 animate-pulse' : 'company-logo-badge bg-white p-1'
               }`}
               title={isPlatformAdmin ? 'CYA SaaS Platform' : (company?.name || '')}
             >
@@ -301,7 +301,7 @@ export default function Sidebar({ isOpen, onClose, isCollapsed = false, onToggle
                       : 'gap-3 mx-1 px-3.5 py-2.5 rounded-full text-[13.5px]'
                   } font-bold ${
                     isActive
-                      ? 'bg-white text-[#1342B2] dark:bg-[#1A5BE8] dark:text-white shadow-md font-bold'
+                      ? 'bg-[#ffffff] text-[#1342B2] dark:!bg-[#1A5BE8] dark:!text-white shadow-md font-bold'
                       : 'text-white/85 dark:text-zinc-400 hover:text-white dark:hover:text-zinc-100 hover:bg-white/10 dark:hover:bg-zinc-800/60 active:scale-[0.98]'
                   }`
                 }
@@ -329,7 +329,7 @@ export default function Sidebar({ isOpen, onClose, isCollapsed = false, onToggle
                       : 'gap-3 mx-1 px-3.5 py-2.5 rounded-full text-[13.5px]'
                   } font-semibold ${
                     isActive
-                      ? 'bg-white text-[#1342B2] dark:bg-[#1A5BE8] dark:text-white shadow-md font-bold'
+                      ? 'bg-[#ffffff] text-[#1342B2] dark:!bg-[#1A5BE8] dark:!text-white shadow-md font-bold'
                       : 'text-white/85 dark:text-zinc-400 hover:text-white dark:hover:text-zinc-100 hover:bg-white/10 dark:hover:bg-zinc-800/60 active:scale-[0.98]'
                   }`
                 }
@@ -366,7 +366,7 @@ export default function Sidebar({ isOpen, onClose, isCollapsed = false, onToggle
                           : 'gap-3 mx-1 px-3.5 py-2.5 rounded-full text-[13.5px]'
                       } font-semibold ${
                         isActive
-                          ? 'bg-white text-[#1342B2] dark:bg-[#1A5BE8] dark:text-white shadow-md font-bold'
+                          ? 'bg-[#ffffff] text-[#1342B2] dark:!bg-[#1A5BE8] dark:!text-white shadow-md font-bold'
                           : 'text-white/85 dark:text-zinc-400 hover:text-white dark:hover:text-zinc-100 hover:bg-white/10 dark:hover:bg-zinc-800/60 active:scale-[0.98]'
                       }`
                     }
@@ -413,7 +413,7 @@ export default function Sidebar({ isOpen, onClose, isCollapsed = false, onToggle
                       }}
                       className={`w-full flex items-center justify-center py-2.5 rounded-2xl transition-all cursor-pointer ${
                         isChildActive
-                          ? 'bg-white text-[#1342B2] dark:bg-[#1A5BE8] dark:text-white shadow-md font-bold'
+                          ? 'bg-[#ffffff] text-[#1342B2] dark:!bg-[#1A5BE8] dark:!text-white shadow-md font-bold'
                           : isOpenFlyout
                           ? 'bg-white/20 text-white dark:bg-zinc-800 dark:text-white ring-2 ring-white/40 dark:ring-blue-500/50'
                           : 'text-white/80 dark:text-zinc-400 hover:text-white hover:bg-white/10 dark:hover:bg-zinc-800/60'
@@ -551,7 +551,7 @@ export default function Sidebar({ isOpen, onClose, isCollapsed = false, onToggle
                             className={({ isActive }) =>
                               `group flex items-center gap-2.5 px-3.5 py-2 rounded-full text-[13px] font-medium transition-all ${
                                 isActive
-                                  ? 'bg-white text-[#1342B2] dark:bg-[#1A5BE8] dark:text-white font-bold shadow-md'
+                                  ? 'bg-[#ffffff] text-[#1342B2] dark:!bg-[#1A5BE8] dark:!text-white font-bold shadow-md'
                                   : 'text-white/85 dark:text-zinc-300 hover:text-white hover:bg-white/10 dark:hover:bg-zinc-800/60'
                               }`
                             }
@@ -592,7 +592,7 @@ export default function Sidebar({ isOpen, onClose, isCollapsed = false, onToggle
                 href="https://wa.me/51940557521?text=Hola,%20necesito%20soporte%20con%20el%20sistema%20ERP"
                 target="_blank"
                 rel="noreferrer"
-                className="mt-3 w-full py-2.5 px-4 rounded-xl bg-white hover:bg-blue-50 dark:bg-[#1A5BE8] dark:hover:bg-[#1650D1] active:scale-[0.98] text-[#1342B2] dark:text-white font-bold text-xs flex items-center justify-center gap-1.5 shadow-md transition-all cursor-pointer"
+                className="mt-3 w-full py-2.5 px-4 rounded-xl bg-[#ffffff] hover:bg-blue-50 dark:!bg-[#1A5BE8] dark:hover:!bg-[#1650D1] active:scale-[0.98] text-[#1342B2] dark:!text-white font-bold text-xs flex items-center justify-center gap-1.5 shadow-md transition-all cursor-pointer"
               >
                 <span>Soporte en línea</span>
                 <span className="text-sm">→</span>
