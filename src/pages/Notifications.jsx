@@ -62,7 +62,7 @@ export default function Notifications() {
     if (!silent) setLoading(true)
     setRefreshing(true)
     try {
-      const data = await getDetailedNotifications()
+      const data = await getDetailedNotifications(companyId)
       setNotifications(data || [])
       setReadIds(getReadNotificationIds(companyId))
     } catch (err) {

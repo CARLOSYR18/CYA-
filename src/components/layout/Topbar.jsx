@@ -33,7 +33,7 @@ export default function Topbar({ title, onOpenSidebar, isCollapsed = false, onTo
   const notifRef = useRef(null)
 
   const avatarUrl = isPlatformAdmin
-    ? (user?.avatar_url || '/logo-cya-badge.png')
+    ? (user?.avatar_url || '')
     : (user?.avatar_url || company?.logo_url || '')
 
   const displayName = isPlatformAdmin
@@ -87,8 +87,13 @@ export default function Topbar({ title, onOpenSidebar, isCollapsed = false, onTo
   }, [user?.company_id])
 
   const companyId = user?.company_id || 'default'
+  const isPlatformPanel = isPlatformAdmin && (!user?.company_id || (typeof window !== 'undefined' && window.location.pathname.startsWith('/admin-plataforma')))
 
   const loadNotifs = async () => {
+    if (isPlatformPanel || !user?.company_id) {
+      setNotifications([])
+      return
+    }
     try {
       setLoadingNotifs(true)
       const list = await getNotifications(companyId)
@@ -105,7 +110,7 @@ export default function Topbar({ title, onOpenSidebar, isCollapsed = false, onTo
     const handleUpdate = () => loadNotifs()
     window.addEventListener('cya_notifications_updated', handleUpdate)
     return () => window.removeEventListener('cya_notifications_updated', handleUpdate)
-  }, [companyId])
+  }, [companyId, isPlatformPanel])
 
   const unreadNotifsCount = useMemo(() => {
     return notifications.filter((n) => !n.isRead).length

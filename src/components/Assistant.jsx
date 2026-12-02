@@ -190,8 +190,15 @@ export default function Assistant() {
     }
   }, [open])
 
-  // Do not render the assistant bot on the login page or if user is not authenticated
-  if (!user || location.pathname === '/login') {
+  // Do not render the assistant bot on auth pages or Super Admin platform panel
+  if (
+    !user ||
+    location.pathname === '/login' ||
+    location.pathname === '/signup' ||
+    location.pathname === '/onboarding' ||
+    location.pathname.startsWith('/admin-plataforma') ||
+    ((user?.role === 'superadmin' || user?.is_platform_admin) && !user?.company_id)
+  ) {
     return null
   }
 

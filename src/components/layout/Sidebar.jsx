@@ -287,8 +287,8 @@ export default function Sidebar({ isOpen, onClose, isCollapsed = false, onToggle
 
         {/* Navigation list with hidden native scrollbar */}
         <nav className={`flex-1 min-h-0 ${effectiveCollapsed ? 'overflow-visible' : 'overflow-y-auto'} px-2 py-3 space-y-1.5 no-scrollbar overscroll-contain z-10`}>
-          {/* Navegación Exclusiva para Super Administrador de la Plataforma (sin empresa asignada) */}
-          {isPlatformAdmin && !user?.company_id ? (
+          {/* Navegación Exclusiva para Super Administrador de la Plataforma */}
+          {(isPlatformAdmin && (!user?.company_id || location.pathname.startsWith('/admin-plataforma'))) ? (
             <div className="space-y-1.5 animate-fade-in">
               <NavLink
                 to="/admin-plataforma"

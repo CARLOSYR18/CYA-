@@ -114,11 +114,21 @@ export function clearReadNotifications(companyId = 'default') {
  * Alertas compactas para el Topbar y Asistente Virtual
  */
 export async function getNotifications(companyId = 'default') {
-  const [products, sales, purchases] = await Promise.all([
+  // Super Admin sin empresa o contexto sin company_id no debe cargar alertas de tiendas
+  if (!companyId || companyId === 'default') {
+    return []
+  }
+
+  const [rawProducts, rawSales, rawPurchases] = await Promise.all([
     productsService.list().catch(() => []),
     salesService.list().catch(() => []),
     purchasesService.list().catch(() => []),
   ])
+
+  const belongsToCompany = (item) => !item?.company_id || String(item.company_id) === String(companyId)
+  const products = (rawProducts || []).filter(belongsToCompany)
+  const sales = (rawSales || []).filter(belongsToCompany)
+  const purchases = (rawPurchases || []).filter(belongsToCompany)
 
   const notifications = []
 
@@ -183,8 +193,12 @@ export async function getNotifications(companyId = 'default') {
  * Registro completo, conectado y detallado para el Centro de Notificaciones (/notificaciones)
  * Cruza existencias, kardex, ventas, compras, colaboradores y estado de plan.
  */
-export async function getDetailedNotifications() {
-  const [products, sales, purchases, movements, users, company] = await Promise.all([
+export async function getDetailedNotifications(companyId = null) {
+  if (!companyId || companyId === 'default') {
+    return []
+  }
+
+  const [rawProducts, rawSales, rawPurchases, movements, users, company] = await Promise.all([
     productsService.list().catch(() => []),
     salesService.list().catch(() => []),
     purchasesService.list().catch(() => []),
@@ -192,6 +206,11 @@ export async function getDetailedNotifications() {
     usersService.list().catch(() => []),
     companySettingsService.get().catch(() => null),
   ])
+
+  const belongsToCompany = (item) => !item?.company_id || String(item.company_id) === String(companyId)
+  const products = (rawProducts || []).filter(belongsToCompany)
+  const sales = (rawSales || []).filter(belongsToCompany)
+  const purchases = (rawPurchases || []).filter(belongsToCompany)
 
   const notifications = []
   const now = Date.now()
