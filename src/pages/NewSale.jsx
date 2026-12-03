@@ -461,7 +461,12 @@ export default function NewSale() {
       })
     } catch (err) {
       setIsProcessing(false)
-      setError(err.message || 'No se pudo registrar la venta')
+      const msg = err?.message || 'No se pudo registrar la venta'
+      if (msg.toLowerCase().includes('idempotencia') && !msg.toLowerCase().includes('lista de ventas')) {
+        setError(`${msg} Revisa la lista de ventas antes de volver a emitir.`)
+      } else {
+        setError(msg)
+      }
     }
   }, [
     clientName, clientDoc, clientContactPhone, docType, items, products, paymentStatus,

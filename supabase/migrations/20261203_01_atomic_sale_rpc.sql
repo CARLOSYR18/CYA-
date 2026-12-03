@@ -3,7 +3,25 @@
 -- ============================================================================
 begin;
 
--- 1. Columnas necesarias en public.sales (idempotencia y metadatos de comprobante)
+-- 1. Columnas de productos (combos/kits) y empresa que existen en producción y faltaban en migraciones base
+alter table public.products add column if not exists is_kit boolean not null default false;
+alter table public.products add column if not exists kit_component_id uuid references public.products(id) on delete set null;
+alter table public.products add column if not exists kit_quantity numeric not null default 1;
+
+alter table public.companies add column if not exists created_by uuid default auth.uid();
+alter table public.companies add column if not exists currency text default 'S/';
+alter table public.companies add column if not exists footer_message text;
+alter table public.companies add column if not exists payment_methods jsonb default '{}'::jsonb;
+alter table public.companies add column if not exists yape_holder text;
+alter table public.companies add column if not exists yape_phone text;
+alter table public.companies add column if not exists yape_qr text;
+alter table public.companies add column if not exists plin_holder text;
+alter table public.companies add column if not exists plin_phone text;
+alter table public.companies add column if not exists plin_qr text;
+
+-- 2. Columnas necesarias en public.sales (descuento, vencimiento, idempotencia y metadatos de comprobante)
+alter table public.sales add column if not exists discount numeric(12,2) not null default 0;
+alter table public.sales add column if not exists due_date date;
 alter table public.sales add column if not exists idempotency_key text;
 alter table public.sales add column if not exists receipt_type text default 'boleta';
 alter table public.sales add column if not exists serie text;
@@ -14,7 +32,7 @@ create unique index if not exists sales_company_idempotency_uq
   on public.sales (company_id, idempotency_key)
   where idempotency_key is not null;
 
--- 2. RPC atómica para registrar venta + movimientos + descuento de stock (+ conversión de cotización)
+-- 3. RPC atómica para registrar venta + movimientos + descuento de stock (+ conversión de cotización)
 create or replace function public.create_sale_atomic(
   p_client_id uuid default null,
   p_status text default 'pagado',
@@ -49,7 +67,7 @@ declare
   v_item_qty numeric;
   v_item_price numeric;
   v_subtotal numeric := 0;
-  v_discount numeric := greatest(coalesce(p_discount, 0), 0);
+  v_discount numeric := coalesce(p_discount, 0);
   v_total numeric := 0;
   v_sale public.sales%rowtype;
   v_req record;
@@ -72,16 +90,9 @@ begin
     raise exception 'No tienes permisos para registrar ventas en esta empresa.' using errcode = '42501';
   end if;
 
-  -- Idempotencia: si la misma clave ya existe en la empresa, devolver la venta ya creada
-  if v_idem is not null then
-    select * into v_existing_sale
-    from public.sales
-    where company_id = v_company_id and idempotency_key = v_idem
-    limit 1;
-
-    if found then
-      return to_jsonb(v_existing_sale);
-    end if;
+  -- Validar descuento no negativo
+  if v_discount < 0 then
+    raise exception 'El descuento no puede ser negativo.';
   end if;
 
   -- Validar estado permitido para nueva venta
@@ -92,6 +103,28 @@ begin
   -- Validar ítems
   if p_items is null or jsonb_typeof(p_items) <> 'array' or jsonb_array_length(p_items) = 0 then
     raise exception 'La venta necesita al menos un producto.';
+  end if;
+
+  -- Serializar llamadas concurrentes con la misma (company_id, idempotency_key)
+  if v_idem is not null then
+    perform pg_advisory_xact_lock(hashtextextended(v_company_id::text || ':' || v_idem, 0));
+
+    select * into v_existing_sale
+    from public.sales
+    where company_id = v_company_id and idempotency_key = v_idem
+    limit 1;
+
+    if found then
+      -- Si los datos clave difieren, no devolver la venta anterior en silencio
+      if (v_existing_sale.client_id is distinct from p_client_id)
+         or (v_existing_sale.status is distinct from p_status)
+         or (coalesce(v_existing_sale.discount, 0) <> v_discount)
+         or (coalesce(v_existing_sale.items, '[]'::jsonb) <> coalesce(p_items, '[]'::jsonb)) then
+        raise exception 'Esta clave de idempotencia ya fue usada con datos de venta distintos. Revisa la lista de ventas antes de volver a emitir.';
+      end if;
+
+      return to_jsonb(v_existing_sale);
+    end if;
   end if;
 
   -- Validar cliente perteneciente a la empresa
@@ -156,7 +189,7 @@ begin
       raise exception 'Uno de los productos no existe o no pertenece a tu empresa.' using errcode = '42501';
     end if;
 
-    -- Precio: usar unit_price enviado si >= 0, o sale_price del catálogo; calcular subtotal en servidor
+    -- Precio aplicado (admin, empleado y vendedor pueden ajustar precio, pero nunca negativo)
     v_item_price := coalesce((v_item->>'unit_price')::numeric, (v_item->>'price')::numeric, v_prod.sale_price, 0);
     if v_item_price < 0 then
       raise exception 'El precio unitario no puede ser negativo.';
@@ -185,6 +218,11 @@ begin
     end if;
   end loop;
 
+  -- Validar que el descuento no supere el subtotal
+  if v_discount > v_subtotal then
+    raise exception 'El descuento (%) no puede superar el subtotal (%).', v_discount, v_subtotal;
+  end if;
+
   -- Bloquear filas de productos SIEMPRE en orden ascendente de product_id para evitar deadlocks
   for v_req in
     select product_id, qty
@@ -202,9 +240,9 @@ begin
     end if;
   end loop;
 
-  v_total := greatest(v_subtotal - v_discount, 0);
+  v_total := v_subtotal - v_discount;
 
-  -- Insertar venta (manejo de carrera concurrente con misma idempotency_key)
+  -- Insertar venta (protección adicional ante unique_violation)
   begin
     insert into public.sales (
       company_id, client_id, user_id, status, items, discount, total,
@@ -229,6 +267,12 @@ begin
       where company_id = v_company_id and idempotency_key = v_idem
       limit 1;
       if found then
+        if (v_existing_sale.client_id is distinct from p_client_id)
+           or (v_existing_sale.status is distinct from p_status)
+           or (coalesce(v_existing_sale.discount, 0) <> v_discount)
+           or (coalesce(v_existing_sale.items, '[]'::jsonb) <> coalesce(p_items, '[]'::jsonb)) then
+          raise exception 'Esta clave de idempotencia ya fue usada con datos de venta distintos. Revisa la lista de ventas antes de volver a emitir.';
+        end if;
         return to_jsonb(v_existing_sale);
       end if;
     end if;
