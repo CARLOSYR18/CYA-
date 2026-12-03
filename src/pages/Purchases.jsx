@@ -413,7 +413,7 @@ export default function Purchases() {
                 </span>
               </div>
               <div className="mt-1.5 sm:mt-2 flex items-baseline gap-2">
-                <span className="text-lg sm:text-2xl font-bold font-mono text-slate-900 dark:text-white tracking-tight truncate">
+                <span className="text-[15.5px] sm:text-2xl font-bold font-mono text-slate-900 dark:text-white tracking-tight truncate">
                   {loading ? '…' : fmt(stats.totalSpent)}
                 </span>
               </div>
@@ -442,7 +442,7 @@ export default function Purchases() {
                 </span>
               </div>
               <div className="mt-1.5 sm:mt-2 flex items-baseline gap-2">
-                <span className="text-lg sm:text-2xl font-bold font-mono text-slate-900 dark:text-white tracking-tight truncate">
+                <span className="text-[15.5px] sm:text-2xl font-bold font-mono text-slate-900 dark:text-white tracking-tight truncate">
                   {loading ? '…' : fmt(stats.receivedSpent)}
                 </span>
               </div>

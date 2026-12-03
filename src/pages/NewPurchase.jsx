@@ -454,19 +454,21 @@ export default function NewPurchase() {
             2. PRODUCTS TABLE (CLEAN, COMPACT ROWS, ENTERPRISE STYLING)
            ═════════════════════════════════════════════════════════ */}
         <div className="bg-white dark:bg-[#141417] rounded-2xl border border-slate-200/80 dark:border-zinc-800 overflow-hidden shadow-xs">
-          <div className="py-2.5 px-4 bg-slate-50/80 dark:bg-zinc-800/60 border-b border-slate-200/80 dark:border-zinc-800 flex items-center justify-between text-xs sm:text-sm">
-            <div className="flex items-center gap-2">
-              <Package size={15} className="text-[#1B4FD8] dark:text-blue-400" />
-              <span className="font-bold text-slate-800 dark:text-zinc-200">
-                Artículos a Abastecer
-              </span>
-              <span className="text-xs text-slate-400 font-mono">({items.length} {items.length === 1 ? 'línea' : 'líneas'} / {totalUnits} unidades)</span>
+          <div className="py-2.5 px-3.5 sm:px-4 bg-slate-50/80 dark:bg-zinc-800/60 border-b border-slate-200/80 dark:border-zinc-800 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 text-xs sm:text-sm">
+            <div className="flex items-center justify-between sm:justify-start gap-2">
+              <div className="flex items-center gap-2">
+                <Package size={15} className="text-[#1B4FD8] dark:text-blue-400 shrink-0" />
+                <span className="font-bold text-slate-800 dark:text-zinc-200">
+                  Artículos a Abastecer
+                </span>
+              </div>
+              <span className="text-[11px] sm:text-xs text-slate-400 font-mono shrink-0">({items.length} {items.length === 1 ? 'línea' : 'líneas'} · {totalUnits} uds.)</span>
             </div>
 
             <button
               type="button"
               onClick={addItemRow}
-              className="px-3 py-1.5 rounded-xl bg-[#1B4FD8] hover:bg-[#163FBF] text-white font-bold text-xs flex items-center gap-1.5 shadow-2xs transition-colors cursor-pointer"
+              className="w-full sm:w-auto px-3 py-2 sm:py-1.5 rounded-xl bg-[#1B4FD8] hover:bg-[#163FBF] text-white font-bold text-xs flex items-center justify-center gap-1.5 shadow-2xs transition-colors cursor-pointer"
             >
               <Plus size={14} strokeWidth={2.5} />
               <span>Agregar Fila</span>

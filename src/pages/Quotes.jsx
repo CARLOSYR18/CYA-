@@ -259,7 +259,7 @@ export default function Quotes() {
               <span className="font-bold text-slate-500 dark:text-zinc-400 uppercase tracking-wider text-[10px] sm:text-[11px] truncate flex-1">TOTAL COTIZADO</span>
               <span className="text-[9px] sm:text-[10px] font-mono font-semibold px-1.5 py-0.5 rounded bg-blue-50 text-[#1A5BE8] dark:bg-blue-950/40 dark:text-blue-300 shrink-0">PROFORMAS</span>
             </div>
-            <div className="text-lg sm:text-2xl font-bold font-mono text-slate-900 dark:text-white truncate">{loading ? '…' : fmt(stats.totalAmount)}</div>
+            <div className="text-[15.5px] sm:text-2xl font-bold font-mono text-slate-900 dark:text-white truncate">{loading ? '…' : fmt(stats.totalAmount)}</div>
             <p className="text-[10px] sm:text-[11px] text-slate-400 mt-1.5 truncate">{stats.totalCount} documentos emitidos</p>
           </div>
 
@@ -311,7 +311,7 @@ export default function Quotes() {
             </div>
 
             <div className="flex flex-wrap items-center gap-2">
-              <div className="inline-flex items-center p-1 bg-slate-100 dark:bg-zinc-800 rounded-xl border border-slate-200/80 dark:border-zinc-700 text-xs font-semibold">
+              <div className="inline-flex items-center p-1 bg-slate-100 dark:bg-zinc-800 rounded-xl border border-slate-200/80 dark:border-zinc-700 text-xs font-semibold overflow-x-auto max-w-full">
                 {[
                   { id: 'ALL', label: 'Todas' },
                   { id: 'pendiente', label: 'Vigentes' },

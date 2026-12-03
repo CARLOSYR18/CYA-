@@ -1597,8 +1597,65 @@ export default function Categories() {
                 </button>
               </div>
             ) : (
-              <div className="border border-slate-200 dark:border-zinc-800 rounded-xl overflow-hidden max-h-[360px] overflow-y-auto">
-                <table className="w-full text-left border-collapse text-xs">
+              <>
+                {/* Vista móvil en tarjetas */}
+                <div className="sm:hidden border border-slate-200 dark:border-zinc-800 rounded-xl divide-y divide-slate-100 dark:divide-zinc-800 max-h-[360px] overflow-y-auto">
+                  {categoryProductsList.map((p) => {
+                    const stock = Number(p.stock) || 0
+                    const minStock = Number(p.min_stock) || 0
+                    const isOut = stock <= 0
+                    const isLow = stock > 0 && stock <= minStock
+                    const cost = Number(p.cost_price) || Number(p.sale_price) || 0
+
+                    return (
+                      <div key={p.id} className="p-3 space-y-2 text-xs">
+                        <div className="flex items-start justify-between gap-2">
+                          <div className="min-w-0">
+                            <p className="font-semibold text-slate-900 dark:text-zinc-100 truncate">{p.name}</p>
+                            <p className="text-[10.5px] font-mono text-slate-400">SKU: {p.sku || '—'}</p>
+                          </div>
+                          {isOut ? (
+                            <span className="text-[10px] font-bold text-rose-600 bg-rose-50 dark:bg-rose-500/10 px-2 py-0.5 rounded-full border border-rose-200 dark:border-rose-500/20 shrink-0">
+                              0 uds
+                            </span>
+                          ) : isLow ? (
+                            <span className="text-[10px] font-bold text-amber-600 bg-amber-50 dark:bg-amber-500/10 px-2 py-0.5 rounded-full border border-amber-200 dark:border-amber-500/20 shrink-0">
+                              {stock} uds (Bajo)
+                            </span>
+                          ) : (
+                            <span className="text-[10px] font-bold text-emerald-600 bg-emerald-50 dark:bg-emerald-500/10 px-2 py-0.5 rounded-full border border-emerald-200 dark:border-emerald-500/20 shrink-0">
+                              {stock} uds
+                            </span>
+                          )}
+                        </div>
+                        <div className="flex items-center justify-between text-[11px] pt-1 border-t border-slate-100 dark:border-zinc-800/70">
+                          <span className="text-slate-500">
+                            Venta: <strong className="font-mono text-slate-800 dark:text-zinc-200">{fmt(p.sale_price)}</strong>
+                          </span>
+                          <div className="flex items-center gap-2">
+                            <span className="text-slate-500">
+                              Val: <strong className="font-mono text-slate-900 dark:text-white">{fmt(cost * stock)}</strong>
+                            </span>
+                            <button
+                              onClick={() => {
+                                setSelectedCategory(null)
+                                navigate('/productos', { state: { search: p.name } })
+                              }}
+                              title="Ver en inventario principal"
+                              className="p-1 rounded-md text-[#1B4FD8] dark:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-500/10 cursor-pointer"
+                            >
+                              <ExternalLink size={13} />
+                            </button>
+                          </div>
+                        </div>
+                      </div>
+                    )
+                  })}
+                </div>
+
+                {/* Vista escritorio en tabla */}
+                <div className="hidden sm:block border border-slate-200 dark:border-zinc-800 rounded-xl overflow-hidden max-h-[360px] overflow-y-auto">
+                  <table className="w-full text-left border-collapse text-xs">
                   <thead className="bg-slate-50 dark:bg-zinc-800 sticky top-0 z-10 border-b border-slate-200 dark:border-zinc-700">
                     <tr className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">
                       <th className="py-2.5 px-3">SKU</th>
@@ -1664,6 +1721,7 @@ export default function Categories() {
                   </tbody>
                 </table>
               </div>
+              </>
             )}
 
             <div className="flex justify-end pt-2">
