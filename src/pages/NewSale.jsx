@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo, useCallback } from 'react'
+import { useState, useEffect, useMemo, useCallback, useRef } from 'react'
 import { useNavigate } from 'react-router-dom'
 import {
   ArrowLeft, Plus, Trash2, ShoppingCart, User, Phone,
@@ -29,9 +29,15 @@ import { getShiftStatus, reopenShift, getTodayDateStr } from '../lib/cashShift'
 const fmt = (n) =>
   `S/ ${(Number(n) || 0).toLocaleString('es-PE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
 
+const generateIdempotencyKey = () =>
+  typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
+    ? crypto.randomUUID()
+    : `sale-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`
+
 export default function NewSale() {
   const navigate = useNavigate()
   const { user } = useAuth()
+  const idempotencyKeyRef = useRef(generateIdempotencyKey())
 
   // Backend Data
   const [products, setProducts] = useState([])
@@ -425,6 +431,7 @@ export default function NewSale() {
         client_phone: composedPhone || undefined,
         user_id: user?.id,
         status: paymentStatus,
+        payment_method: paymentStatus === 'pagado' ? paymentMethod : 'credito',
         receipt_type: docType.toLowerCase(),
         items: saleItems,
         discount: discountVal,
@@ -432,7 +439,8 @@ export default function NewSale() {
         notes: finalNotes || null,
         serie: serie || (docType === 'FACTURA' ? 'F001' : docType === 'BOLETA' ? 'B001' : 'NV01'),
         order_type: orderType || 'COMPRA VENTA',
-        seller_name: sellerName || getDisplayUserName(user, 'Administrador')
+        seller_name: sellerName || getDisplayUserName(user, 'Administrador'),
+        idempotency_key: idempotencyKeyRef.current,
       })
 
       setProcessingStep(3)
@@ -488,6 +496,7 @@ export default function NewSale() {
   }, [handleSubmit, addItemRow, isProcessing, createdSale, showQrModal, pickerOpen, clientPickerOpen, sellerPickerOpen])
 
   const handleResetForm = () => {
+    idempotencyKeyRef.current = generateIdempotencyKey()
     setCreatedSale(null)
     setClientName('')
     setClientDoc('')

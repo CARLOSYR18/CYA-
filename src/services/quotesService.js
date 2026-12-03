@@ -1,5 +1,6 @@
 import { createCrudService } from './crudFactory'
 import { salesService } from './salesService'
+import { isSupabaseConfigured } from '../lib/supabaseClient'
 
 const base = createCrudService('quotes', { orderBy: 'created_at', ascending: false })
 
@@ -89,15 +90,21 @@ export const quotesService = {
         quantity: Number(it.quantity) || 1,
         unit_price: Number(it.unit_price ?? it.price) || 0,
       })),
+      idempotency_key: `quote-${q.id}`,
+      quote_id: q.id,
       ...(userId ? { user_id: userId } : {}),
     }
 
     const createdSale = await salesService.create(salePayload)
 
-    await base.update(q.id, {
-      status: 'convertida',
-      converted_sale_id: createdSale?.id || null,
-    })
+    if (!isSupabaseConfigured) {
+      await base.update(q.id, {
+        status: 'convertida',
+        converted_sale_id: createdSale?.id || null,
+      })
+    } else {
+      base.invalidate()
+    }
 
     return createdSale
   },

@@ -1,6 +1,8 @@
 import { createCrudService } from './crudFactory'
 import { inventoryMovementsService } from './inventoryMovementsService'
 import { clientsService } from './clientsService'
+import { productsService } from './productsService'
+import { supabase, isSupabaseConfigured } from '../lib/supabaseClient'
 
 const base = createCrudService('sales', { orderBy: 'created_at', ascending: false })
 
@@ -66,10 +68,60 @@ export const salesService = {
   // client_name / client_phone se resuelven a un cliente automáticamente.
   // due_date (string 'YYYY-MM-DD' u null) y notes son opcionales, pensados
   // para ventas con status 'pendiente'.
-  async create({ client_name, client_phone, user_id, status, items, discount, due_date, notes }) {
+  async create({
+    client_id,
+    client_name,
+    client_phone,
+    user_id,
+    status,
+    items,
+    discount,
+    payment_method,
+    due_date,
+    notes,
+    receipt_type,
+    serie,
+    seller_name,
+    order_type,
+    idempotency_key,
+    quote_id,
+  }) {
     if (!items?.length) throw new Error('La venta necesita al menos un producto')
-    const client = await clientsService.findOrCreateByName(client_name, client_phone)
+    const client = client_id
+      ? { id: client_id, name: client_name || 'Cliente' }
+      : await clientsService.findOrCreateByName(client_name, client_phone)
     const normalizedDiscount = Number(discount) || 0
+
+    if (isSupabaseConfigured && supabase) {
+      const rpcPromise = supabase.rpc('create_sale_atomic', {
+        p_client_id: client?.id || null,
+        p_status: status || 'pagado',
+        p_items: items,
+        p_discount: normalizedDiscount,
+        p_payment_method: payment_method || (status === 'pendiente' ? 'credito' : 'efectivo'),
+        p_due_date: due_date || null,
+        p_notes: notes || null,
+        p_receipt_type: receipt_type || 'boleta',
+        p_serie: serie || null,
+        p_seller_name: seller_name || null,
+        p_order_type: order_type || null,
+        p_idempotency_key: idempotency_key || null,
+        p_quote_id: quote_id || null,
+      })
+      const timeoutPromise = new Promise((_, reject) =>
+        setTimeout(() => reject(new Error('Tiempo de espera agotado al registrar la venta.')), 10000)
+      )
+      const { data, error } = await Promise.race([rpcPromise, timeoutPromise])
+      if (error) {
+        throw new Error(error.message || 'No se pudo registrar la venta en el servidor.')
+      }
+      base.invalidate()
+      productsService.invalidate()
+      inventoryMovementsService.invalidate()
+      return { ...this.normalizeSale(data), client }
+    }
+
+    // Modo demo local (sin Supabase configurado)
     const computedTotal = Math.max(
       items.reduce((acc, i) => acc + Number(i.quantity || 0) * Number(i.unit_price ?? i.price ?? 0), 0) - normalizedDiscount,
       0
@@ -80,9 +132,15 @@ export const salesService = {
       status: status || 'pagado',
       items,
       discount: normalizedDiscount,
+      payment_method: payment_method || (status === 'pendiente' ? 'credito' : 'efectivo'),
       total: computedTotal,
       due_date: due_date || null,
       notes: notes || null,
+      receipt_type: receipt_type || 'boleta',
+      serie: serie || null,
+      seller_name: seller_name || null,
+      order_type: order_type || null,
+      idempotency_key: idempotency_key || null,
     })
     for (const item of items) {
       await inventoryMovementsService.register({
