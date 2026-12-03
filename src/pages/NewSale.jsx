@@ -839,24 +839,28 @@ export default function NewSale() {
                   <div
                     key={p.id}
                     onClick={() => !out && addProductToCart(p)}
-                    className={`bg-white dark:bg-[#141417] rounded-2xl border p-3 flex flex-col justify-between gap-2.5 transition-all relative ${
+                    className={`group bg-white dark:bg-[#141417] rounded-2xl border p-3 flex flex-col gap-2.5 transition-all relative ${
                       out
                         ? 'opacity-55 border-slate-200 dark:border-zinc-800 cursor-not-allowed'
                         : inCartQty > 0
                         ? 'border-[#1B4FD8] ring-2 ring-[#1B4FD8]/20 shadow-sm cursor-pointer'
-                        : 'border-slate-200/90 dark:border-zinc-800 hover:border-[#1B4FD8]/60 hover:shadow-md cursor-pointer'
+                        : 'border-slate-200/90 dark:border-zinc-800 hover:border-[#1B4FD8]/60 hover:shadow-md hover:-translate-y-0.5 cursor-pointer'
                     }`}
                   >
                     {inCartQty > 0 && (
-                      <span className="absolute top-2.5 right-2.5 px-2 py-0.5 rounded-full bg-[#1B4FD8] text-white font-mono font-bold text-[10px] shadow-xs">
+                      <span className="absolute top-2.5 right-2.5 z-10 px-2 py-0.5 rounded-full bg-[#1B4FD8] text-white font-mono font-bold text-[10px] shadow-xs">
                         {inCartQty}x
                       </span>
                     )}
 
                     {/* Imagen o monograma centrado */}
-                    <div className="h-24 rounded-xl bg-slate-50 dark:bg-zinc-900/70 flex items-center justify-center overflow-hidden p-2">
+                    <div className="h-28 rounded-xl bg-slate-50/90 dark:bg-zinc-900/70 flex items-center justify-center overflow-hidden p-2.5">
                       {p.image_url ? (
-                        <img src={p.image_url} alt={p.name} className="max-h-full max-w-full object-contain" />
+                        <img
+                          src={p.image_url}
+                          alt={p.name}
+                          className="max-h-full max-w-full object-contain mix-blend-multiply dark:mix-blend-normal transition-transform duration-200 group-hover:scale-105"
+                        />
                       ) : (
                         <div className="w-12 h-12 rounded-2xl bg-blue-50 dark:bg-blue-950/40 text-[#1B4FD8] dark:text-blue-400 font-black text-base flex items-center justify-center border border-blue-100 dark:border-blue-900/40">
                           {(p.name || 'P').slice(0, 2).toUpperCase()}
@@ -864,8 +868,8 @@ export default function NewSale() {
                       )}
                     </div>
 
-                    {/* Stock pill + Nombre */}
-                    <div className="space-y-1">
+                    {/* Stock pill + Nombre alineados uniformemente */}
+                    <div className="flex-1 flex flex-col items-start gap-1.5">
                       <span
                         className={`inline-block px-2 py-0.5 rounded-full text-[10px] font-bold ${
                           out
@@ -877,13 +881,18 @@ export default function NewSale() {
                       >
                         {out ? 'Agotado' : `Stock: ${stock}`}
                       </span>
-                      <p className="text-xs font-bold text-slate-900 dark:text-white line-clamp-2 leading-snug">
+                      <p className="text-xs font-bold text-slate-900 dark:text-white line-clamp-2 leading-snug min-h-[34px]">
                         {p.name}
                       </p>
+                      {p.sku && (
+                        <span className="text-[10px] font-mono text-slate-400 truncate max-w-full">
+                          {p.sku}
+                        </span>
+                      )}
                     </div>
 
                     {/* Precio + Botón azul circular "+" */}
-                    <div className="flex items-center justify-between pt-1">
+                    <div className="flex items-center justify-between pt-2 border-t border-slate-100 dark:border-zinc-800/80">
                       <span className="text-sm font-black font-mono text-slate-900 dark:text-white">
                         {fmt(p.sale_price)}
                       </span>
@@ -894,7 +903,7 @@ export default function NewSale() {
                           e.stopPropagation()
                           if (!out) addProductToCart(p)
                         }}
-                        className={`w-7 h-7 rounded-full flex items-center justify-center transition ${
+                        className={`w-7 h-7 rounded-full flex items-center justify-center transition focus:outline-none ${
                           out
                             ? 'bg-slate-200 text-slate-400 cursor-not-allowed'
                             : 'bg-[#1B4FD8] hover:bg-[#163FBF] text-white shadow-xs cursor-pointer active:scale-90'
