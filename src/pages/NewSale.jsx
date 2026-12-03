@@ -174,7 +174,6 @@ export default function NewSale() {
     setDocType(type)
     if (type === 'FACTURA') {
       setSerie('F001')
-      setMobileClientExpanded(true)
       if (clientName === 'CLIENTE GENERAL' || clientName === 'Cliente General') {
         setClientName('')
         setClientDoc('')
