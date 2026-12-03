@@ -121,16 +121,28 @@ export const productsService = {
     if (isSupabaseConfigured && supabase) {
       const isUuid = typeof productId === 'string' && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(productId)
       if (isUuid) {
-        try {
-          await Promise.race([
-            supabase
-              .from('products')
-              .update({ stock: newStock })
-              .eq('id', productId),
-            new Promise((_, reject) => setTimeout(() => reject(new Error('Timeout adjustStock')), 2500))
-          ])
-        } catch (err) {
-          console.warn('Aviso adjustStock remoto:', err)
+        const execRemote = async () => {
+          const { data: rpcStock, error: rpcErr } = await supabase.rpc('adjust_product_stock', {
+            p_product_id: productId,
+            p_delta: delta,
+          })
+          if (!rpcErr && rpcStock !== null && rpcStock !== undefined) {
+            return Number(rpcStock)
+          }
+          // Fallback si la RPC aún no fue creada en Supabase
+          const { error } = await supabase
+            .from('products')
+            .update({ stock: newStock })
+            .eq('id', productId)
+          if (error) throw new Error(error.message || 'Error al actualizar stock en el servidor')
+          return newStock
+        }
+        const remoteStock = await Promise.race([
+          execRemote(),
+          new Promise((_, reject) => setTimeout(() => reject(new Error('Tiempo de espera agotado al actualizar stock.')), 8000))
+        ])
+        if (typeof remoteStock === 'number' && remoteStock !== newStock) {
+          localDb.update('products', productId, { stock: remoteStock })
         }
       }
     }

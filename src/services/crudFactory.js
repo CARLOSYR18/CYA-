@@ -346,14 +346,15 @@ export function createCrudService(table, { orderBy = 'created_at', ascending = f
             : payload
 
           const timeoutPromise = new Promise((_, reject) =>
-            setTimeout(() => reject(new Error('Timeout Supabase create')), 2500)
+            setTimeout(() => reject(new Error('Tiempo de espera agotado al guardar en el servidor.')), 8000)
           )
           const insertPromise = executeWriteWithSchemaFallback(
             table,
             initialData,
             (row) => supabase.from(table).insert(row).select().single()
           )
-          const { data } = await Promise.race([insertPromise, timeoutPromise])
+          const { data, error } = await Promise.race([insertPromise, timeoutPromise])
+          if (error) throw new Error(error.message || `Error al guardar en ${table}`)
           if (data) {
             if (localCreated?.id && data?.id && localCreated.id !== data.id) {
               try { localDb.update(table, localCreated.id, { id: data.id }) } catch {}
@@ -361,8 +362,13 @@ export function createCrudService(table, { orderBy = 'created_at', ascending = f
             invalidateRelated(table)
             return data
           }
+          throw new Error(`No se recibió confirmación del servidor al guardar en ${table}.`)
         } catch (err) {
-          console.warn(`Aviso creación remota ${table}:`, err?.message || err)
+          if (localCreated?.id) {
+            try { localDb.remove(table, localCreated.id) } catch {}
+          }
+          invalidateRelated(table)
+          throw err instanceof Error ? err : new Error(String(err?.message || err || `Error al guardar en ${table}`))
         }
       }
 
@@ -383,23 +389,25 @@ export function createCrudService(table, { orderBy = 'created_at', ascending = f
         // Solo intentar en Supabase si el ID es un UUID válido (evita error Postgres 22P02 con IDs como 'p-1')
         const isUuid = typeof id === 'string' && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)
         if (isUuid) {
-          try {
-            const timeoutPromise = new Promise((_, reject) =>
-              setTimeout(() => reject(new Error('Timeout Supabase update')), 2500)
-            )
-            const updatePromise = executeWriteWithSchemaFallback(
-              table,
-              patch,
-              (row) => supabase.from(table).update(row).eq('id', id).select().single(),
-              true
-            )
-            const { data, skipped } = await Promise.race([updatePromise, timeoutPromise])
-            if (!skipped && data) {
-              invalidateRelated(table)
-              return data
-            }
-          } catch (err) {
-            console.warn(`Aviso actualización remota ${table}:`, err?.message || err)
+          const timeoutPromise = new Promise((_, reject) =>
+            setTimeout(() => reject(new Error('Tiempo de espera agotado al actualizar en el servidor.')), 8000)
+          )
+          const updatePromise = executeWriteWithSchemaFallback(
+            table,
+            patch,
+            (row) => supabase.from(table).update(row).eq('id', id).select().single(),
+            true
+          )
+          const { data, error, skipped } = await Promise.race([updatePromise, timeoutPromise])
+          if (error) {
+            throw new Error(error.message || `Error al actualizar en ${table}`)
+          }
+          if (!skipped && data) {
+            invalidateRelated(table)
+            return data
+          }
+          if (!skipped && !data) {
+            throw new Error(`No se pudo confirmar la actualización en ${table}.`)
           }
         }
       }
@@ -416,13 +424,12 @@ export function createCrudService(table, { orderBy = 'created_at', ascending = f
       if (isSupabaseConfigured && supabase) {
         const isUuid = typeof id === 'string' && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)
         if (isUuid) {
-          try {
-            await Promise.race([
-              supabase.from(table).delete().eq('id', id),
-              new Promise((_, reject) => setTimeout(() => reject(new Error('Timeout remove')), 2500))
-            ])
-          } catch (err) {
-            console.warn(`Aviso eliminación remota ${table}:`, err?.message || err)
+          const { error } = await Promise.race([
+            supabase.from(table).delete().eq('id', id),
+            new Promise((_, reject) => setTimeout(() => reject(new Error('Tiempo de espera agotado al eliminar en el servidor.')), 8000))
+          ])
+          if (error) {
+            throw new Error(error.message || `Error al eliminar en ${table}`)
           }
         }
       }

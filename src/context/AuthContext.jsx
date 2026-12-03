@@ -91,14 +91,14 @@ export function AuthProvider({ children }) {
             setProfileLoaded(true)
             if (cached.company_id) setCompanyCache(cached.company_id)
           } else {
-            const fallbackCompanyId = isSuper ? null : (sameCached?.company_id || localStorage.getItem('cya_cached_company_id') || '87ed7164-594a-45f9-8730-a73e91bee6af')
+            const fallbackCompanyId = isSuper ? null : (sameCached?.company_id || localStorage.getItem('cya_cached_company_id') || null)
             setUser((prev) => {
               if (prev && prev.id === session.user.id && (prev.company_id || isSuper)) return prev
               return {
                 id: session.user.id,
                 email: session.user.email,
                 full_name: sameCached?.full_name || meta.full_name || session.user.email.split('@')[0],
-                role: sameCached?.role || (isSuper ? 'superadmin' : 'admin'),
+                role: sameCached?.role || (isSuper ? 'superadmin' : 'empleado'),
                 is_platform_admin: isSuper,
                 company_id: fallbackCompanyId,
                 avatar_url: sameCached?.avatar_url || meta.avatar_url || null
@@ -169,13 +169,13 @@ export function AuthProvider({ children }) {
             setProfileLoaded(true)
             if (cached.company_id) setCompanyCache(cached.company_id)
           } else {
-            const fallbackCompanyId = isSuper ? null : (sameCached?.company_id || localStorage.getItem('cya_cached_company_id') || '87ed7164-594a-45f9-8730-a73e91bee6af')
+            const fallbackCompanyId = isSuper ? null : (sameCached?.company_id || localStorage.getItem('cya_cached_company_id') || null)
             setUser((prev) => {
               const sameUser = prev?.id === session.user.id
               return {
                 id: session.user.id,
                 email: session.user.email,
-                role: sameUser ? (prev.role || 'admin') : (sameCached?.role || 'admin'),
+                role: sameUser ? (prev.role || 'empleado') : (sameCached?.role || (isSuper ? 'superadmin' : 'empleado')),
                 is_platform_admin: sameUser ? (Boolean(prev.is_platform_admin) || isSuper) : isSuper,
                 company_id: isSuper ? null : (sameUser && prev.company_id ? prev.company_id : fallbackCompanyId),
                 avatar_url: meta.avatar_url || (sameUser ? prev.avatar_url : sameCached?.avatar_url) || null,
@@ -256,53 +256,28 @@ export function AuthProvider({ children }) {
           console.warn('Aviso profiles query:', error.message)
         }
 
-        // isPlatformAdmin sale exclusivamente de la columna protegida profiles.is_platform_admin o variable de entorno
-        const isPlatformAdminUser = Boolean(data?.is_platform_admin) || isSuper
+        // isPlatformAdmin sale exclusivamente de la columna protegida profiles.is_platform_admin
+        const isPlatformAdminUser = data ? Boolean(data.is_platform_admin) : isSuper
         const cached = getCachedProfile()
-        // Conservar company_id del usuario si existe en Supabase o en caché
-        let companyId = data?.company_id || (isSuper ? null : (cached?.company_id || localStorage.getItem('cya_cached_company_id') || null))
-
-        // Si el usuario no es Super Admin y no tiene company_id, auto-vincular a la empresa existente de la base de datos
-        if (!companyId && !isPlatformAdminUser) {
-          try {
-            const { data: comp } = await supabase.from('companies').select('*').order('created_at', { ascending: false }).limit(1).maybeSingle()
-            if (comp?.id) {
-              companyId = comp.id
-              setCompanyCache(comp.id)
-              companySettingsService.setCached(comp)
-              // Auto-vincular en Supabase profiles de forma síncrona y esperada para que Postgres RLS lo tenga de inmediato
-              await supabase.from('profiles').update({ company_id: comp.id, role: data?.role || 'admin' }).eq('id', authUser.id)
-            }
-          } catch (compErr) {
-            console.warn('Aviso auto-vinculación empresa:', compErr)
-          }
-        }
+        // Conservar company_id estrictamente desde Supabase (sin auto-vincular a empresas ajenas)
+        const companyId = isPlatformAdminUser
+          ? null
+          : (data?.company_id || (data ? null : (cached?.company_id || localStorage.getItem('cya_cached_company_id') || null)))
 
         if (companyId) {
           setCompanyCache(companyId)
           companySettingsService.get().catch(() => null)
+        } else {
+          clearCompanyCache()
         }
 
-        // El rol y empresa se resuelven con máxima fidelidad
+        // El rol se lee directamente desde profiles.role (sin promociones por correo/nombre)
         const metadata = authUser?.user_metadata || {}
-        const resolvedName = isPlatformAdminUser
-          ? (data?.full_name || 'Carlos Yamacacho')
-          : (data?.full_name || metadata.full_name || cached?.full_name || authUser.email.split('@')[0])
-        const nameUpper = (resolvedName || '').toUpperCase()
-        const emailLower = (authUser?.email || '').toLowerCase()
+        const resolvedName = data?.full_name || metadata.full_name || cached?.full_name || authUser.email.split('@')[0]
 
-        let userRole = data?.role
+        let userRole = data?.role || 'empleado'
         if (isPlatformAdminUser) {
           userRole = 'superadmin'
-        } else if (
-          nameUpper.includes('PINGON') ||
-          emailLower.includes('1599121') ||
-          emailLower.includes('admin') ||
-          !userRole ||
-          userRole === 'empleado'
-        ) {
-          // El titular de la cuenta (MR PINGON / cuenta principal) siempre es Administrador
-          userRole = 'admin'
         }
 
         const profile = {
@@ -311,7 +286,7 @@ export function AuthProvider({ children }) {
           full_name: resolvedName,
           role: userRole,
           is_platform_admin: isPlatformAdminUser,
-          company_id: companyId || '87ed7164-594a-45f9-8730-a73e91bee6af',
+          company_id: companyId,
           avatar_url: data?.avatar_url || metadata.avatar_url || cached?.avatar_url || null,
           active: data?.active !== false
         }
@@ -543,7 +518,7 @@ export function AuthProvider({ children }) {
     setCompanyCache(rpcComp.id)
     companySettingsService.setCached(rpcComp)
     invalidateCache()
-    const updatedUser = { ...user, company_id: rpcComp.id, role: 'superadmin' }
+    const updatedUser = { ...user, company_id: rpcComp.id, role: 'admin', is_platform_admin: Boolean(user?.is_platform_admin) }
     saveCachedProfile(updatedUser)
     setUser(updatedUser)
     setProfileLoaded(true)
