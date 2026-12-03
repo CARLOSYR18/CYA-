@@ -790,36 +790,40 @@ export default function Sales() {
            ═════════════════════════════════════════════════════════ */}
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-4 animate-fade-in">
           {/* Card 1: Facturación Total */}
-          <div className="bg-white dark:bg-[#141417] rounded-xl border border-slate-200/90 dark:border-zinc-800 p-3 sm:p-4 shadow-xs relative overflow-hidden transition-all hover:border-slate-300 dark:hover:border-zinc-700 flex flex-col justify-between">
+          <div className="bg-white dark:bg-[#141417] rounded-xl border border-slate-200/90 dark:border-zinc-800 p-3 sm:p-4 shadow-xs relative overflow-hidden transition-all sm:hover:border-slate-300 dark:sm:hover:border-zinc-700 flex flex-col justify-between">
             <div className="absolute top-0 left-0 right-0 h-1 bg-blue-600" />
             <div>
-              <div className="flex items-center justify-between text-slate-500 dark:text-zinc-400 mb-1 sm:mb-2">
+              <div className="flex items-center justify-between gap-1.5 text-slate-500 dark:text-zinc-400 mb-1 sm:mb-2">
                 <span className="text-[10px] sm:text-[11px] font-bold uppercase tracking-wider truncate">Total Facturado</span>
                 <span className="hidden sm:inline-flex items-center gap-0.5 text-[10px] sm:text-[11px] font-bold text-emerald-600 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/40 px-1.5 py-0.2 rounded">
                   +14.8%
                 </span>
               </div>
-              <h3 className="text-base sm:text-[24px] font-black text-slate-900 dark:text-white tracking-tight font-mono truncate">
+              <h3 className="text-[15px] sm:text-[24px] leading-tight font-black text-slate-900 dark:text-white tracking-tight font-mono truncate">
                 {loading ? '…' : fmtMoney(stats.totalAmount)}
               </h3>
             </div>
             <div className="mt-2 pt-2 border-t border-slate-100 dark:border-zinc-800/80 flex items-center justify-between text-[10px] sm:text-[11px] text-slate-500 dark:text-zinc-400">
-              <span className="truncate">Op. Gravada: <strong className="font-mono text-slate-700 dark:text-zinc-300">{fmtMoney(stats.totalAmount / 1.18)}</strong></span>
+              <span className="truncate">
+                <span className="sm:hidden">Gravado:</span>
+                <span className="hidden sm:inline">Op. Gravada:</span>{' '}
+                <strong className="font-mono text-slate-700 dark:text-zinc-300">{fmtMoney(stats.totalAmount / 1.18)}</strong>
+              </span>
             </div>
           </div>
 
           {/* Card 2: Comprobantes Emitidos */}
-          <div className="bg-white dark:bg-[#141417] rounded-xl border border-slate-200/90 dark:border-zinc-800 p-3 sm:p-4 shadow-xs relative overflow-hidden transition-all hover:border-slate-300 dark:hover:border-zinc-700 flex flex-col justify-between">
+          <div className="bg-white dark:bg-[#141417] rounded-xl border border-slate-200/90 dark:border-zinc-800 p-3 sm:p-4 shadow-xs relative overflow-hidden transition-all sm:hover:border-slate-300 dark:sm:hover:border-zinc-700 flex flex-col justify-between">
             <div className="absolute top-0 left-0 right-0 h-1 bg-emerald-600" />
             <div>
-              <div className="flex items-center justify-between text-slate-500 dark:text-zinc-400 mb-1 sm:mb-2">
+              <div className="flex items-center justify-between gap-1.5 text-slate-500 dark:text-zinc-400 mb-1 sm:mb-2">
                 <span className="text-[10px] sm:text-[11px] font-bold uppercase tracking-wider truncate">Comprobantes</span>
-                <span className="text-[10px] sm:text-[11px] font-bold text-emerald-600 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/40 px-1.5 py-0.2 rounded">
+                <span className="text-[9.5px] sm:text-[11px] font-bold text-emerald-600 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/40 px-1.5 py-0.2 rounded shrink-0">
                   Válidos
                 </span>
               </div>
               <div className="flex items-baseline gap-1.5">
-                <h3 className="text-base sm:text-[24px] font-black text-slate-900 dark:text-white tracking-tight font-mono">
+                <h3 className="text-[15px] sm:text-[24px] leading-tight font-black text-slate-900 dark:text-white tracking-tight font-mono">
                   {loading ? '…' : stats.vouchersCount}
                 </h3>
                 <span className="text-[10px] sm:text-xs text-slate-400 font-medium">docs</span>
@@ -833,16 +837,19 @@ export default function Sales() {
           </div>
 
           {/* Card 3: Clientes Atendidos & Ticket Promedio */}
-          <div className="bg-white dark:bg-[#141417] rounded-xl border border-slate-200/90 dark:border-zinc-800 p-3 sm:p-4 shadow-xs relative overflow-hidden transition-all hover:border-slate-300 dark:hover:border-zinc-700 flex flex-col justify-between">
+          <div className="bg-white dark:bg-[#141417] rounded-xl border border-slate-200/90 dark:border-zinc-800 p-3 sm:p-4 shadow-xs relative overflow-hidden transition-all sm:hover:border-slate-300 dark:sm:hover:border-zinc-700 flex flex-col justify-between">
             <div className="absolute top-0 left-0 right-0 h-1 bg-indigo-600" />
             <div>
-              <div className="flex items-center justify-between text-slate-500 dark:text-zinc-400 mb-1 sm:mb-2">
-                <span className="text-[10px] sm:text-[11px] font-bold uppercase tracking-wider truncate">Ticket Promedio</span>
-                <span className="text-[10px] sm:text-[11px] font-bold text-slate-600 dark:text-zinc-300 bg-slate-100 dark:bg-zinc-800 px-1.5 py-0.2 rounded font-mono shrink-0">
+              <div className="flex items-center justify-between gap-1.5 text-slate-500 dark:text-zinc-400 mb-1 sm:mb-2">
+                <span className="text-[10px] sm:text-[11px] font-bold uppercase tracking-wider truncate">
+                  <span className="sm:hidden">Ticket Prom.</span>
+                  <span className="hidden sm:inline">Ticket Promedio</span>
+                </span>
+                <span className="text-[9.5px] sm:text-[11px] font-bold text-slate-600 dark:text-zinc-300 bg-slate-100 dark:bg-zinc-800 px-1.5 py-0.2 rounded font-mono shrink-0">
                   {stats.clientsCount} Clis
                 </span>
               </div>
-              <h3 className="text-base sm:text-[24px] font-black text-slate-900 dark:text-white tracking-tight font-mono truncate">
+              <h3 className="text-[15px] sm:text-[24px] leading-tight font-black text-slate-900 dark:text-white tracking-tight font-mono truncate">
                 {loading ? '…' : fmtMoney(stats.avgTicket)}
               </h3>
             </div>
@@ -852,11 +859,14 @@ export default function Sales() {
           </div>
 
           {/* Card 4: Efectivo en Caja & Cuadre */}
-          <div className="bg-white dark:bg-[#141417] rounded-xl border border-slate-200/90 dark:border-zinc-800 p-3 sm:p-4 shadow-xs relative overflow-hidden transition-all hover:border-slate-300 dark:hover:border-zinc-700 flex flex-col justify-between">
+          <div className="bg-white dark:bg-[#141417] rounded-xl border border-slate-200/90 dark:border-zinc-800 p-3 sm:p-4 shadow-xs relative overflow-hidden transition-all sm:hover:border-slate-300 dark:sm:hover:border-zinc-700 flex flex-col justify-between">
             <div className="absolute top-0 left-0 right-0 h-1 bg-amber-500" />
             <div>
-              <div className="flex items-center justify-between text-slate-500 dark:text-zinc-400 mb-1 sm:mb-2">
-                <span className="text-[10px] sm:text-[11px] font-bold uppercase tracking-wider truncate">Efectivo en Caja</span>
+              <div className="flex items-center justify-between gap-1.5 text-slate-500 dark:text-zinc-400 mb-1 sm:mb-2">
+                <span className="text-[10px] sm:text-[11px] font-bold uppercase tracking-wider truncate">
+                  <span className="sm:hidden">Efectivo Caja</span>
+                  <span className="hidden sm:inline">Efectivo en Caja</span>
+                </span>
                 <button
                   type="button"
                   onClick={() => setCashClosingOpen(true)}
@@ -865,7 +875,7 @@ export default function Sales() {
                   Cierre →
                 </button>
               </div>
-              <h3 className="text-base sm:text-[24px] font-black text-slate-900 dark:text-white tracking-tight font-mono truncate">
+              <h3 className="text-[15px] sm:text-[24px] leading-tight font-black text-slate-900 dark:text-white tracking-tight font-mono truncate">
                 {loading ? '…' : fmtMoney(paymentStats.efectivo)}
               </h3>
             </div>
@@ -880,12 +890,12 @@ export default function Sales() {
            ═════════════════════════════════════════════════════════ */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
           {/* Card 1: Evolución de Ingresos (Chart) */}
-          <div className="lg:col-span-12 xl:col-span-6 bg-white dark:bg-[#141417] rounded-xl border border-slate-200/90 dark:border-zinc-800 p-5 shadow-xs flex flex-col justify-between">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-3">
+          <div className="lg:col-span-12 xl:col-span-6 bg-white dark:bg-[#141417] rounded-xl border border-slate-200/90 dark:border-zinc-800 p-3.5 sm:p-5 shadow-xs flex flex-col justify-between">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 sm:gap-3 mb-2 sm:mb-3">
               <div>
                 <div className="flex items-center gap-2">
                   <BarChart2 size={16} className="text-blue-600 dark:text-blue-400 shrink-0" />
-                  <h3 className="text-sm font-bold text-slate-900 dark:text-white uppercase tracking-wider">
+                  <h3 className="text-[13px] sm:text-sm font-bold text-slate-900 dark:text-white uppercase tracking-wider">
                     Evolución de Ingresos
                   </h3>
                 </div>
@@ -894,11 +904,11 @@ export default function Sales() {
                 </p>
               </div>
 
-              <div className="flex items-center gap-2">
-                <div className="text-right text-[11px] text-slate-500 dark:text-zinc-400 font-mono hidden sm:block">
+              <div className="flex items-center justify-between sm:justify-end gap-2 w-full sm:w-auto">
+                <div className="text-left sm:text-right text-[11px] text-slate-500 dark:text-zinc-400 font-mono">
                   Pico: <strong className="text-slate-900 dark:text-white">{fmtMoney(Math.max(...monthlyChartData.map(p => p.amount)))}</strong>
                 </div>
-                <div className="w-[120px] shrink-0">
+                <div className="w-[116px] sm:w-[120px] shrink-0">
                   <CustomSelect
                     compact
                     align="right"
@@ -918,23 +928,23 @@ export default function Sales() {
             </div>
 
             {/* Interactive SVG Chart */}
-            <div className="relative pt-4 pb-2 w-full">
+            <div className="relative pt-3 sm:pt-4 pb-1 sm:pb-2 w-full">
               {chartCoordinates.coords.length > 0 && (
                 <div
-                  className="absolute bg-slate-900 text-white shadow-md rounded-md px-2 py-0.5 text-[11px] font-bold pointer-events-none transform -translate-x-1/2 -translate-y-full z-10 font-mono"
+                  className="absolute bg-slate-900 text-white shadow-md rounded-md px-2 py-0.5 text-[10px] sm:text-[11px] font-bold pointer-events-none transform -translate-x-[82%] sm:-translate-x-1/2 -translate-y-full z-10 font-mono whitespace-nowrap"
                   style={{
                     left: `${(chartCoordinates.coords[chartCoordinates.coords.length - 1].x / chartCoordinates.width) * 100}%`,
                     top: `${(chartCoordinates.coords[chartCoordinates.coords.length - 1].y / chartCoordinates.height) * 100 - 8}%`
                   }}
                 >
                   {fmtMoney(stats.totalAmount)}
-                  <div className="absolute left-1/2 -translate-x-1/2 top-full w-0 h-0 border-x-4 border-x-transparent border-t-4 border-t-slate-900" />
+                  <div className="absolute left-[82%] sm:left-1/2 -translate-x-1/2 top-full w-0 h-0 border-x-4 border-x-transparent border-t-4 border-t-slate-900" />
                 </div>
               )}
 
               <svg
                 viewBox={`0 0 ${chartCoordinates.width} ${chartCoordinates.height}`}
-                className="w-full h-44 overflow-visible"
+                className="w-full h-36 sm:h-44 overflow-visible"
               >
                 <defs>
                   <linearGradient id="salesGradEnterprise" x1="0" y1="0" x2="0" y2="1">
