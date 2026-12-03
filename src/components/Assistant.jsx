@@ -434,7 +434,7 @@ export default function Assistant() {
       {/* ─── Floating Button / Intro Showcase ─── */}
       <div
         className={`fixed z-50 flex-col items-end transition-all duration-700 ease-[cubic-bezier(0.34,1.3,0.64,1)] ${
-          location.pathname.startsWith('/ventas/nueva') ? 'hidden md:flex' : 'flex'
+          location.pathname.startsWith('/ventas/nueva') || location.pathname.startsWith('/cotizaciones/nueva') ? 'hidden md:flex' : 'flex'
         } ${isLarge
             ? 'bottom-3 right-3 sm:bottom-8 sm:right-8'
             : isFormPage

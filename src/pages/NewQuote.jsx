@@ -247,15 +247,12 @@ export default function NewQuote() {
               <label className="block text-xs font-bold text-slate-700 dark:text-zinc-300 mb-1">
                 Válida hasta *
               </label>
-              <div className="relative">
-                <Calendar size={14} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
-                <input
-                  type="date"
-                  value={validUntil}
-                  onChange={(e) => setValidUntil(e.target.value)}
-                  className="w-full pl-9 pr-3 py-2 rounded-xl border border-slate-200 dark:border-zinc-700 bg-slate-50/60 dark:bg-zinc-800/60 text-xs sm:text-sm font-medium text-slate-900 dark:text-white outline-none focus:border-[#1A5BE8]"
-                />
-              </div>
+              <input
+                type="date"
+                value={validUntil}
+                onChange={(e) => setValidUntil(e.target.value)}
+                className="w-full px-3.5 py-2 rounded-xl border border-slate-200 dark:border-zinc-700 bg-slate-50/60 dark:bg-zinc-800/60 text-xs sm:text-sm font-medium text-slate-900 dark:text-white outline-none focus:border-[#1A5BE8]"
+              />
             </div>
 
             <div>
@@ -299,15 +296,15 @@ export default function NewQuote() {
 
         {/* Productos a Cotizar */}
         <div className="bg-white dark:bg-[#141417] rounded-2xl border border-slate-200/80 dark:border-zinc-800 p-4 sm:p-5 shadow-xs space-y-3">
-          <div className="flex items-center justify-between gap-2 pb-2 border-b border-slate-100 dark:border-zinc-800">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 pb-2.5 border-b border-slate-100 dark:border-zinc-800">
             <h2 className="text-xs font-extrabold uppercase tracking-wider text-slate-700 dark:text-zinc-200 flex items-center gap-2">
-              <Package size={14} className="text-[#1A5BE8]" />
-              Productos Cotizados (No descuenta stock)
+              <Package size={14} className="text-[#1A5BE8] shrink-0" />
+              <span>Productos Cotizados (No descuenta stock)</span>
             </h2>
             <button
               type="button"
               onClick={addItem}
-              className="px-3 py-1.5 rounded-xl bg-[#1A5BE8] hover:bg-[#1342B2] text-white text-xs font-bold flex items-center gap-1 cursor-pointer"
+              className="w-full sm:w-auto px-3 py-2 sm:py-1.5 rounded-xl bg-[#1A5BE8] hover:bg-[#1342B2] text-white text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0"
             >
               <Plus size={14} /> Agregar Producto
             </button>
@@ -317,7 +314,18 @@ export default function NewQuote() {
             {items.map((it, idx) => (
               <div key={idx} className="p-3 rounded-xl border border-slate-200/80 dark:border-zinc-800 bg-slate-50/50 dark:bg-zinc-900/40 grid grid-cols-1 md:grid-cols-12 gap-2.5 items-center">
                 <div className="md:col-span-6">
-                  <label className="block md:hidden text-[10px] font-bold text-slate-400 uppercase mb-1">Producto</label>
+                  <div className="flex items-center justify-between md:hidden mb-1">
+                    <label className="text-[10px] font-bold text-slate-400 uppercase">Producto #{idx + 1}</label>
+                    <button
+                      type="button"
+                      disabled={items.length <= 1}
+                      onClick={() => removeItem(idx)}
+                      className="p-1 rounded-lg text-slate-400 hover:text-rose-600 disabled:opacity-30 cursor-pointer"
+                      title="Quitar producto"
+                    >
+                      <Trash2 size={14} />
+                    </button>
+                  </div>
                   <CustomSelect
                     placeholder="Selecciona un producto…"
                     value={it.product_id}
@@ -331,14 +339,14 @@ export default function NewQuote() {
                   />
                 </div>
 
-                <div className="grid grid-cols-3 md:col-span-5 gap-2 items-center">
+                <div className="grid grid-cols-3 md:col-span-5 gap-2 items-end">
                   <div>
                     <label className="block md:hidden text-[10px] font-bold text-slate-400 uppercase mb-1">Cant.</label>
-                    <div className="flex items-center border border-slate-200 dark:border-zinc-700 rounded-xl bg-white dark:bg-zinc-800 overflow-hidden">
+                    <div className="flex items-center h-9 border border-slate-200 dark:border-zinc-700 rounded-xl bg-white dark:bg-zinc-800 overflow-hidden">
                       <button
                         type="button"
                         onClick={() => updateItem(idx, { quantity: Math.max(1, Number(it.quantity || 1) - 1) })}
-                        className="px-2 py-2 text-slate-500 hover:text-slate-900 cursor-pointer"
+                        className="px-2 h-full text-slate-500 hover:text-slate-900 cursor-pointer flex items-center justify-center"
                       >
                         <Minus size={12} />
                       </button>
@@ -352,7 +360,7 @@ export default function NewQuote() {
                       <button
                         type="button"
                         onClick={() => updateItem(idx, { quantity: Number(it.quantity || 1) + 1 })}
-                        className="px-2 py-2 text-slate-500 hover:text-slate-900 cursor-pointer"
+                        className="px-2 h-full text-slate-500 hover:text-slate-900 cursor-pointer flex items-center justify-center"
                       >
                         <Plus size={12} />
                       </button>
@@ -361,25 +369,30 @@ export default function NewQuote() {
 
                   <div>
                     <label className="block md:hidden text-[10px] font-bold text-slate-400 uppercase mb-1">P. Unit.</label>
-                    <input
-                      type="number"
-                      step="0.01"
-                      min="0"
-                      value={it.unit_price}
-                      onChange={(e) => updateItem(idx, { unit_price: e.target.value })}
-                      className="w-full px-2.5 py-2 rounded-xl border border-slate-200 dark:border-zinc-700 bg-white dark:bg-zinc-800 text-xs font-mono font-bold text-right outline-none focus:border-[#1A5BE8]"
-                    />
+                    <div className="relative">
+                      <span className="absolute left-2.5 top-1/2 -translate-y-1/2 text-[10px] font-mono font-bold text-slate-400 pointer-events-none">S/</span>
+                      <input
+                        type="number"
+                        step="0.01"
+                        min="0"
+                        value={it.unit_price}
+                        onChange={(e) => updateItem(idx, { unit_price: e.target.value })}
+                        className="w-full h-9 pl-7 pr-2.5 rounded-xl border border-slate-200 dark:border-zinc-700 bg-white dark:bg-zinc-800 text-xs font-mono font-bold text-right outline-none focus:border-[#1A5BE8]"
+                      />
+                    </div>
                   </div>
 
-                  <div className="text-right">
+                  <div className="text-right flex flex-col justify-end h-full">
                     <label className="block md:hidden text-[10px] font-bold text-slate-400 uppercase mb-1">Subtotal</label>
-                    <span className="font-mono font-black text-xs sm:text-sm text-slate-900 dark:text-white">
-                      {fmt((Number(it.quantity) || 0) * (Number(it.unit_price) || 0))}
-                    </span>
+                    <div className="h-9 flex items-center justify-end">
+                      <span className="font-mono font-black text-xs sm:text-sm text-slate-900 dark:text-white">
+                        {fmt((Number(it.quantity) || 0) * (Number(it.unit_price) || 0))}
+                      </span>
+                    </div>
                   </div>
                 </div>
 
-                <div className="md:col-span-1 flex justify-end">
+                <div className="hidden md:flex md:col-span-1 justify-end">
                   <button
                     type="button"
                     disabled={items.length <= 1}
