@@ -274,8 +274,67 @@ export default function PlatformAdmin() {
                 </p>
               </div>
             ) : (
-              <div className="overflow-x-auto">
-                <table className="w-full text-xs">
+              <>
+                {/* Vista móvil en tarjetas */}
+                <div className="md:hidden divide-y divide-slate-100">
+                  {requests.map((req) => {
+                    const companyName =
+                      req.companies?.name ||
+                      (Array.isArray(req.companies) ? req.companies[0]?.name : null) ||
+                      `Empresa #${req.company_id?.slice(0, 6)}`
+                    const isActing = actionLoadingId === req.id
+
+                    return (
+                      <div key={req.id} className="p-4 space-y-3">
+                        <div className="flex items-start justify-between gap-2">
+                          <div className="flex items-center gap-2 min-w-0">
+                            <Building2 size={16} className="text-slate-400 shrink-0" />
+                            <span className="font-bold text-slate-900 text-sm truncate">{companyName}</span>
+                          </div>
+                          <span className="inline-flex items-center gap-1 font-bold px-2.5 py-1 rounded-lg bg-indigo-50 text-indigo-700 border border-indigo-100 uppercase text-[10.5px] shrink-0 whitespace-nowrap">
+                            <Sparkles size={11} className="text-amber-500" />
+                            {req.plan_period}
+                          </span>
+                        </div>
+
+                        <div className="flex items-center justify-between text-xs">
+                          <span className="font-bold text-slate-900 font-mono text-sm">
+                            {fmtMoney(req.price)}
+                          </span>
+                          <div className="flex items-center gap-1.5 text-slate-500">
+                            <Calendar size={13} className="text-slate-400" />
+                            <span>{fmtDate(req.created_at)}</span>
+                          </div>
+                        </div>
+
+                        <div className="flex items-center gap-2 pt-1">
+                          <button
+                            type="button"
+                            disabled={isActing}
+                            onClick={() => handleApprove(req)}
+                            className="flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs shadow-xs transition cursor-pointer disabled:opacity-50"
+                          >
+                            <Check size={14} strokeWidth={2.5} />
+                            <span>Aprobar</span>
+                          </button>
+                          <button
+                            type="button"
+                            disabled={isActing}
+                            onClick={() => handleReject(req.id)}
+                            className="flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 font-bold text-xs border border-rose-200 transition cursor-pointer disabled:opacity-50"
+                          >
+                            <X size={14} strokeWidth={2.5} />
+                            <span>Rechazar</span>
+                          </button>
+                        </div>
+                      </div>
+                    )
+                  })}
+                </div>
+
+                {/* Vista escritorio en tabla */}
+                <div className="hidden md:block overflow-x-auto">
+                  <table className="w-full text-xs">
                   <thead>
                     <tr className="border-b border-slate-200/80 bg-slate-50/70 text-slate-600">
                       <th className="th py-3">Empresa</th>
@@ -344,6 +403,7 @@ export default function PlatformAdmin() {
                   </tbody>
                 </table>
               </div>
+              </>
             )}
           </div>
         </div>
@@ -389,8 +449,112 @@ export default function PlatformAdmin() {
                 No se encontraron empresas con el término de búsqueda.
               </div>
             ) : (
-              <div className="overflow-x-auto">
-                <table className="w-full text-xs">
+              <>
+                {/* Vista móvil en tarjetas */}
+                <div className="md:hidden divide-y divide-slate-100">
+                  {filteredCompanies.map((c) => {
+                    const isCompanyPro = c.plan === 'pro'
+                    const isExpired =
+                      isCompanyPro && c.plan_expires_at && new Date(c.plan_expires_at) < new Date()
+                    const isActing = actionLoadingId === c.id
+
+                    return (
+                      <div key={c.id} className="p-4 space-y-3">
+                        <div className="flex items-start justify-between gap-2">
+                          <div className="min-w-0">
+                            <p className="font-bold text-slate-900 text-sm truncate">{c.name}</p>
+                            <p className="text-[11px] text-slate-500 mt-0.5 break-words">
+                              {c.ruc ? `RUC: ${c.ruc}` : 'Sin RUC'}
+                              {c.phone ? ` • Tel: ${c.phone}` : ''}
+                            </p>
+                          </div>
+
+                          {c.active !== false ? (
+                            <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 font-bold text-[11px] shrink-0 whitespace-nowrap">
+                              <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
+                              Activa
+                            </span>
+                          ) : (
+                            <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-rose-50 text-rose-700 border border-rose-200 font-bold text-[11px] shrink-0 whitespace-nowrap">
+                              <span className="w-1.5 h-1.5 rounded-full bg-rose-500" />
+                              Desactivada
+                            </span>
+                          )}
+                        </div>
+
+                        <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+                          {isCompanyPro ? (
+                            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200 font-bold text-[11px] whitespace-nowrap">
+                              <Crown size={12} className="text-amber-500 fill-amber-500" />
+                              Pro {c.plan_period ? `(${c.plan_period})` : ''}
+                            </span>
+                          ) : (
+                            <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-slate-100 text-slate-600 font-semibold text-[11px] whitespace-nowrap">
+                              Free
+                            </span>
+                          )}
+
+                          {isCompanyPro ? (
+                            <div className="text-right">
+                              <span
+                                className={`font-semibold text-xs ${
+                                  isExpired ? 'text-rose-600' : 'text-slate-700'
+                                }`}
+                              >
+                                Vence: {fmtDate(c.plan_expires_at)}
+                              </span>
+                              {isExpired && (
+                                <span className="ml-1.5 text-[10px] text-rose-600 font-bold">
+                                  (Vencido)
+                                </span>
+                              )}
+                            </div>
+                          ) : (
+                            <span className="text-[11px] text-slate-400">Sin vencimiento</span>
+                          )}
+                        </div>
+
+                        <div className="flex items-center justify-between gap-2 pt-2 border-t border-slate-100">
+                          <button
+                            type="button"
+                            disabled={isActing}
+                            onClick={() => handleToggleActive(c)}
+                            className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border text-xs font-semibold transition cursor-pointer disabled:opacity-50 ${
+                              c.active !== false
+                                ? 'border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-100'
+                                : 'border-slate-200 bg-slate-100 text-slate-600 hover:bg-slate-200'
+                            }`}
+                          >
+                            {c.active !== false ? (
+                              <>
+                                <ToggleRight size={18} className="text-emerald-600" />
+                                <span>Activa</span>
+                              </>
+                            ) : (
+                              <>
+                                <ToggleLeft size={18} className="text-slate-400" />
+                                <span>Inactiva</span>
+                              </>
+                            )}
+                          </button>
+
+                          <button
+                            type="button"
+                            onClick={() => openEditPlanModal(c)}
+                            className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs shadow-xs transition cursor-pointer"
+                          >
+                            <Edit3 size={13} />
+                            <span>Editar plan</span>
+                          </button>
+                        </div>
+                      </div>
+                    )
+                  })}
+                </div>
+
+                {/* Vista escritorio en tabla */}
+                <div className="hidden md:block overflow-x-auto">
+                  <table className="w-full text-xs">
                   <thead>
                     <tr className="border-b border-slate-200/80 bg-slate-50/70 text-slate-600">
                       <th className="th py-3">Empresa</th>
@@ -505,6 +669,7 @@ export default function PlatformAdmin() {
                   </tbody>
                 </table>
               </div>
+              </>
             )}
           </div>
         </div>
