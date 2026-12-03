@@ -504,16 +504,11 @@ export default function NewSale() {
         .filter(Boolean)
         .join(' - ')
 
-      // Format clientPhone cleanly so parseClientInfo in Receipt extracts document & phone cleanly
-      const docLabel = docType === 'FACTURA' ? 'RUC: ' : 'DNI: '
-      const composedPhone = [
-        clientDoc.trim() ? `${docLabel}${clientDoc.trim()}` : '',
-        clientContactPhone.trim() ? `Tel: ${clientContactPhone.trim()}` : ''
-      ].filter(Boolean).join(' - ')
-
       const created = await salesService.create({
+        client_id: selectedClientId || undefined,
         client_name: clientName.trim(),
-        client_phone: composedPhone || undefined,
+        client_doc: clientDoc.trim() || undefined,
+        client_phone: clientContactPhone.trim() || undefined,
         user_id: user?.id,
         status: paymentStatus,
         payment_method: paymentStatus === 'pagado' ? paymentMethod : 'credito',
@@ -2481,7 +2476,7 @@ export default function NewSale() {
                     onChange={(e) => setClientPickerSearch(e.target.value)}
                     placeholder="Buscar por nombre, RUC, DNI o teléfono…"
                     autoFocus
-                    className="w-full pl-8 pr-7 py-1.5 bg-white dark:bg-[#121420] border border-slate-200 dark:border-white/10 rounded-lg text-xs text-slate-900 dark:text-white placeholder:text-slate-400 outline-none focus:border-slate-900"
+                    className="w-full pl-8 pr-7 py-2 bg-white dark:bg-[#121420] border border-slate-200 dark:border-white/10 rounded-xl text-xs text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none focus:border-[#1B4FD8] focus:ring-2 focus:ring-[#1B4FD8]/15"
                   />
                   {clientPickerSearch && (
                     <button
@@ -2495,7 +2490,7 @@ export default function NewSale() {
                 </div>
               </div>
 
-              <div className="flex-1 overflow-y-auto divide-y divide-slate-100 dark:divide-white/5 p-2 max-h-[50vh]">
+              <div className="flex-1 overflow-y-auto space-y-1.5 p-2.5 max-h-[50vh]">
                 {/* Consumidor final shortcut */}
                 <button
                   type="button"
@@ -2503,10 +2498,12 @@ export default function NewSale() {
                     handleQuickClient()
                     setClientPickerOpen(false)
                   }}
-                  className="w-full text-left p-2.5 rounded-lg flex items-center justify-between gap-2.5 hover:bg-slate-50 dark:hover:bg-zinc-800 cursor-pointer mb-1 border border-dashed border-slate-200 dark:border-zinc-700"
+                  className="w-full text-left p-2.5 rounded-xl flex items-center justify-between gap-2.5 hover:bg-blue-50/70 dark:hover:bg-zinc-800 cursor-pointer mb-1 border border-dashed border-blue-200 dark:border-zinc-700 bg-blue-50/30 dark:bg-zinc-900/40 transition-colors"
                 >
-                  <div className="flex items-center gap-2 min-w-0">
-                    <Zap size={14} className="text-amber-500 fill-amber-500 shrink-0" />
+                  <div className="flex items-center gap-2.5 min-w-0">
+                    <div className="w-8 h-8 rounded-full bg-amber-100 dark:bg-amber-950/40 flex items-center justify-center shrink-0">
+                      <Zap size={14} className="text-amber-500 fill-amber-500" />
+                    </div>
                     <div>
                       <p className="text-xs font-bold text-slate-900 dark:text-white">
                         {docType === 'FACTURA' ? 'INVERSIONES & SERVICIOS S.A.C.' : 'CLIENTE GENERAL'}
@@ -2514,7 +2511,7 @@ export default function NewSale() {
                       <p className="text-[10px] text-slate-400">Consumidor final rápido</p>
                     </div>
                   </div>
-                  <span className="text-[10px] font-bold font-mono px-1.5 py-0.5 rounded bg-slate-100 dark:bg-zinc-800 text-slate-600 dark:text-zinc-400">
+                  <span className="text-[10px] font-bold font-mono px-2 py-0.5 rounded-md bg-white dark:bg-zinc-800 border border-slate-200 dark:border-zinc-700 text-slate-600 dark:text-zinc-300">
                     RÁPIDO
                   </span>
                 </button>
@@ -2527,6 +2524,8 @@ export default function NewSale() {
                 ) : (
                   filteredPickerClients.map((c) => {
                     const isSelected = selectedClientId === c.id
+                    const initials = (c.name || 'C').trim().split(/\s+/).map((w) => w[0]).slice(0, 2).join('').toUpperCase()
+                    const cleanPhone = (c.phone || '').replace(/^(?:tel[eé]?fono|telf?|cel)\s*[:#-]?\s*/i, '').trim()
                     return (
                       <button
                         key={c.id}
@@ -2535,25 +2534,38 @@ export default function NewSale() {
                           handleClientSelect(c.id)
                           setClientPickerOpen(false)
                         }}
-                        className={`w-full text-left p-2.5 rounded-lg flex items-center justify-between gap-2.5 transition-all cursor-pointer ${
+                        className={`w-full text-left p-2.5 rounded-xl flex items-center justify-between gap-2.5 transition-all cursor-pointer border ${
                           isSelected
-                            ? 'bg-slate-100 dark:bg-zinc-800'
-                            : 'hover:bg-slate-50 dark:hover:bg-white/5'
+                            ? 'bg-blue-50/80 dark:bg-blue-950/30 border-[#1B4FD8]/40'
+                            : 'border-transparent hover:bg-slate-50 dark:hover:bg-white/5 hover:border-slate-200/80'
                         }`}
                       >
-                        <div className="min-w-0 flex-1">
-                          <p className="text-xs font-bold text-slate-900 dark:text-white truncate">
-                            {c.name}
-                          </p>
-                          <div className="flex items-center gap-2 mt-0.5 text-[10px] text-slate-500 font-mono">
-                            {c.ruc && <span>DOC: {c.ruc}</span>}
-                            {c.phone && <span>· TEL: {c.phone}</span>}
+                        <div className="flex items-center gap-2.5 min-w-0 flex-1">
+                          <div className="w-8 h-8 rounded-full bg-blue-50 dark:bg-blue-950/50 text-[#1B4FD8] dark:text-blue-400 font-bold text-[11px] flex items-center justify-center shrink-0 border border-blue-100 dark:border-blue-900/40">
+                            {initials}
+                          </div>
+                          <div className="min-w-0 flex-1">
+                            <p className="text-xs font-bold text-slate-900 dark:text-white truncate">
+                              {c.name}
+                            </p>
+                            <div className="flex flex-wrap items-center gap-1.5 mt-1 text-[10px] font-mono">
+                              {c.ruc && (
+                                <span className="px-1.5 py-0.2 rounded bg-slate-100 dark:bg-zinc-800 text-slate-600 dark:text-zinc-300">
+                                  Doc: {c.ruc}
+                                </span>
+                              )}
+                              {cleanPhone && (
+                                <span className="px-1.5 py-0.2 rounded bg-emerald-50 dark:bg-emerald-950/30 text-emerald-700 dark:text-emerald-300 truncate max-w-[200px]">
+                                  Tel: {cleanPhone}
+                                </span>
+                              )}
+                            </div>
                           </div>
                         </div>
 
                         {isSelected && (
-                          <div className="flex items-center gap-1 text-[10px] text-slate-900 dark:text-white font-bold shrink-0">
-                            <Check size={12} strokeWidth={3} />
+                          <div className="w-5 h-5 rounded-full bg-[#1B4FD8] text-white flex items-center justify-center shrink-0">
+                            <Check size={11} strokeWidth={3} />
                           </div>
                         )}
                       </button>
