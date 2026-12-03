@@ -319,6 +319,49 @@ function selectProduct(state, product) {
   }
 }
 
+function cleanClientNameInput(raw) {
+  return String(raw || '')
+    .trim()
+    .replace(/^(?:para|de|cliente|sr\.?|sra\.?)\s+/i, '')
+    .trim()
+}
+
+function parseContactAndDoc(rawText) {
+  const raw = String(rawText || '').trim()
+  if (!raw) return { phone: '', doc: '' }
+
+  let phone = ''
+  let doc = ''
+
+  // 1) Buscar etiquetas explícitas: "telefono 99383838", "cel: 999...", "dni 74994949", "ruc 20..."
+  const phoneLabelMatch = raw.match(/(?:tel[eé]?fono|telf?|cel(?:ular)?|whatsapp|wsp)\s*[:#-]?\s*(\+?\d[\d\s-]{5,14}\d)/i)
+  if (phoneLabelMatch) {
+    phone = phoneLabelMatch[1].replace(/[^\d+]/g, '')
+  }
+
+  const docLabelMatch = raw.match(/(?:dni|ruc|doc(?:umento)?)\s*[:#-]?\s*(\d{7,11})/i)
+  if (docLabelMatch) {
+    doc = docLabelMatch[1].trim()
+  }
+
+  // 2) Si no hubo etiquetas explícitas, clasificar números sueltos
+  if (!phone && !doc) {
+    const nums = raw.match(/\+?\d[\d\s-]{5,14}\d/g)?.map((n) => n.replace(/[^\d+]/g, '')) || []
+    for (const n of nums) {
+      const digits = n.replace(/\D/g, '')
+      if (!doc && (digits.length === 8 || digits.length === 11) && !(digits.length === 9 && digits.startsWith('9'))) {
+        doc = digits
+      } else if (!phone) {
+        phone = n
+      } else if (!doc) {
+        doc = digits
+      }
+    }
+  }
+
+  return { phone, doc }
+}
+
 // Procesa cada mensaje del usuario mientras el flujo está activo.
 export async function processSaleFlowInput(state, text, userId) {
   const normalized = normalize(text)
@@ -395,23 +438,29 @@ export async function processSaleFlowInput(state, text, userId) {
     }
 
     case 'client_name': {
-      if (!text.trim()) return { state, message: 'Escribe el nombre del cliente.', options: [], completed: null }
+      const cleanedName = cleanClientNameInput(text)
+      if (!cleanedName) return { state, message: 'Escribe el nombre del cliente.', options: [], completed: null }
       return {
-        state: { ...state, clientName: text.trim(), step: 'client_phone' },
-        message: '¿Teléfono o DNI del cliente? (opcional, escribe "omitir" si no aplica)',
+        state: { ...state, clientName: cleanedName, step: 'client_phone' },
+        message: '¿Teléfono y/o DNI del cliente? (ej: "tel 987654321 y dni 71234567", o "omitir")',
         options: ['Omitir'],
         completed: null,
       }
     }
 
     case 'client_phone': {
-      const phone = /^(omitir|no|ninguno|skip)$/i.test(normalized) ? '' : text.trim()
+      const isSkip = /^(omitir|no|ninguno|skip)$/i.test(normalized)
+      const { phone, doc } = isSkip ? { phone: '', doc: '' } : parseContactAndDoc(text)
       const subtotal = state.items.reduce((sum, it) => sum + it.quantity * it.unit_price, 0)
       const total = Math.max(subtotal - state.discount, 0)
       const summary = state.items.map((it) => `• ${it.quantity} x ${it.name} — ${money(it.quantity * it.unit_price)}`).join('\n')
+      const contactLines = [
+        phone ? `Teléfono: ${phone}` : '',
+        doc ? `DNI/RUC: ${doc}` : '',
+      ].filter(Boolean).join('\n')
       return {
-        state: { ...state, clientPhone: phone, step: 'confirm' },
-        message: `Resumen de la venta:\n\n${summary}\n\nSubtotal: ${money(subtotal)}${state.discount > 0 ? `\nDescuento: -${money(state.discount)}` : ''}\nTotal: ${money(total)}\nCliente: ${state.clientName}${phone ? `\nContacto: ${phone}` : ''}\n\n¿Confirmo la venta?`,
+        state: { ...state, clientPhone: phone, clientDoc: doc, step: 'confirm' },
+        message: `Resumen de la venta:\n\n${summary}\n\nSubtotal: ${money(subtotal)}${state.discount > 0 ? `\nDescuento: -${money(state.discount)}` : ''}\nTotal: ${money(total)}\nCliente: ${state.clientName}${contactLines ? `\n${contactLines}` : ''}\n\n¿Confirmo la venta?`,
         options: ['Confirmar venta', 'Cancelar'],
         completed: null,
       }
@@ -426,6 +475,7 @@ export async function processSaleFlowInput(state, text, userId) {
         sale = await salesService.create({
           client_name: state.clientName,
           client_phone: state.clientPhone || null,
+          client_doc: state.clientDoc || null,
           user_id: userId,
           status: 'pagado',
           items: state.items,

@@ -72,6 +72,7 @@ export const salesService = {
     client_id,
     client_name,
     client_phone,
+    client_doc,
     user_id,
     status,
     items,
@@ -89,7 +90,7 @@ export const salesService = {
     if (!items?.length) throw new Error('La venta necesita al menos un producto')
     const client = client_id
       ? { id: client_id, name: client_name || 'Cliente' }
-      : await clientsService.findOrCreateByName(client_name, client_phone)
+      : await clientsService.findOrCreateByName(client_name, client_phone, client_doc || null)
     const normalizedDiscount = Number(discount) || 0
 
     if (isSupabaseConfigured && supabase) {

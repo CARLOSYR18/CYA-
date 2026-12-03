@@ -65,7 +65,7 @@ export const clientsService = {
 
   // Busca un cliente por nombre (y teléfono si se da); si no existe, lo crea.
   // Así en "Nueva venta" solo se escribe el nombre, sin un formulario aparte.
-  async findOrCreateByName(name, phone) {
+  async findOrCreateByName(name, phone, ruc = null) {
     const trimmed = name.trim()
     if (!trimmed) throw new Error('El nombre del cliente es obligatorio')
     const all = await base.list()
@@ -74,9 +74,12 @@ export const clientsService = {
         (!phone || !c.phone || c.phone === phone)
     )
     if (match) {
-      if (phone && !match.phone) return base.update(match.id, { phone })
+      const patch = {}
+      if (phone && !match.phone) patch.phone = phone
+      if (ruc && !match.ruc) patch.ruc = ruc
+      if (Object.keys(patch).length > 0) return base.update(match.id, patch)
       return match
     }
-    return base.create({ name: trimmed, phone: phone || null })
+    return base.create({ name: trimmed, phone: phone || null, ruc: ruc || null })
   },
 }
