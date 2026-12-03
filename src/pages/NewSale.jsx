@@ -568,7 +568,7 @@ export default function NewSale() {
         {/* ═════════════════════════════════════════════════════════
             0. INSTITUTIONAL HEADER BAR
            ═════════════════════════════════════════════════════════ */}
-        <div className="bg-white dark:bg-[#141417] rounded-xl border border-slate-200/90 dark:border-zinc-800/90 p-3 sm:p-4.5 shadow-xs flex flex-col md:flex-row md:items-center justify-between gap-3 sm:gap-3.5">
+        <div className="bg-white dark:bg-[#141417] rounded-2xl border border-slate-200/90 dark:border-zinc-800/90 border-t-2 border-t-[#1B4FD8] p-3.5 sm:p-5 shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-3 sm:gap-4">
           {/* Left: Back button & Breadcrumbs & Title */}
           <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
             <button
@@ -795,13 +795,17 @@ export default function NewSale() {
           </div>
 
           {/* Desktop Full Grid (>= md: unchanged) */}
+          {/* Desktop Full Grid (>= md) */}
           <div className="hidden md:block">
-            <div className="flex items-center justify-between pb-2.5 mb-3 border-b border-slate-100 dark:border-zinc-800 text-xs">
+            <div className="flex items-center justify-between pb-3 mb-3.5 border-b border-slate-100 dark:border-zinc-800 text-xs">
               <div className="flex items-center gap-2">
-                <span className="text-[10px] font-bold text-slate-400 dark:text-zinc-500 uppercase tracking-wider">
+                <span className="w-5 h-5 rounded-md bg-blue-50 dark:bg-blue-950/50 text-[#1B4FD8] dark:text-blue-400 font-black text-[10px] flex items-center justify-center border border-blue-200/60 dark:border-blue-800/50">
+                  1
+                </span>
+                <span className="text-[11px] font-bold text-slate-700 dark:text-zinc-200 uppercase tracking-wider">
                   DATOS DEL ADQUIRIENTE / CLIENTE
                 </span>
-                <span className="text-[10px] font-mono px-1.5 py-0.2 rounded bg-slate-100 dark:bg-zinc-800 text-slate-600 dark:text-zinc-400">
+                <span className="text-[10px] font-mono font-bold px-2 py-0.5 rounded-md bg-slate-100 dark:bg-zinc-800 text-slate-600 dark:text-zinc-400 border border-slate-200/70 dark:border-zinc-700">
                   SERIE {serie}
                 </span>
               </div>
@@ -813,9 +817,9 @@ export default function NewSale() {
                     setClientPickerSearch('')
                     setClientPickerOpen(true)
                   }}
-                  className="text-xs font-semibold text-slate-700 dark:text-zinc-300 hover:text-slate-900 dark:hover:text-white flex items-center gap-1.5 cursor-pointer"
+                  className="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 dark:bg-zinc-800 dark:hover:bg-zinc-700 text-slate-700 dark:text-zinc-200 text-[11px] font-semibold flex items-center gap-1.5 transition-colors cursor-pointer"
                 >
-                  <Search size={13} className="text-slate-400" />
+                  <Search size={12} />
                   <span>{selectedClientId ? 'Cambiar cliente registrado' : 'Buscar en directorio…'}</span>
                 </button>
               )}
@@ -904,11 +908,16 @@ export default function NewSale() {
            ═════════════════════════════════════════════════════════ */}
         <div className="bg-white dark:bg-[#141417] rounded-xl border border-slate-200/90 dark:border-zinc-800/90 overflow-hidden shadow-xs">
           {/* Table Header Bar */}
-          <div className="py-2.5 px-3.5 sm:px-4 bg-slate-50/90 dark:bg-zinc-800/70 border-b border-slate-200/80 dark:border-zinc-800 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 text-xs">
+          <div className="py-3 px-3.5 sm:px-4 bg-slate-50/90 dark:bg-zinc-800/70 border-b border-slate-200/80 dark:border-zinc-800 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 text-xs">
             <div className="flex items-center justify-between sm:justify-start gap-2">
-              <span className="text-[10px] font-bold text-slate-400 dark:text-zinc-500 uppercase tracking-wider">
-                DETALLE DE MERCADERÍA FACTURADA
-              </span>
+              <div className="flex items-center gap-2">
+                <span className="hidden sm:flex w-5 h-5 rounded-md bg-blue-50 dark:bg-blue-950/50 text-[#1B4FD8] dark:text-blue-400 font-black text-[10px] items-center justify-center border border-blue-200/60 dark:border-blue-800/50">
+                  2
+                </span>
+                <span className="text-[10.5px] sm:text-[11px] font-bold text-slate-700 dark:text-zinc-200 uppercase tracking-wider">
+                  DETALLE DE MERCADERÍA FACTURADA
+                </span>
+              </div>
               <span className="text-[11px] text-slate-500 dark:text-zinc-400 font-mono font-medium shrink-0">
                 ({items.length} {items.length === 1 ? 'línea' : 'líneas'} · {totalUnits} {totalUnits === 1 ? 'ud.' : 'uds.'})
               </span>
@@ -1504,18 +1513,23 @@ export default function NewSale() {
           </div>
 
           {/* RIGHT: FINANCIAL LIQUIDATION & EMISSION (COL 5) */}
-          <div className="lg:col-span-5 bg-white dark:bg-[#141417] rounded-xl border border-slate-200/90 dark:border-zinc-800/90 p-4 shadow-xs flex flex-col justify-between space-y-3.5">
+          <div className="lg:col-span-5 bg-white dark:bg-[#141417] rounded-2xl border border-slate-200/90 dark:border-zinc-800/90 p-4 sm:p-5 shadow-sm flex flex-col justify-between space-y-4">
             <div>
-              <div className="flex items-center justify-between pb-2.5 border-b border-slate-100 dark:border-zinc-800 text-xs">
-                <span className="text-[10px] font-bold text-slate-400 dark:text-zinc-500 uppercase tracking-wider">
-                  LIQUIDACIÓN TRIBUTARIA
-                </span>
-                <span className="font-mono text-[11px] font-bold text-slate-500 dark:text-zinc-400">
+              <div className="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-zinc-800 text-xs">
+                <div className="flex items-center gap-2">
+                  <span className="w-5 h-5 rounded-md bg-slate-900 dark:bg-white text-white dark:text-slate-900 font-black text-[10px] flex items-center justify-center">
+                    $
+                  </span>
+                  <span className="text-[11px] font-bold text-slate-700 dark:text-zinc-200 uppercase tracking-wider">
+                    LIQUIDACIÓN TRIBUTARIA
+                  </span>
+                </div>
+                <span className="font-mono text-[10.5px] font-bold px-2 py-0.5 rounded-md bg-slate-100 dark:bg-zinc-800 text-slate-600 dark:text-zinc-300">
                   PEN (S/)
                 </span>
               </div>
 
-              <div className="space-y-2 pt-2.5 text-xs">
+              <div className="space-y-2.5 pt-3 text-xs">
                 <div className="flex justify-between items-center text-slate-600 dark:text-zinc-400">
                   <span>Subtotal / Op. Gravada:</span>
                   <span className="font-mono font-bold text-slate-900 dark:text-white">{fmt(netAmount)}</span>
@@ -1526,8 +1540,8 @@ export default function NewSale() {
                 </div>
                 <div className="flex justify-between items-center text-slate-600 dark:text-zinc-400">
                   <span>Descuento Global (S/):</span>
-                  <div className="relative w-24">
-                    <span className="absolute left-2 top-1/2 -translate-y-1/2 text-slate-400 font-mono text-xs">S/</span>
+                  <div className="relative w-28">
+                    <span className="absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400 font-mono text-xs">S/</span>
                     <input
                       type="number"
                       step="0.01"
@@ -1535,22 +1549,22 @@ export default function NewSale() {
                       value={discount}
                       onChange={(e) => setDiscount(e.target.value)}
                       placeholder="0.00"
-                      className="w-full bg-slate-50 dark:bg-zinc-800 border border-slate-200 dark:border-zinc-700 rounded-lg pl-6 pr-2 py-0.5 text-right font-mono font-bold text-xs text-amber-600 outline-none focus:border-slate-900"
+                      className="w-full bg-slate-50 dark:bg-zinc-800 border border-slate-200 dark:border-zinc-700 rounded-lg pl-7 pr-2.5 py-1 text-right font-mono font-bold text-xs text-amber-600 outline-none focus:border-[#1B4FD8]"
                     />
                   </div>
                 </div>
 
-                {/* Financial Total Banner */}
-                <div className="mt-3 p-3.5 rounded-xl bg-blue-50/80 dark:bg-blue-950/25 border border-blue-200/90 dark:border-blue-900/40 shadow-xs">
-                  <div className="flex justify-between items-baseline">
-                    <span className="text-[11px] font-mono font-bold uppercase tracking-wider text-slate-600 dark:text-zinc-300">
+                {/* Executive Dark-Navy Total Banner */}
+                <div className="mt-3 p-4 rounded-2xl bg-gradient-to-br from-slate-900 via-slate-900 to-indigo-950 text-white shadow-lg border border-slate-800">
+                  <div className="flex justify-between items-baseline gap-2">
+                    <span className="text-[10.5px] font-mono font-bold uppercase tracking-widest text-indigo-300">
                       TOTAL A COBRAR
                     </span>
-                    <span className="text-2xl sm:text-3xl font-black font-mono text-[#1B4FD8] dark:text-blue-400 tracking-tight">
+                    <span className="text-2xl sm:text-3xl font-black font-mono text-white tracking-tight">
                       {fmt(total)}
                     </span>
                   </div>
-                  <div className="mt-1.5 pt-1.5 border-t border-blue-200/60 dark:border-blue-900/40 text-[10px] font-mono font-semibold text-slate-500 dark:text-zinc-400 truncate">
+                  <div className="mt-2 pt-2 border-t border-white/10 text-[10px] font-mono font-medium text-slate-300 truncate">
                     {numberToWordsPE(total)}
                   </div>
                 </div>
@@ -1558,9 +1572,9 @@ export default function NewSale() {
             </div>
 
             {error && (
-              <div className="p-2.5 rounded-lg bg-rose-50 dark:bg-rose-950/30 border border-rose-200 dark:border-rose-900/50 text-rose-700 dark:text-rose-300 text-xs flex items-center gap-2">
-                <AlertCircle size={15} className="shrink-0 text-rose-600" />
-                <span className="truncate">{error}</span>
+              <div className="p-3 rounded-xl bg-rose-50 dark:bg-rose-950/30 border border-rose-200 dark:border-rose-900/50 text-rose-700 dark:text-rose-300 text-xs flex items-start gap-2">
+                <AlertCircle size={15} className="shrink-0 text-rose-600 mt-0.5" />
+                <span className="leading-snug">{error}</span>
               </div>
             )}
 
@@ -1570,7 +1584,7 @@ export default function NewSale() {
                 type="submit"
                 disabled={isProcessing}
                 onClick={handleSubmit}
-                className="w-full py-3.5 rounded-xl bg-[#1B4FD8] hover:bg-[#163FBF] text-white font-bold text-xs sm:text-sm shadow-md shadow-blue-600/25 transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50 active:scale-98"
+                className="w-full py-3.5 rounded-xl bg-gradient-to-r from-[#1B4FD8] to-[#1342B2] hover:from-[#163FBF] hover:to-[#0F3696] text-white font-bold text-xs sm:text-sm shadow-lg shadow-blue-600/25 transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50 active:scale-98"
                 title="Emitir comprobante [F2]"
               >
                 {isProcessing ? (
