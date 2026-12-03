@@ -100,6 +100,7 @@ export default function CashClosingModal({ open, onClose, sales = [], company = 
   const expectedCash = aperturaNum + breakdown.efectivo
   const countedNum = countedCash !== '' ? Number(countedCash) : null
   const difference = countedNum !== null ? countedNum - expectedCash : null
+  const isExact = difference !== null && Math.abs(difference) < 0.01
 
   // Guardar cierre en historial local
   const handleSaveClosing = () => {
