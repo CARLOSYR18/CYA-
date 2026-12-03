@@ -891,21 +891,21 @@ export default function NewSale() {
            ═════════════════════════════════════════════════════════ */}
         <div className="bg-white dark:bg-[#141417] rounded-xl border border-slate-200/90 dark:border-zinc-800/90 overflow-hidden shadow-xs">
           {/* Table Header Bar */}
-          <div className="py-2.5 px-4 bg-slate-50/90 dark:bg-zinc-800/70 border-b border-slate-200/80 dark:border-zinc-800 flex items-center justify-between text-xs">
-            <div className="flex items-center gap-2">
+          <div className="py-2.5 px-3.5 sm:px-4 bg-slate-50/90 dark:bg-zinc-800/70 border-b border-slate-200/80 dark:border-zinc-800 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 text-xs">
+            <div className="flex items-center justify-between sm:justify-start gap-2">
               <span className="text-[10px] font-bold text-slate-400 dark:text-zinc-500 uppercase tracking-wider">
                 DETALLE DE MERCADERÍA FACTURADA
               </span>
-              <span className="text-[11px] text-slate-500 dark:text-zinc-400 font-mono font-medium">
-                ({items.length} {items.length === 1 ? 'línea' : 'líneas'} · {totalUnits} {totalUnits === 1 ? 'unidad' : 'unidades'})
+              <span className="text-[11px] text-slate-500 dark:text-zinc-400 font-mono font-medium shrink-0">
+                ({items.length} {items.length === 1 ? 'línea' : 'líneas'} · {totalUnits} {totalUnits === 1 ? 'ud.' : 'uds.'})
               </span>
             </div>
 
-            <div className="flex items-center gap-1.5 sm:gap-2">
+            <div className="grid grid-cols-2 sm:flex items-center gap-2 w-full sm:w-auto">
               <button
                 type="button"
                 onClick={() => setScannerOpen(true)}
-                className="px-2 sm:px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs flex items-center gap-1 sm:gap-1.5 shadow-xs transition-all cursor-pointer active:scale-95"
+                className="px-2.5 sm:px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs flex items-center justify-center gap-1.5 shadow-xs transition-all cursor-pointer active:scale-95"
                 title="Escanear código de barras con cámara o pistola [F4]"
               >
                 <ScanBarcode size={13} strokeWidth={2.5} />
@@ -916,7 +916,7 @@ export default function NewSale() {
               <button
                 type="button"
                 onClick={addItemRow}
-                className="px-2 sm:px-3 py-1.5 rounded-lg bg-[#1B4FD8] hover:bg-[#163FBF] text-white font-bold text-xs flex items-center gap-1 sm:gap-1.5 shadow-xs transition-all cursor-pointer active:scale-95"
+                className="px-2.5 sm:px-3 py-1.5 rounded-lg bg-[#1B4FD8] hover:bg-[#163FBF] text-white font-bold text-xs flex items-center justify-center gap-1.5 shadow-xs transition-all cursor-pointer active:scale-95"
                 title="Agregar fila de producto [F3]"
               >
                 <Plus size={13} strokeWidth={2.5} />
@@ -1374,15 +1374,15 @@ export default function NewSale() {
                   {paymentMethod === 'efectivo' && (
                     <div className="p-3 rounded-lg bg-slate-50/90 dark:bg-zinc-800/50 border border-slate-200 dark:border-zinc-700/80 space-y-2.5">
                       {/* Fast Bill Denominations */}
-                      <div className="flex items-center justify-between text-xs">
+                      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
                         <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">
                           BILLETES RÁPIDOS:
                         </span>
-                        <div className="flex items-center gap-1 flex-wrap">
+                        <div className="grid grid-cols-5 sm:flex items-center gap-1.5 w-full sm:w-auto">
                           <button
                             type="button"
                             onClick={() => handleQuickCash(total > 0 ? total.toFixed(2) : 0)}
-                            className="px-2 py-0.5 rounded text-[11px] font-mono font-bold bg-white dark:bg-zinc-800 border border-slate-200 dark:border-zinc-700 text-slate-700 dark:text-zinc-300 hover:bg-slate-100 cursor-pointer shadow-2xs"
+                            className="px-1.5 sm:px-2 py-1 sm:py-0.5 rounded text-[10.5px] sm:text-[11px] font-mono font-bold bg-white dark:bg-zinc-800 border border-slate-200 dark:border-zinc-700 text-slate-700 dark:text-zinc-300 hover:bg-slate-100 cursor-pointer shadow-2xs text-center whitespace-nowrap"
                           >
                             Exacto
                           </button>
@@ -1391,7 +1391,7 @@ export default function NewSale() {
                               key={b}
                               type="button"
                               onClick={() => handleQuickCash(b)}
-                              className="px-2 py-0.5 rounded text-[11px] font-mono font-bold bg-white dark:bg-zinc-800 border border-slate-200 dark:border-zinc-700 text-slate-700 dark:text-zinc-300 hover:bg-slate-100 cursor-pointer shadow-2xs"
+                              className="px-1.5 sm:px-2 py-1 sm:py-0.5 rounded text-[10.5px] sm:text-[11px] font-mono font-bold bg-white dark:bg-zinc-800 border border-slate-200 dark:border-zinc-700 text-slate-700 dark:text-zinc-300 hover:bg-slate-100 cursor-pointer shadow-2xs text-center whitespace-nowrap"
                             >
                               S/ {b}
                             </button>
