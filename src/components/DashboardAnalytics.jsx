@@ -313,30 +313,30 @@ export default function DashboardAnalytics({
     <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
       
       {/* ─── CARD 1: ACTIVIDAD OPERATIVA & MOVIMIENTOS (8 COLS) ─── */}
-      <div className="lg:col-span-7 xl:col-span-8 bg-white dark:bg-[#121420] rounded-2xl sm:rounded-3xl border border-slate-200/90 dark:border-white/10 p-4 sm:p-6 shadow-[0_1px_3px_0_rgba(15,23,42,0.04),0_6px_20px_-3px_rgba(15,23,42,0.06)] flex flex-col justify-between transition-all">
+      <div className="lg:col-span-7 xl:col-span-8 bg-white dark:bg-[#121420] rounded-2xl sm:rounded-3xl border border-slate-200/90 dark:border-white/10 p-3.5 sm:p-6 shadow-[0_1px_3px_0_rgba(15,23,42,0.04),0_6px_20px_-3px_rgba(15,23,42,0.06)] flex flex-col justify-between transition-all">
         
         {/* Header Row: Title & View Switcher */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-slate-100 dark:border-white/5">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-2xl bg-indigo-50 dark:bg-indigo-500/10 border border-indigo-200/80 dark:border-indigo-500/20 text-indigo-600 dark:text-indigo-400 flex items-center justify-center shrink-0 shadow-2xs">
-              <ArrowLeftRight size={18} />
+            <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-2xl bg-indigo-50 dark:bg-indigo-500/10 border border-indigo-200/80 dark:border-indigo-500/20 text-indigo-600 dark:text-indigo-400 flex items-center justify-center shrink-0 shadow-2xs">
+              <ArrowLeftRight size={17} />
             </div>
             <div>
-              <h2 className="text-base sm:text-lg font-extrabold text-slate-900 dark:text-white tracking-tight leading-tight">
+              <h2 className="text-[15px] sm:text-lg font-extrabold text-slate-900 dark:text-white tracking-tight leading-tight">
                 Flujo Operativo de Almacén & Despachos
               </h2>
-              <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5 font-medium">
+              <p className="text-[11px] sm:text-xs text-slate-500 dark:text-slate-400 mt-0.5 font-medium">
                 Monitoreo de ingresos físicos, ventas y rotación semanal.
               </p>
             </div>
           </div>
 
           {/* Clean Segmented Toggle */}
-          <div className="inline-flex items-center self-start sm:self-auto bg-slate-100 dark:bg-white/5 p-1 rounded-xl border border-slate-200/80 dark:border-white/10 shadow-2xs">
+          <div className="w-full sm:w-auto grid grid-cols-2 sm:inline-flex items-center bg-slate-100 dark:bg-white/5 p-1 rounded-xl border border-slate-200/80 dark:border-white/10 shadow-2xs">
             <button
               type="button"
               onClick={() => setActiveTab('almacen')}
-              className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5 ${
+              className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer flex items-center justify-center gap-1.5 ${
                 activeTab === 'almacen'
                   ? 'bg-white dark:bg-indigo-600 text-slate-900 dark:text-white shadow-xs'
                   : 'text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
@@ -348,7 +348,7 @@ export default function DashboardAnalytics({
             <button
               type="button"
               onClick={() => setActiveTab('ventas')}
-              className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5 ${
+              className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer flex items-center justify-center gap-1.5 ${
                 activeTab === 'ventas'
                   ? 'bg-white dark:bg-indigo-600 text-slate-900 dark:text-white shadow-xs'
                   : 'text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
