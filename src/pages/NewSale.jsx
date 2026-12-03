@@ -17,6 +17,7 @@ import { useBarcodeGun } from '../hooks/useBarcodeGun'
 import { playScanSuccess, playScanError } from '../utils/audioFeedback'
 import { salesService } from '../services/salesService'
 import { productsService } from '../services/productsService'
+import { categoriesService } from '../services/categoriesService'
 import { clientsService } from '../services/clientsService'
 import { usersService } from '../services/usersService'
 import { companySettingsService } from '../services/companySettingsService'
@@ -41,10 +42,16 @@ export default function NewSale() {
 
   // Backend Data
   const [products, setProducts] = useState([])
+  const [categories, setCategories] = useState([])
   const [clients, setClients] = useState([])
   const [sellers, setSellers] = useState([])
   const [company, setCompany] = useState(null)
   const [loadingData, setLoadingData] = useState(true)
+  const [catalogSearch, setCatalogSearch] = useState('')
+  const [selectedCategoryId, setSelectedCategoryId] = useState('ALL')
+  const [activeRowIdx, setActiveRowIdx] = useState(0)
+  const [keypadMode, setKeypadMode] = useState('qty') // 'qty' | 'price' | 'cash'
+  const [desktopClientExpanded, setDesktopClientExpanded] = useState(false)
   const [shiftStatus, setShiftStatus] = useState(() => getShiftStatus(getTodayDateStr()))
 
   useEffect(() => {
@@ -210,13 +217,15 @@ export default function NewSale() {
     async function init() {
       setLoadingData(true)
       try {
-        const [p, c, u, comp] = await Promise.all([
+        const [p, cats, c, u, comp] = await Promise.all([
           productsService.list().catch(() => []),
+          categoriesService.list().catch(() => []),
           clientsService.list().catch(() => []),
           usersService.list().catch(() => []),
           companySettingsService.get().catch(() => null)
         ])
         setProducts(p || [])
+        setCategories(cats || [])
         setClients(c || [])
         setSellers(u || [])
         setCompany(comp || null)
@@ -268,8 +277,84 @@ export default function NewSale() {
   }, [])
 
   const removeItemRow = (idx) => {
-    if (items.length <= 1) return
+    if (items.length <= 1) {
+      setItems([{ product_id: '', quantity: 1, unit_price: '' }])
+      setActiveRowIdx(0)
+      return
+    }
     setItems(items.filter((_, i) => i !== idx))
+    setActiveRowIdx((prev) => Math.max(0, prev >= idx ? prev - 1 : prev))
+  }
+
+  const addProductToCart = useCallback((prod) => {
+    if (!prod || Number(prod.stock) <= 0) return
+    setError('')
+    setItems((prev) => {
+      const existingIdx = prev.findIndex((it) => it.product_id === prod.id)
+      if (existingIdx !== -1) {
+        setActiveRowIdx(existingIdx)
+        return prev.map((it, idx) =>
+          idx === existingIdx
+            ? { ...it, quantity: (Number(it.quantity) || 0) + 1 }
+            : it
+        )
+      }
+      if (prev.length === 1 && !prev[0].product_id) {
+        setActiveRowIdx(0)
+        return [{
+          product_id: prod.id,
+          quantity: 1,
+          unit_price: prod.sale_price !== undefined ? prod.sale_price : ''
+        }]
+      }
+      setActiveRowIdx(prev.length)
+      return [
+        ...prev,
+        {
+          product_id: prod.id,
+          quantity: 1,
+          unit_price: prod.sale_price !== undefined ? prod.sale_price : ''
+        }
+      ]
+    })
+  }, [])
+
+  const filteredCatalogProducts = useMemo(() => {
+    return products.filter((p) => {
+      if (selectedCategoryId !== 'ALL' && p.category_id !== selectedCategoryId) return false
+      if (!catalogSearch.trim()) return true
+      const q = catalogSearch.toLowerCase().trim()
+      return (
+        (p.name || '').toLowerCase().includes(q) ||
+        (p.sku || '').toLowerCase().includes(q)
+      )
+    })
+  }, [products, selectedCategoryId, catalogSearch])
+
+  const handleKeypadPress = (key) => {
+    if (keypadMode === 'cash') {
+      if (key === 'C') return setCashReceived('')
+      if (key === 'BACK') return setCashReceived((prev) => String(prev || '').slice(0, -1))
+      if (key === '.' && String(cashReceived || '').includes('.')) return
+      setCashReceived((prev) => `${prev || ''}${key}`)
+      return
+    }
+    const target = items[activeRowIdx]
+    if (!target || !target.product_id) return
+    const field = keypadMode === 'qty' ? 'quantity' : 'unit_price'
+    const currentStr = String(target[field] ?? '')
+    if (key === 'C') {
+      updateItem(activeRowIdx, { [field]: keypadMode === 'qty' ? 1 : 0 })
+      return
+    }
+    if (key === 'BACK') {
+      const next = currentStr.slice(0, -1)
+      updateItem(activeRowIdx, { [field]: next === '' ? (keypadMode === 'qty' ? 1 : '') : next })
+      return
+    }
+    if (key === '.' && currentStr.includes('.')) return
+    const nextVal = currentStr === '0' && key !== '.' ? key : `${currentStr}${key}`
+    updateItem(activeRowIdx, { [field]: nextVal })
   }
 
   const updateItem = (idx, patch) => {
@@ -660,6 +745,424 @@ export default function NewSale() {
           </div>
         </div>
 
+        {/* ═════════════════════════════════════════════════════════
+            DESKTOP TPV TERMINAL (>= lg): 3-ZONE PROFESSIONAL POS
+           ═════════════════════════════════════════════════════════ */}
+        <div className="hidden lg:grid lg:grid-cols-12 gap-3.5 items-stretch">
+          {/* ZONA 1 (5 COLS): TICKET DE VENTA + CLIENTE + TOTAL */}
+          <div className="lg:col-span-5 bg-white dark:bg-[#141417] rounded-2xl border border-slate-200/90 dark:border-zinc-800/90 shadow-sm flex flex-col justify-between overflow-hidden">
+            {/* Cliente compacto arriba */}
+            <div className="p-3 bg-slate-50/90 dark:bg-zinc-800/60 border-b border-slate-200/80 dark:border-zinc-800">
+              <div className="flex items-center justify-between gap-2">
+                <div className="flex items-center gap-2 min-w-0">
+                  <div className="w-7 h-7 rounded-lg bg-[#1B4FD8]/10 text-[#1B4FD8] dark:text-blue-400 flex items-center justify-center shrink-0">
+                    <User size={14} />
+                  </div>
+                  <div className="min-w-0">
+                    <div className="flex items-center gap-1.5">
+                      <span className="text-xs font-bold text-slate-900 dark:text-white truncate">
+                        {clientName || 'Consumidor Final'}
+                      </span>
+                      <span className="text-[9.5px] font-mono font-bold px-1.5 py-0.2 rounded bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-700 text-slate-500">
+                        {serie}
+                      </span>
+                    </div>
+                    <p className="text-[10px] text-slate-500 font-mono truncate">
+                      {clientDoc ? `${docType === 'FACTURA' ? 'RUC' : 'DNI'}: ${clientDoc}` : 'Cliente General'}
+                      {clientContactPhone ? ` · ${clientContactPhone}` : ''}
+                    </p>
+                  </div>
+                </div>
+                <div className="flex items-center gap-1 shrink-0">
+                  {clients.length > 0 && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setClientPickerSearch('')
+                        setClientPickerOpen(true)
+                      }}
+                      className="p-1.5 rounded-lg bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-700 text-slate-600 hover:bg-slate-100 cursor-pointer"
+                      title="Buscar cliente"
+                    >
+                      <Search size={12} />
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => setDesktopClientExpanded((v) => !v)}
+                    className="px-2 py-1 rounded-lg bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-700 text-[11px] font-bold text-[#1B4FD8] cursor-pointer"
+                  >
+                    {desktopClientExpanded ? 'Listo ✓' : 'Editar'}
+                  </button>
+                </div>
+              </div>
+
+              {desktopClientExpanded && (
+                <div className="mt-2.5 pt-2.5 border-t border-slate-200/70 dark:border-zinc-700/70 grid grid-cols-2 gap-2 text-xs">
+                  <input
+                    type="text"
+                    maxLength={docType === 'FACTURA' ? 11 : 12}
+                    value={clientDoc}
+                    onChange={(e) => setClientDoc(e.target.value.replace(/\D/g, ''))}
+                    placeholder={docType === 'FACTURA' ? 'RUC (11 dígitos)' : 'DNI / Doc'}
+                    className="bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-700 rounded-lg px-2 py-1 text-xs font-mono outline-none focus:border-[#1B4FD8]"
+                  />
+                  <input
+                    type="text"
+                    maxLength={15}
+                    value={clientContactPhone}
+                    onChange={(e) => setClientContactPhone(e.target.value)}
+                    placeholder="Teléfono"
+                    className="bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-700 rounded-lg px-2 py-1 text-xs font-mono outline-none focus:border-[#1B4FD8]"
+                  />
+                  <input
+                    type="text"
+                    value={clientName}
+                    onChange={(e) => {
+                      setClientName(e.target.value)
+                      setSelectedClientId('')
+                    }}
+                    placeholder={docType === 'FACTURA' ? 'Razón Social *' : 'Nombre del cliente *'}
+                    className="col-span-2 bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-700 rounded-lg px-2 py-1 text-xs outline-none focus:border-[#1B4FD8]"
+                  />
+                </div>
+              )}
+            </div>
+
+            {/* Tabla del Ticket (estilo TPV clásico) */}
+            <div className="flex-1 overflow-y-auto max-h-[330px] min-h-[250px]">
+              <table className="w-full text-left border-collapse text-xs">
+                <thead className="sticky top-0 z-10 bg-slate-100/95 dark:bg-zinc-800 text-[10px] font-bold uppercase tracking-wider text-slate-500 border-b border-slate-200 dark:border-zinc-700">
+                  <tr>
+                    <th className="py-2 px-3">Descripción</th>
+                    <th className="py-2 px-2 text-center w-16">Uds</th>
+                    <th className="py-2 px-2 text-right w-20">Precio</th>
+                    <th className="py-2 px-3 text-right w-24">Total</th>
+                    <th className="py-2 px-1 w-7"></th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100 dark:divide-zinc-800">
+                  {!items.some((i) => i.product_id) ? (
+                    <tr>
+                      <td colSpan={5} className="py-12 text-center text-slate-400 text-xs">
+                        <Package size={24} className="mx-auto mb-1.5 opacity-40" />
+                        Toca un artículo del catálogo derecho para agregarlo
+                      </td>
+                    </tr>
+                  ) : (
+                    items.map((it, idx) => {
+                      if (!it.product_id) return null
+                      const prod = products.find((p) => p.id === it.product_id)
+                      const lineSub = (Number(it.quantity) || 0) * (Number(it.unit_price) || 0)
+                      const isActive = activeRowIdx === idx
+                      return (
+                        <tr
+                          key={`${it.product_id}-${idx}`}
+                          onClick={() => setActiveRowIdx(idx)}
+                          className={`cursor-pointer transition-colors ${
+                            isActive
+                              ? 'bg-blue-50/90 dark:bg-blue-950/30'
+                              : 'hover:bg-slate-50 dark:hover:bg-zinc-800/40'
+                          }`}
+                        >
+                          <td className="py-2 px-3">
+                            <p className="font-bold text-slate-900 dark:text-white truncate max-w-[155px]">{prod?.name || 'Producto'}</p>
+                            <p className="text-[10px] font-mono text-slate-400">{prod?.sku || '—'}</p>
+                          </td>
+                          <td className="py-2 px-2 text-center font-mono font-bold text-slate-800 dark:text-zinc-200">
+                            {it.quantity}
+                          </td>
+                          <td className="py-2 px-2 text-right font-mono text-slate-600 dark:text-zinc-300">
+                            {Number(it.unit_price || 0).toFixed(2)}
+                          </td>
+                          <td className="py-2 px-3 text-right font-mono font-black text-slate-900 dark:text-white">
+                            {fmt(lineSub)}
+                          </td>
+                          <td className="py-2 px-1 text-center">
+                            <button
+                              type="button"
+                              onClick={(e) => {
+                                e.stopPropagation()
+                                removeItemRow(idx)
+                              }}
+                              className="p-1 text-slate-400 hover:text-rose-600 cursor-pointer"
+                              title="Quitar línea"
+                            >
+                              <Trash2 size={13} />
+                            </button>
+                          </td>
+                        </tr>
+                      )
+                    })
+                  )}
+                </tbody>
+              </table>
+            </div>
+
+            {/* Footer del Ticket: Totales y Cobrar */}
+            <div className="p-3.5 bg-slate-50/90 dark:bg-zinc-900/60 border-t border-slate-200 dark:border-zinc-800 space-y-2.5">
+              <div className="flex items-center justify-between text-[11px] text-slate-500 font-mono">
+                <span>Gravado: <strong className="text-slate-800 dark:text-zinc-200">{fmt(netAmount)}</strong></span>
+                <span>IGV: <strong className="text-slate-800 dark:text-zinc-200">{fmt(igvAmount)}</strong></span>
+                <div className="flex items-center gap-1">
+                  <span>Desc:</span>
+                  <input
+                    type="number"
+                    step="0.01"
+                    min="0"
+                    value={discount}
+                    onChange={(e) => setDiscount(e.target.value)}
+                    placeholder="0.00"
+                    className="w-16 bg-white dark:bg-zinc-800 border border-slate-200 dark:border-zinc-700 rounded px-1.5 py-0.5 text-right font-bold text-amber-600 outline-none"
+                  />
+                </div>
+              </div>
+
+              <div className="flex items-center justify-between px-3.5 py-2.5 rounded-xl bg-slate-900 text-white">
+                <span className="text-[11px] font-mono font-bold uppercase tracking-wider text-slate-300">
+                  TOTAL
+                </span>
+                <span className="text-2xl font-black font-mono tracking-tight">
+                  {fmt(total)}
+                </span>
+              </div>
+
+              {error && (
+                <div className="p-2 rounded-lg bg-rose-50 border border-rose-200 text-rose-700 text-[11px] flex items-start gap-1.5">
+                  <AlertCircle size={13} className="shrink-0 mt-0.5" />
+                  <span>{error}</span>
+                </div>
+              )}
+
+              <div className="grid grid-cols-3 gap-2">
+                <button
+                  type="button"
+                  onClick={() => setItems([{ product_id: '', quantity: 1, unit_price: '' }])}
+                  className="py-2.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 font-bold text-xs cursor-pointer"
+                >
+                  Vaciar
+                </button>
+                <button
+                  type="submit"
+                  disabled={isProcessing}
+                  onClick={handleSubmit}
+                  className="col-span-2 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs shadow-sm flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50"
+                >
+                  <Check size={15} strokeWidth={3} />
+                  <span>{isProcessing ? 'Emitiendo…' : 'Cobrar / Emitir [F2]'}</span>
+                </button>
+              </div>
+            </div>
+          </div>
+
+          {/* ZONA 2 (3 COLS): TECLADO NUMÉRICO TPV Y MEDIO DE PAGO */}
+          <div className="lg:col-span-3 bg-white dark:bg-[#141417] rounded-2xl border border-slate-200/90 dark:border-zinc-800/90 p-3 shadow-sm flex flex-col justify-between gap-2.5">
+            {/* Selector de modo del teclado */}
+            <div className="grid grid-cols-3 gap-1 p-1 rounded-xl bg-slate-100 dark:bg-zinc-800 text-[11px] font-bold">
+              {[
+                { id: 'qty', label: 'Uds.' },
+                { id: 'price', label: 'Precio' },
+                { id: 'cash', label: 'Efectivo' },
+              ].map((m) => (
+                <button
+                  key={m.id}
+                  type="button"
+                  onClick={() => setKeypadMode(m.id)}
+                  className={`py-1.5 rounded-lg cursor-pointer transition ${
+                    keypadMode === m.id
+                      ? 'bg-slate-900 text-white dark:bg-white dark:text-slate-900 shadow-2xs'
+                      : 'text-slate-600 dark:text-zinc-300'
+                  }`}
+                >
+                  {m.label}
+                </button>
+              ))}
+            </div>
+
+            {/* Teclado Numérico TPV */}
+            <div className="grid grid-cols-3 gap-1.5">
+              {['7', '8', '9', '4', '5', '6', '1', '2', '3', '.', '0', 'BACK'].map((k) => (
+                <button
+                  key={k}
+                  type="button"
+                  onClick={() => handleKeypadPress(k)}
+                  className="h-11 rounded-xl bg-slate-800 hover:bg-slate-700 active:scale-95 text-white font-mono font-bold text-sm flex items-center justify-center cursor-pointer transition shadow-2xs"
+                >
+                  {k === 'BACK' ? '⌫' : k}
+                </button>
+              ))}
+              <button
+                type="button"
+                onClick={() => handleKeypadPress('C')}
+                className="col-span-3 h-9 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-mono font-bold text-xs cursor-pointer transition"
+              >
+                C (Limpiar {keypadMode === 'qty' ? 'cantidad' : keypadMode === 'price' ? 'precio' : 'efectivo'})
+              </button>
+            </div>
+
+            {/* Condición y Medio de Pago */}
+            <div className="pt-2 border-t border-slate-100 dark:border-zinc-800 space-y-2">
+              <div className="grid grid-cols-2 gap-1 text-[10.5px] font-bold">
+                <button
+                  type="button"
+                  onClick={() => setPaymentStatus('pagado')}
+                  className={`py-1.5 rounded-lg cursor-pointer ${
+                    paymentStatus === 'pagado' ? 'bg-[#1B4FD8] text-white' : 'bg-slate-100 text-slate-600'
+                  }`}
+                >
+                  Al Contado
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setPaymentStatus('pendiente')}
+                  className={`py-1.5 rounded-lg cursor-pointer ${
+                    paymentStatus === 'pendiente' ? 'bg-amber-600 text-white' : 'bg-slate-100 text-slate-600'
+                  }`}
+                >
+                  A Crédito
+                </button>
+              </div>
+
+              {paymentStatus === 'pagado' ? (
+                <>
+                  <div className="grid grid-cols-3 gap-1 text-[10px] font-bold">
+                    {[
+                      { id: 'efectivo', label: 'Efectivo' },
+                      { id: 'yape', label: 'Yape' },
+                      { id: 'plin', label: 'Plin' },
+                      { id: 'transferencia', label: 'Transf.' },
+                      { id: 'tarjeta', label: 'POS' },
+                    ].map((pm) => (
+                      <button
+                        key={pm.id}
+                        type="button"
+                        onClick={() => setPaymentMethod(pm.id)}
+                        className={`py-1.5 rounded-lg border cursor-pointer ${
+                          paymentMethod === pm.id
+                            ? 'bg-emerald-600 border-emerald-600 text-white'
+                            : 'bg-slate-50 border-slate-200 text-slate-700'
+                        }`}
+                      >
+                        {pm.label}
+                      </button>
+                    ))}
+                  </div>
+                  {paymentMethod === 'efectivo' && (
+                    <div className="p-2 rounded-lg bg-slate-50 dark:bg-zinc-800/60 border border-slate-200 dark:border-zinc-700 text-[11px] flex justify-between items-center font-mono">
+                      <span className="text-slate-500">Vuelto:</span>
+                      <strong className={Number(cashReceived) >= total && total > 0 ? 'text-emerald-600' : 'text-slate-400'}>
+                        {Number(cashReceived) >= total && total > 0 ? fmt(Number(cashReceived) - total) : 'S/ 0.00'}
+                      </strong>
+                    </div>
+                  )}
+                </>
+              ) : (
+                <input
+                  type="date"
+                  value={dueDate}
+                  onChange={(e) => setDueDate(e.target.value)}
+                  className="w-full bg-amber-50 border border-amber-300 rounded-lg px-2 py-1 text-xs font-mono"
+                />
+              )}
+            </div>
+          </div>
+
+          {/* ZONA 3 (4 COLS): CATÁLOGO POR CATEGORÍAS Y CÓDIGO DE BARRAS */}
+          <div className="lg:col-span-4 bg-white dark:bg-[#141417] rounded-2xl border border-slate-200/90 dark:border-zinc-800/90 p-3 shadow-sm flex flex-col gap-2.5">
+            <div className="flex items-center gap-1.5">
+              <div className="relative flex-1">
+                <Search size={14} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400" />
+                <input
+                  type="text"
+                  value={catalogSearch}
+                  onChange={(e) => setCatalogSearch(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' && catalogSearch.trim()) {
+                      e.preventDefault()
+                      const exact = products.find((p) => (p.sku || '').toLowerCase() === catalogSearch.trim().toLowerCase()) || filteredCatalogProducts[0]
+                      if (exact && Number(exact.stock) > 0) {
+                        addProductToCart(exact)
+                        setCatalogSearch('')
+                      }
+                    }
+                  }}
+                  placeholder="Artículo o Cód. Barras…"
+                  className="w-full pl-8 pr-2 py-1.5 rounded-xl border border-slate-200 dark:border-zinc-700 bg-slate-50 dark:bg-zinc-800 text-xs outline-none focus:border-[#1B4FD8]"
+                />
+              </div>
+              <button
+                type="button"
+                onClick={() => setScannerOpen(true)}
+                className="px-2.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold flex items-center gap-1 cursor-pointer shrink-0"
+                title="Escanear [F4]"
+              >
+                <ScanBarcode size={14} />
+                <span>F4</span>
+              </button>
+            </div>
+
+            {/* Categorías */}
+            <div className="flex items-center gap-1 overflow-x-auto pb-1">
+              <button
+                type="button"
+                onClick={() => setSelectedCategoryId('ALL')}
+                className={`px-2.5 py-1 rounded-lg text-[10.5px] font-bold whitespace-nowrap cursor-pointer ${
+                  selectedCategoryId === 'ALL' ? 'bg-slate-900 text-white' : 'bg-slate-100 text-slate-600'
+                }`}
+              >
+                Todos
+              </button>
+              {categories.map((cat) => (
+                <button
+                  key={cat.id}
+                  type="button"
+                  onClick={() => setSelectedCategoryId(cat.id)}
+                  className={`px-2.5 py-1 rounded-lg text-[10.5px] font-bold whitespace-nowrap cursor-pointer ${
+                    selectedCategoryId === cat.id ? 'bg-[#1B4FD8] text-white' : 'bg-slate-100 text-slate-600'
+                  }`}
+                >
+                  {cat.name}
+                </button>
+              ))}
+            </div>
+
+            {/* Botonera de Artículos */}
+            <div className="grid grid-cols-2 gap-2 max-h-[395px] overflow-y-auto pr-0.5">
+              {filteredCatalogProducts.map((p) => {
+                const stock = Number(p.stock) || 0
+                const out = stock <= 0
+                return (
+                  <button
+                    key={p.id}
+                    type="button"
+                    disabled={out}
+                    onClick={() => addProductToCart(p)}
+                    className={`p-2.5 rounded-xl border text-left transition flex flex-col justify-between gap-1.5 ${
+                      out
+                        ? 'opacity-45 bg-slate-50 border-slate-200 cursor-not-allowed'
+                        : 'bg-slate-50/70 hover:bg-blue-50/70 border-slate-200 hover:border-[#1B4FD8] cursor-pointer active:scale-98'
+                    }`}
+                  >
+                    <p className="text-[11.5px] font-bold text-slate-900 dark:text-white line-clamp-2 leading-snug">
+                      {p.name}
+                    </p>
+                    <div className="flex items-center justify-between text-[10px] font-mono">
+                      <span className="font-black text-[#1B4FD8]">{fmt(p.sale_price)}</span>
+                      <span className={out ? 'text-rose-600 font-bold' : 'text-emerald-700 font-semibold'}>
+                        {out ? '0 uds' : `${stock}u`}
+                      </span>
+                    </div>
+                  </button>
+                )
+              })}
+            </div>
+          </div>
+        </div>
+
+        {/* ═════════════════════════════════════════════════════════
+            MOBILE / TABLET LAYOUT (< lg): COMPACT STACKED FLOW
+           ═════════════════════════════════════════════════════════ */}
+        <div className="lg:hidden space-y-3">
         {/* ═════════════════════════════════════════════════════════
             1. RECEPTOR / CLIENT METADATA SECTION
            ═════════════════════════════════════════════════════════ */}
@@ -1608,6 +2111,7 @@ export default function NewSale() {
             </div>
           </div>
 
+        </div>
         </div>
 
         {/* ═════════════════════════════════════════════════════════
