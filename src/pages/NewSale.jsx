@@ -921,13 +921,13 @@ export default function NewSale() {
 
           {/* DERECHA (5 COLS): CARRITO DE VENTA + YAPE/PLIN/EFECTIVO + COBRAR */}
           <div className="lg:col-span-5 bg-white dark:bg-[#141417] rounded-2xl border border-slate-200/90 dark:border-zinc-800/90 shadow-sm overflow-hidden flex flex-col">
-            {/* Cabecera oscura tipo Carrito de Venta */}
-            <div className="bg-slate-900 text-white px-4 py-3 flex items-center justify-between">
+            {/* Cabecera azul corporativo tipo Carrito de Venta */}
+            <div className="bg-gradient-to-r from-[#1B4FD8] to-[#1342B2] text-white px-4 py-3 flex items-center justify-between">
               <div className="flex items-center gap-2">
-                <ShoppingCart size={17} className="text-blue-400" />
+                <ShoppingCart size={17} className="text-blue-100" />
                 <span className="font-bold text-sm tracking-tight">Carrito de Venta</span>
               </div>
-              <span className="px-2.5 py-0.5 rounded-lg bg-white/10 border border-white/15 font-mono text-[11px] font-bold">
+              <span className="px-2.5 py-0.5 rounded-lg bg-white/15 border border-white/25 font-mono text-[11px] font-bold">
                 {docType} · {serie}
               </span>
             </div>
