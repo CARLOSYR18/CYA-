@@ -1,3 +1,4 @@
+import { quotesService } from '../services/quotesService'
 import { salesService } from '../services/salesService'
 import { productsService } from '../services/productsService'
 import { purchasesService } from '../services/purchasesService'
@@ -11,6 +12,7 @@ import { assistantUsageService } from '../services/assistantUsageService'
 import { getLimits } from './planLimits'
 import { getNotifications } from './notifications'
 import { getClientsHistory } from './clientHistory'
+import { isSupabaseConfigured } from './supabaseClient'
 
 const money = (n) =>
   `S/ ${Number(n || 0).toLocaleString('es-PE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
@@ -103,12 +105,17 @@ function formatDate(dateStr) {
   }
 }
 
-// ─── GESTIÓN DE MEMORIA CONVERSACIONAL (NOMBRE DE USUARIO Y EMPRESA) ───
-const USER_NAME_KEY = 'cya_assistant_userName'
+// ─── GESTIÓN DE MEMORIA CONVERSACIONAL AISLADA POR EMPRESA/USUARIO ───
+const USER_NAME_KEY_PREFIX = 'cya_assistant_userName_'
+
+function getUserNameStorageKey(user) {
+  const scope = user?.company_id || user?.id || 'default'
+  return `${USER_NAME_KEY_PREFIX}${scope}`
+}
 
 export function getStoredUserName(user) {
   try {
-    const saved = localStorage.getItem(USER_NAME_KEY)
+    const saved = localStorage.getItem(getUserNameStorageKey(user))
     if (saved && saved.trim() && !saved.includes('@')) return saved.trim()
   } catch {}
   if (user?.full_name) {
@@ -118,11 +125,11 @@ export function getStoredUserName(user) {
   return ''
 }
 
-export function setStoredUserName(name) {
+export function setStoredUserName(name, user = null) {
   if (!name) return ''
   const clean = name.trim().charAt(0).toUpperCase() + name.trim().slice(1)
   try {
-    localStorage.setItem(USER_NAME_KEY, clean)
+    localStorage.setItem(getUserNameStorageKey(user), clean)
   } catch {}
   return clean
 }
@@ -270,6 +277,165 @@ const intentRules = [
   },
 
   // ─── 2. VENTAS (SALES METRICS) ───
+  {
+    name: 'business_summary',
+    triggers: [
+      'resumen', 'resumen general', 'como va mi negocio', 'como vamos', 'estado del negocio',
+      'reporte general', 'dame un reporte', 'todo sobre mi empresa', 'analisis general',
+      'panorama', 'diagnostico', 'resumen de hoy', 'resumen del negocio',
+    ],
+    handler: async (ctx) => {
+      const opts = ctx?.companyId ? { companyId: ctx.companyId } : {}
+      const [sales, products, quotes, purchases] = await Promise.all([
+        salesService.list(opts),
+        productsService.list(opts),
+        quotesService.list(opts).catch(() => []),
+        purchasesService.list(opts).catch(() => []),
+      ])
+      const validSales = sales.filter((s) => s.status !== 'anulado')
+      const todaySales = validSales.filter((s) => isToday(s.created_at))
+      const monthSales = validSales.filter((s) => isThisMonth(s.created_at))
+      const todayTotal = todaySales.reduce((sum, s) => sum + salesService.saleTotal(s), 0)
+      const monthTotal = monthSales.reduce((sum, s) => sum + salesService.saleTotal(s), 0)
+      const pendingDebt = validSales
+        .filter((s) => s.status === 'pendiente')
+        .reduce((sum, s) => sum + salesService.saleTotal(s), 0)
+      const outOfStock = products.filter((p) => !p.is_kit && (Number(p.stock) || 0) <= 0).length
+      const lowStock = products.filter((p) => !p.is_kit && (Number(p.stock) || 0) > 0 && (Number(p.stock) || 0) <= (Number(p.min_stock) || 0)).length
+      const activeQuotes = quotes.filter((q) => q.status === 'pendiente' && !quotesService.isExpired(q))
+      const pendingPurchases = purchases.filter((p) => p.status === 'pendiente')
+
+      return `📊 **Resumen Ejecutivo en Tiempo Real • ${ctx.companyName}**\n\n` +
+        `• **Ventas hoy:** ${money(todayTotal)} (${todaySales.length} op.)\n` +
+        `• **Ventas del mes:** ${money(monthTotal)} (${monthSales.length} op.)\n` +
+        `• **Por cobrar:** ${money(pendingDebt)}\n` +
+        `• **Catálogo:** ${products.length} productos (${outOfStock} agotados, ${lowStock} stock bajo)\n` +
+        `• **Cotizaciones vigentes:** ${activeQuotes.length}\n` +
+        `• **Compras por recibir:** ${pendingPurchases.length}`
+    },
+  },
+  {
+    name: 'payment_methods_breakdown',
+    triggers: [
+      'medios de pago', 'metodos de pago', 'cuanto en yape', 'cuanto en plin',
+      'cuanto en efectivo', 'cuanto tengo en caja', 'arqueo', 'cierre de caja',
+      'pagos por yape', 'pagos en efectivo', 'cuanto entro por yape', 'transferencias',
+    ],
+    handler: async (ctx) => {
+      const opts = ctx?.companyId ? { companyId: ctx.companyId } : {}
+      const sales = (await salesService.list(opts)).filter((s) => s.status === 'pagado')
+      const todayPaid = sales.filter((s) => isToday(s.created_at))
+      const scope = todayPaid.length > 0 ? todayPaid : sales.filter((s) => isThisMonth(s.created_at))
+      const label = todayPaid.length > 0 ? 'hoy' : 'este mes'
+      const totals = { efectivo: 0, yape: 0, plin: 0, transferencia: 0, tarjeta: 0 }
+      for (const s of scope) {
+        const m = String(s.payment_method || 'efectivo').toLowerCase()
+        const amt = salesService.saleTotal(s)
+        if (m.includes('yape')) totals.yape += amt
+        else if (m.includes('plin')) totals.plin += amt
+        else if (m.includes('transf')) totals.transferencia += amt
+        else if (m.includes('tarj') || m.includes('pos')) totals.tarjeta += amt
+        else totals.efectivo += amt
+      }
+      return `💳 **Recaudación por Medio de Pago (${label}) • ${ctx.companyName}:**\n\n` +
+        `• Efectivo: **${money(totals.efectivo)}**\n` +
+        `• Yape: **${money(totals.yape)}**\n` +
+        `• Plin: **${money(totals.plin)}**\n` +
+        `• Transferencia: **${money(totals.transferencia)}**\n` +
+        `• Tarjeta / POS: **${money(totals.tarjeta)}**`
+    },
+  },
+  {
+    name: 'quotes_status',
+    triggers: [
+      'cotizaciones', 'proformas', 'cotizaciones pendientes', 'cuantas cotizaciones',
+      'cotizaciones vigentes', 'cotizaciones vencidas', 'ver cotizaciones',
+    ],
+    handler: async (ctx) => {
+      const opts = ctx?.companyId ? { companyId: ctx.companyId } : {}
+      const quotes = await quotesService.list(opts)
+      if (!quotes.length) return `📄 **Cotizaciones • ${ctx.companyName}:**\nAún no has emitido cotizaciones.`
+      const vigentes = quotes.filter((q) => q.status === 'pendiente' && !quotesService.isExpired(q))
+      const convertidas = quotes.filter((q) => q.status === 'convertida')
+      const vencidas = quotes.filter((q) => quotesService.isExpired(q))
+      const potencial = vigentes.reduce((sum, q) => sum + quotesService.quoteTotal(q), 0)
+      return `📄 **Estado de Cotizaciones • ${ctx.companyName}:**\n\n` +
+        `• Total emitidas: **${quotes.length}**\n` +
+        `• Vigentes por cerrar: **${vigentes.length}** (${money(potencial)} potencial)\n` +
+        `• Convertidas en venta: **${convertidas.length}**\n` +
+        `• Vencidas: **${vencidas.length}**`
+    },
+  },
+  {
+    name: 'categories_list',
+    triggers: [
+      'categorias', 'que categorias tengo', 'cuantas categorias', 'lista de categorias',
+    ],
+    handler: async (ctx) => {
+      const opts = ctx?.companyId ? { companyId: ctx.companyId } : {}
+      const [cats, prods] = await Promise.all([
+        categoriesService.list(opts),
+        productsService.list(opts),
+      ])
+      if (!cats.length) return `🏷️ **Categorías • ${ctx.companyName}:**\nAún no tienes categorías registradas.`
+      const lines = cats.slice(0, 12).map((c) => {
+        const count = prods.filter((p) => p.category_id === c.id).length
+        return `• **${c.name}** — ${count} producto(s)`
+      }).join('\n')
+      return `🏷️ **Categorías registradas en ${ctx.companyName} (${cats.length}):**\n\n${lines}`
+    },
+  },
+  {
+    name: 'recent_movements',
+    triggers: [
+      'ultimos movimientos', 'movimientos de hoy', 'kardex', 'entradas y salidas',
+      'movimientos de inventario', 'que entro al almacen', 'que salio del almacen',
+    ],
+    handler: async (ctx) => {
+      const opts = ctx?.companyId ? { companyId: ctx.companyId } : {}
+      const [movs, prods] = await Promise.all([
+        inventoryMovementsService.list(opts),
+        productsService.list(opts),
+      ])
+      if (!movs.length) return `🔄 **Kardex • ${ctx.companyName}:**\nNo hay movimientos registrados todavía.`
+      const pMap = new Map(prods.map((p) => [p.id, p.name]))
+      const list = movs.slice(0, 6).map((m) => {
+        const sign = m.type === 'entrada' ? '🟢 +' : '🔴 -'
+        return `• ${sign}${m.quantity} **${pMap.get(m.product_id) || 'Producto'}** (${m.reason || m.type})`
+      }).join('\n')
+      return `🔄 **Últimos Movimientos de Inventario • ${ctx.companyName}:**\n\n${list}`
+    },
+  },
+  {
+    name: 'profit_analysis',
+    triggers: [
+      'ganancia', 'ganancias', 'margen', 'utilidad', 'rentabilidad',
+      'cuanto gano', 'cuanto gane este mes', 'beneficio neto',
+    ],
+    handler: async (ctx) => {
+      const opts = ctx?.companyId ? { companyId: ctx.companyId } : {}
+      const [sales, prods] = await Promise.all([
+        salesService.list(opts),
+        productsService.list(opts),
+      ])
+      const costMap = new Map(prods.map((p) => [p.id, Number(p.cost_price) || 0]))
+      const monthSales = sales.filter((s) => s.status !== 'anulado' && isThisMonth(s.created_at))
+      let revenue = 0
+      let cost = 0
+      for (const s of monthSales) {
+        revenue += salesService.saleTotal(s)
+        for (const it of (s.items || [])) {
+          cost += (costMap.get(it.product_id) || 0) * (Number(it.quantity) || 0)
+        }
+      }
+      const profit = revenue - cost
+      const marginPct = revenue > 0 ? ((profit / revenue) * 100).toFixed(1) : '0.0'
+      return `💹 **Rentabilidad del Mes • ${ctx.companyName}:**\n\n` +
+        `• Ingresos netos: **${money(revenue)}**\n` +
+        `• Costo estimado de mercadería: ${money(cost)}\n` +
+        `• **Ganancia bruta estimada: ${money(profit)}** (Margen: **${marginPct}%**)`
+    },
+  },
   {
     name: 'sales_today',
     triggers: [
@@ -1485,7 +1651,7 @@ function finalizeResponse(text, companyName, userName) {
 }
 
 // ─── EVALUADOR DINÁMICO DE PRODUCTOS Y CLIENTES ───
-async function dynamicSearch(queryText, companyName) {
+async function dynamicSearch(queryText, companyName, companyId = null) {
   if (!queryText) return null
   const company = companyName || 'CYA STORE'
 
@@ -1504,8 +1670,8 @@ async function dynamicSearch(queryText, companyName) {
 
   const tokens = queryText.split(' ').filter((w) => w.length >= 3 && !stopWords.has(w))
 
-  // Búsqueda en PRODUCTOS
-  const products = await productsService.list()
+  // Búsqueda en PRODUCTOS de la empresa
+  const products = await productsService.list(companyId ? { companyId } : {})
   let matchedProduct = null
 
   // 1. Intento por coincidencia de SKU exacto o normalizado
@@ -1568,33 +1734,95 @@ async function dynamicSearch(queryText, companyName) {
       `• Estado: ${stockText}${extra}`
   }
 
-  // Búsqueda en CLIENTES
+  // Búsqueda en CLIENTES (por nombre, RUC/DNI o teléfono)
   const clientsHistory = await getClientsHistory()
   let matchedClient = null
 
-  if (tokens.length > 0) {
+  if (tokens.length > 0 || queryText.length >= 4) {
     matchedClient = clientsHistory.find((c) => {
       const cNorm = normalize(c.name)
-      return queryText.includes(cNorm) || tokens.some((t) => t.length >= 3 && cNorm.includes(t))
+      const docNorm = normalize(c.ruc || '')
+      const phoneNorm = normalize(c.phone || '')
+      return (
+        queryText.includes(cNorm) ||
+        (docNorm && queryText.includes(docNorm)) ||
+        (phoneNorm && queryText.includes(phoneNorm)) ||
+        tokens.some((t) => t.length >= 3 && (cNorm.includes(t) || docNorm.includes(t)))
+      )
     })
   }
 
   if (matchedClient) {
     return `👤 **Ficha Comercial del Cliente • ${company}:**\n` +
       `• Nombre: **${matchedClient.name}**\n` +
+      `• DNI/RUC: ${matchedClient.ruc || 'No registrado'}\n` +
       `• Teléfono: ${matchedClient.phone || 'No registrado'}\n` +
       `• Total de compras: **${matchedClient.salesCount} pedido(s)**\n` +
       `• Total gastado en ${company}: **${money(matchedClient.totalSpent)}**\n` +
       `• Última compra: ${formatDate(matchedClient.lastPurchase)}`
   }
 
+  // Búsqueda en PROVEEDORES, CATEGORÍAS y COTIZACIONES de la empresa
+  const opts = companyId ? { companyId } : {}
+  const [suppliers, categories, quotes] = await Promise.all([
+    suppliersService.list(opts).catch(() => []),
+    categoriesService.list(opts).catch(() => []),
+    quotesService.list(opts).catch(() => []),
+  ])
+
+  const matchedSupplier = suppliers.find((s) => {
+    const sNorm = normalize(s.name)
+    return (sNorm.length >= 3 && queryText.includes(sNorm)) || tokens.some((t) => t.length >= 3 && sNorm.includes(t))
+  })
+  if (matchedSupplier) {
+    return `🚚 **Proveedor • ${company}:**\n` +
+      `• Empresa: **${matchedSupplier.name}**\n` +
+      `• RUC: ${matchedSupplier.ruc || 'N/D'}\n` +
+      `• Teléfono: ${matchedSupplier.phone || 'N/D'}\n` +
+      `• Correo: ${matchedSupplier.email || 'N/D'}`
+  }
+
+  const matchedCat = categories.find((c) => {
+    const cNorm = normalize(c.name)
+    return (cNorm.length >= 3 && queryText.includes(cNorm)) || tokens.some((t) => t.length >= 4 && cNorm.includes(t))
+  })
+  if (matchedCat) {
+    const catProds = products.filter((p) => p.category_id === matchedCat.id)
+    const preview = catProds.slice(0, 5).map((p) => `• ${p.name} (${p.stock} uds — ${money(p.sale_price ?? p.price)})`).join('\n')
+    return `🏷️ **Categoría "${matchedCat.name}" • ${company}:**\n` +
+      `Tiene **${catProds.length}** producto(s):\n${preview || 'Sin productos registrados aún.'}`
+  }
+
+  const matchedQuote = quotes.find((q) => {
+    const qNum = normalize(q.quote_number || '')
+    return qNum && queryText.includes(qNum)
+  })
+  if (matchedQuote) {
+    return `📄 **Cotización ${matchedQuote.quote_number} • ${company}:**\n` +
+      `• Cliente: **${matchedQuote.client_name}**\n` +
+      `• Total: **${money(quotesService.quoteTotal(matchedQuote))}**\n` +
+      `• Estado: **${matchedQuote.status}**`
+  }
+
   return null
 }
 
-// ─── PUNTO DE ENTRADA PRINCIPAL CON PIPELINE NLP Y MEMORIA ───
+// ─── PUNTO DE ENTRADA PRINCIPAL CON PIPELINE NLP Y AISLAMIENTO POR EMPRESA ───
+const lastIntentByCompany = new Map()
+
+export function resetAssistantConversationState(companyId = null) {
+  if (companyId) lastIntentByCompany.delete(companyId)
+  else lastIntentByCompany.clear()
+}
+
 export async function askAssistant(question, context = {}) {
   if (!question || !question.trim()) {
     return 'Por favor escribe tu consulta para poder ayudarte.'
+  }
+
+  const companyId = context.companyId || context.user?.company_id || null
+  if (isSupabaseConfigured && !companyId) {
+    return 'No tienes una empresa activa asignada todavía. Completa el registro de tu empresa para consultar tus datos.'
   }
 
   const company = await companySettingsService.get()
@@ -1606,13 +1834,13 @@ export async function askAssistant(question, context = {}) {
   }
   await assistantUsageService.increment()
 
-  const companyName = context.companyName || company?.name || 'CYA STORE'
+  const companyName = context.companyName || company?.name || 'Mi Empresa'
   let userName = getStoredUserName(context.user)
 
   // 1. Detección prioritaria: ¿El usuario se está presentando? ("me llamo carlos hola", "soy Carlos", etc.)
   const introducedName = extractSelfIntroduction(question)
   if (introducedName) {
-    userName = setStoredUserName(introducedName)
+    userName = setStoredUserName(introducedName, context.user)
     const greeting = getTimeGreeting()
     const welcome = `¡Hola, ${userName}! ${greeting} 👋 ¡Mucho gusto! Qué gran placer saludarte.\n\n` +
       `Ya memoricé tu nombre en el sistema para atenderte siempre de manera personalizada en **${companyName}**.\n\n` +
@@ -1640,10 +1868,11 @@ export async function askAssistant(question, context = {}) {
     }
   }
 
-  // Objeto de contexto que viaja a todos los handlers
+  // Objeto de contexto aislado por empresa
   const ctx = {
     userName,
     companyName,
+    companyId,
     user: context.user,
   }
 
@@ -1657,20 +1886,18 @@ export async function askAssistant(question, context = {}) {
       const match = rule.triggers.some((t) => {
         const normT = normalize(t)
         const isSingleShortWord = !normT.includes(' ') && normT.length <= 5
-        // Si la regla requiere coincidencia exacta o es una palabra solitaria corta (ej: "ok", "vale", "ya", "si")
         if (rule.exactOnly || isSingleShortWord) {
           return q === normT
         }
-        // Para frases multi-palabra o disparadores específicos
         if (q === normT) return true
         if (normT.includes(' ')) {
           return q.includes(normT)
         }
-        // Para palabras mayores a 5 caracteres, usar límite de palabra para evitar subcadenas espurias
         const wordRegex = new RegExp(`(^|\\s)${normT}(\\s|$)`, 'i')
         return wordRegex.test(q)
       })
       if (match) {
+        lastIntentByCompany.set(companyId || 'local', rule.name)
         lastIntent = rule.name
         const rawRes = await rule.handler(ctx)
         return finalizeResponse(rawRes, companyName, userName)
@@ -1682,17 +1909,20 @@ export async function askAssistant(question, context = {}) {
   const qTokens = contentTokens(cleaned || rawNormalized)
   const ranked = intentRules
     .map((rule) => ({ rule, score: scoreRule(qTokens, rule) }))
-    .filter((r) => r.score >= 0.55)
+    .filter((r) => r.score >= 0.45)
     .sort((a, b) => b.score - a.score)
 
-  if (ranked.length && ranked[0].score >= 0.82) {
+  if (ranked.length && ranked[0].score >= 0.72) {
+    lastIntentByCompany.set(companyId || 'local', ranked[0].rule.name)
     lastIntent = ranked[0].rule.name
     const rawRes = await ranked[0].rule.handler(ctx)
     return finalizeResponse(rawRes, companyName, userName)
   }
 
-  // 5. Búsqueda dinámica (productos o clientes por SKU, nombre o palabras clave)
-  const dynamicAnswer = (await dynamicSearch(cleaned, companyName)) || (await dynamicSearch(rawNormalized, companyName))
+  // 5. Búsqueda dinámica multi-entidad (productos, clientes, proveedores, categorías, cotizaciones)
+  const dynamicAnswer =
+    (await dynamicSearch(cleaned, companyName, companyId)) ||
+    (await dynamicSearch(rawNormalized, companyName, companyId))
   if (dynamicAnswer) {
     return finalizeResponse(dynamicAnswer, companyName, userName)
   }
@@ -1706,15 +1936,29 @@ export async function askAssistant(question, context = {}) {
 
   if (suggestions.length) {
     return {
-      text: `${userPrefix}¿Te refieres a alguna de estas consultas? Elige una opción:`,
+      text: `${userPrefix}creo que te refieres a una de estas consultas de **${companyName}**:`,
       options: suggestions,
     }
   }
 
-  // 7. Respuesta inteligente sin bloques gigantes de texto, con botones interactivos
+  // 7. Respuesta inteligente con contexto real de la empresa (nunca deja al usuario sin datos útiles)
+  const opts = companyId ? { companyId } : {}
+  const [sales, products] = await Promise.all([
+    salesService.list(opts).catch(() => []),
+    productsService.list(opts).catch(() => []),
+  ])
+  const todaySales = sales.filter((s) => s.status !== 'anulado' && isToday(s.created_at))
+  const todayTotal = todaySales.reduce((sum, s) => sum + salesService.saleTotal(s), 0)
+  const lowCount = products.filter((p) => !p.is_kit && (Number(p.stock) || 0) <= (Number(p.min_stock) || 0)).length
+
   return {
-    text: `${userPrefix}no comprendí exactamente eso. Como asistente de ${companyName}, puedo ayudarte con lo siguiente:`,
-    options: DEFAULT_SUGGESTIONS,
+    text: `${userPrefix}estoy conectado a la base de datos de **${companyName}** (${products.length} productos, ${money(todayTotal)} vendidos hoy${lowCount > 0 ? `, ⚠️ ${lowCount} con stock bajo/agotado` : ''}).\n\nNo encontré un dato exacto para "${question.trim()}", pero puedes preguntarme libremente por cualquier producto, cliente, cotización o elegir una acción:`,
+    options: [
+      'Resumen general del negocio',
+      '¿Cuánto vendí hoy?',
+      '¿Qué productos tienen stock bajo?',
+      'Vender producto',
+    ],
   }
 }
 

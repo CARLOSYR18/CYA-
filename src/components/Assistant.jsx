@@ -2,7 +2,7 @@ import { useState, useRef, useEffect } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { X, Send, Sparkles, ArrowRight, Mic, MicOff, Receipt as ReceiptIcon, ExternalLink, Bot } from 'lucide-react'
 import { useAuth } from '../context/AuthContext'
-import { askAssistant, suggestedQuestions, getStoredUserName } from '../lib/assistant'
+import { askAssistant, suggestedQuestions, getStoredUserName, resetAssistantConversationState } from '../lib/assistant'
 import { companySettingsService } from '../services/companySettingsService'
 import { productsService } from '../services/productsService'
 import { clientsService } from '../services/clientsService'
@@ -105,6 +105,16 @@ export default function Assistant() {
     }, 750)
   }
 
+  // Aislar memoria del chat por empresa/usuario al cambiar de sesión o empresa
+  useEffect(() => {
+    setMessages([])
+    setSaleFlow(newSaleFlowState())
+    setStockFlowState(null)
+    setProducts([])
+    setClients([])
+    resetAssistantConversationState()
+  }, [user?.id, user?.company_id])
+
   // Cargar configuración de la empresa, productos y clientes para boletas
   useEffect(() => {
     if (!user || !user.company_id || location.pathname === '/login' || location.pathname === '/signup' || location.pathname === '/onboarding') {
@@ -114,8 +124,8 @@ export default function Assistant() {
     const cached = companySettingsService.getCached(user.company_id)
     if (cached) setCompany(cached)
     companySettingsService.get().then(c => { if (c) setCompany(c) }).catch(() => { })
-    productsService.list().then(setProducts).catch(() => { })
-    clientsService.list().then(setClients).catch(() => { })
+    productsService.list({ companyId: user.company_id }).then(setProducts).catch(() => { })
+    clientsService.list({ companyId: user.company_id }).then(setClients).catch(() => { })
 
     const handleCompanyUpdate = (e) => {
       if (e.detail) setCompany(e.detail)
@@ -310,6 +320,7 @@ export default function Assistant() {
       // 3. Flujo conversacional normal con askAssistant
       const answer = await askAssistant(q, {
         user,
+        companyId: user?.company_id,
         companyName: companyDisplayName,
       })
       if (typeof answer === 'object' && answer !== null) {
