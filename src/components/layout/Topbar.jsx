@@ -87,7 +87,7 @@ export default function Topbar({ title, onOpenSidebar, isCollapsed = false, onTo
   }, [user?.company_id])
 
   const companyId = user?.company_id || 'default'
-  const isPlatformPanel = isPlatformAdmin && (!user?.company_id || (typeof window !== 'undefined' && window.location.pathname.startsWith('/admin-plataforma')))
+  const isPlatformPanel = Boolean(isPlatformAdmin)
 
   const loadNotifs = async () => {
     if (isPlatformPanel || !user?.company_id) {

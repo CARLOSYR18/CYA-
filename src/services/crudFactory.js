@@ -174,13 +174,15 @@ export function createCrudService(table, { orderBy = 'created_at', ascending = f
         }
       } catch {}
 
-      // Respaldo inmediato local (0ms) para que móvil y desktop jamás muestren 0 o vacíos
-      try {
-        const local = localDb.getTable(table)
-        if (Array.isArray(local) && local.length > 0) {
-          return local
-        }
-      } catch {}
+      // Respaldo inmediato local (0ms) SOLO cuando Supabase no está configurado (modo demo)
+      if (!isSupabaseConfigured) {
+        try {
+          const local = localDb.getTable(table)
+          if (Array.isArray(local) && local.length > 0) {
+            return local
+          }
+        } catch {}
+      }
 
       return null
     },
@@ -304,25 +306,11 @@ export function createCrudService(table, { orderBy = 'created_at', ascending = f
         console.warn(`Error en consulta remota ${table}:`, err)
       }
 
-      // Si la consulta remota falló, agotó el tiempo de espera, o devolvió vacío ([]),
-      // recurrir al catálogo y datos locales para asegurar que el usuario jamás vea 0 en su móvil
-      if (!data || data.length === 0) {
-        try {
-          const local = localDb.getTable(table)
-          if (Array.isArray(local) && local.length > 0) {
-            const payload = { data: local, timestamp: Date.now() }
-            memoryCache.set(cacheKey, payload)
-            try {
-              if (typeof sessionStorage !== 'undefined') {
-                sessionStorage.setItem(storageKey, JSON.stringify(payload))
-              }
-            } catch {}
-            return local
-          }
-        } catch {}
-
+      // Si la consulta remota falló o agotó el tiempo de espera (data === null), usar caché de la empresa;
+      // si devolvió [] (empresa nueva/vacía), respetar el [] real sin inyectar datos demo de seed.js.
+      if (!Array.isArray(data)) {
         const cached = memoryCache.get(cacheKey)
-        if (cached?.data && cached.data.length > 0) return cached.data
+        if (cached?.data) return cached.data
         return []
       }
 

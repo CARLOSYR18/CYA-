@@ -16,7 +16,7 @@ function avatarColor(name = '') {
 }
 
 export default function Profile() {
-  const { user, updateProfile, updatePassword, isAdmin } = useAuth()
+  const { user, updateProfile, updatePassword, isAdmin, isPlatformAdmin } = useAuth()
   const [company, setCompany] = useState(null)
 
   // Profile data state
@@ -301,12 +301,14 @@ export default function Profile() {
                     {fullName || 'Colaborador'}
                   </h2>
                   <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-mono font-bold border shrink-0 ${
-                    isAdmin
+                    isPlatformAdmin
+                      ? 'bg-amber-50 text-amber-700 border-amber-200 dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-900/60'
+                      : isAdmin
                       ? 'bg-blue-50 text-[#1B4FD8] border-blue-200 dark:bg-blue-950/40 dark:text-blue-300 dark:border-blue-900/60'
                       : 'bg-purple-50 text-purple-700 border-purple-200 dark:bg-purple-950/40 dark:text-purple-300 dark:border-purple-900/60'
                   }`}>
-                    {isAdmin ? <ShieldCheck size={11} /> : <UserCheck size={11} />}
-                    {isAdmin ? 'Administrador' : 'Empleado / Vendedor'}
+                    {isPlatformAdmin || isAdmin ? <ShieldCheck size={11} /> : <UserCheck size={11} />}
+                    {isPlatformAdmin ? 'Super Admin Global' : (isAdmin ? 'Administrador' : 'Empleado / Vendedor')}
                   </span>
                 </div>
 
@@ -314,7 +316,7 @@ export default function Profile() {
                   {user?.email}
                 </p>
 
-                {company?.name && (
+                {!isPlatformAdmin && company?.name && (
                   <div className="flex items-center gap-1.5 text-xs text-slate-500 dark:text-zinc-400 mt-1.5 font-medium min-w-0">
                     <Building2 size={13} className="text-[#1B4FD8] dark:text-blue-400 shrink-0" />
                     <span className="truncate">Empresa activa: <strong className="text-slate-800 dark:text-zinc-200">{company.name}</strong></span>
