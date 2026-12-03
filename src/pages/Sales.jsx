@@ -931,14 +931,13 @@ export default function Sales() {
             <div className="relative pt-3 sm:pt-4 pb-1 sm:pb-2 w-full">
               {chartCoordinates.coords.length > 0 && (
                 <div
-                  className="absolute bg-slate-900 text-white shadow-md rounded-md px-2 py-0.5 text-[10px] sm:text-[11px] font-bold pointer-events-none transform -translate-x-[82%] sm:-translate-x-1/2 -translate-y-full z-10 font-mono whitespace-nowrap"
+                  className="absolute right-0 bg-slate-900 text-white shadow-md rounded-md px-2 py-0.5 text-[10px] sm:text-[11px] font-bold pointer-events-none -translate-y-full z-10 font-mono whitespace-nowrap"
                   style={{
-                    left: `${(chartCoordinates.coords[chartCoordinates.coords.length - 1].x / chartCoordinates.width) * 100}%`,
                     top: `${(chartCoordinates.coords[chartCoordinates.coords.length - 1].y / chartCoordinates.height) * 100 - 8}%`
                   }}
                 >
                   {fmtMoney(stats.totalAmount)}
-                  <div className="absolute left-[82%] sm:left-1/2 -translate-x-1/2 top-full w-0 h-0 border-x-4 border-x-transparent border-t-4 border-t-slate-900" />
+                  <div className="absolute right-3 top-full w-0 h-0 border-x-4 border-x-transparent border-t-4 border-t-slate-900" />
                 </div>
               )}
 
