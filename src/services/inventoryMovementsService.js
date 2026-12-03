@@ -22,13 +22,33 @@ export const inventoryMovementsService = {
 
   // type: 'entrada' | 'salida'
   async register({ product_id, type, quantity, reason, reference, user_id }) {
-    if (quantity <= 0) throw new Error('La cantidad debe ser mayor a 0')
-    const delta = type === 'entrada' ? quantity : -quantity
+    const qty = Number(quantity)
+    if (qty <= 0) throw new Error('La cantidad debe ser mayor a 0')
+
+    if (isSupabaseConfigured && supabase) {
+      const rpcPromise = supabase.rpc('create_movement_atomic', {
+        p_product_id: product_id,
+        p_type: type,
+        p_quantity: qty,
+        p_reason: reason || null,
+        p_reference: reference || null,
+      })
+      const timeoutPromise = new Promise((_, reject) =>
+        setTimeout(() => reject(new Error('Tiempo de espera agotado al registrar movimiento.')), 10000)
+      )
+      const { data, error } = await Promise.race([rpcPromise, timeoutPromise])
+      if (error) throw new Error(error.message || 'No se pudo registrar el movimiento.')
+      base.invalidate()
+      productsService.invalidate()
+      return data
+    }
+
+    const delta = type === 'entrada' ? qty : -qty
     const resolvedUserId = await resolveCurrentUserId(user_id)
     const payload = {
       product_id,
       type,
-      quantity,
+      quantity: qty,
       reason,
       reference: reference || null,
       ...(resolvedUserId ? { user_id: resolvedUserId } : {}),
@@ -41,6 +61,9 @@ export const inventoryMovementsService = {
   // Registra el movimiento inicial al crear un producto sin volver a sumar stock
   async recordInitialStock({ product_id, quantity, reason = 'Stock inicial al registrar producto', reference = null, user_id = null }) {
     if (!product_id || Number(quantity) <= 0) return null
+    if (isSupabaseConfigured && supabase) {
+      return this.register({ product_id, type: 'entrada', quantity: Number(quantity), reason, reference, user_id })
+    }
     const resolvedUserId = await resolveCurrentUserId(user_id)
     return base.create({
       product_id,
@@ -54,28 +77,60 @@ export const inventoryMovementsService = {
 
   // Borra el movimiento Y revierte su efecto sobre el stock.
   async remove(movement) {
+    if (isSupabaseConfigured && supabase) {
+      const rpcPromise = supabase.rpc('delete_movement_atomic', {
+        p_movement_id: movement.id,
+      })
+      const timeoutPromise = new Promise((_, reject) =>
+        setTimeout(() => reject(new Error('Tiempo de espera agotado al eliminar movimiento.')), 10000)
+      )
+      const { error } = await Promise.race([rpcPromise, timeoutPromise])
+      if (error) throw new Error(error.message || 'No se pudo eliminar el movimiento.')
+      base.invalidate()
+      productsService.invalidate()
+      return
+    }
+
     const delta = movement.type === 'entrada' ? -movement.quantity : movement.quantity
     await productsService.adjustStock(movement.product_id, delta)
     await base.remove(movement.id)
   },
 
-  // Edita un movimiento existente. Revierte el efecto viejo (en el producto
-  // viejo) y aplica el efecto nuevo (en el producto nuevo, que puede ser el
-  // mismo u otro), para que el stock quede siempre correcto.
+  // Edita un movimiento existente.
   async update(original, changes) {
     const updated = { ...original, ...changes }
-    if (updated.quantity <= 0) throw new Error('La cantidad debe ser mayor a 0')
+    const qty = Number(updated.quantity)
+    if (qty <= 0) throw new Error('La cantidad debe ser mayor a 0')
+
+    if (isSupabaseConfigured && supabase) {
+      const rpcPromise = supabase.rpc('update_movement_atomic', {
+        p_movement_id: original.id,
+        p_product_id: updated.product_id,
+        p_type: updated.type,
+        p_quantity: qty,
+        p_reason: updated.reason || null,
+        p_reference: updated.reference || null,
+      })
+      const timeoutPromise = new Promise((_, reject) =>
+        setTimeout(() => reject(new Error('Tiempo de espera agotado al actualizar movimiento.')), 10000)
+      )
+      const { data, error } = await Promise.race([rpcPromise, timeoutPromise])
+      if (error) throw new Error(error.message || 'No se pudo actualizar el movimiento.')
+      base.invalidate()
+      productsService.invalidate()
+      return data
+    }
 
     const oldDelta = original.type === 'entrada' ? -original.quantity : original.quantity
     await productsService.adjustStock(original.product_id, oldDelta) // revierte lo viejo
 
-    const newDelta = updated.type === 'entrada' ? updated.quantity : -updated.quantity
+    const newDelta = updated.type === 'entrada' ? qty : -qty
     await productsService.adjustStock(updated.product_id, newDelta) // aplica lo nuevo
 
     return base.update(original.id, {
       product_id: updated.product_id,
       type: updated.type,
-      quantity: updated.quantity,
+      quantity: qty,
       reason: updated.reason,
       reference: updated.reference || null,
     })

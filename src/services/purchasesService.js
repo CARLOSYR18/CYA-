@@ -1,5 +1,7 @@
 import { createCrudService } from './crudFactory'
 import { inventoryMovementsService } from './inventoryMovementsService'
+import { productsService } from './productsService'
+import { supabase, isSupabaseConfigured } from '../lib/supabaseClient'
 
 const base = createCrudService('purchases', { orderBy: 'created_at', ascending: false })
 
@@ -11,9 +13,28 @@ export const purchasesService = {
   },
 
   // items: [{ product_id, quantity, unit_cost }]
-  async create({ supplier_id, user_id, status, items }) {
+  async create({ supplier_id, user_id, status, items, notes }) {
     if (!items?.length) throw new Error('La compra necesita al menos un producto')
-    const purchase = await base.create({ supplier_id, user_id, status: status || 'pendiente', items })
+
+    if (isSupabaseConfigured && supabase) {
+      const rpcPromise = supabase.rpc('create_purchase_atomic', {
+        p_supplier_id: supplier_id || null,
+        p_status: status || 'pendiente',
+        p_items: items,
+        p_notes: notes || null,
+      })
+      const timeoutPromise = new Promise((_, reject) =>
+        setTimeout(() => reject(new Error('Tiempo de espera agotado al registrar la compra.')), 10000)
+      )
+      const { data, error } = await Promise.race([rpcPromise, timeoutPromise])
+      if (error) throw new Error(error.message || 'No se pudo registrar la compra.')
+      base.invalidate()
+      productsService.invalidate()
+      inventoryMovementsService.invalidate()
+      return data
+    }
+
+    const purchase = await base.create({ supplier_id, user_id, status: status || 'pendiente', items, notes })
     if (purchase.status === 'recibido') {
       await this._receiveStock(purchase)
     }
@@ -22,6 +43,21 @@ export const purchasesService = {
 
   // Moves a pending purchase to "recibido" and enters stock for each item.
   async markReceived(purchase) {
+    if (isSupabaseConfigured && supabase) {
+      const rpcPromise = supabase.rpc('receive_purchase_atomic', {
+        p_purchase_id: purchase.id,
+      })
+      const timeoutPromise = new Promise((_, reject) =>
+        setTimeout(() => reject(new Error('Tiempo de espera agotado al recibir la compra.')), 10000)
+      )
+      const { data, error } = await Promise.race([rpcPromise, timeoutPromise])
+      if (error) throw new Error(error.message || 'No se pudo recibir la compra.')
+      base.invalidate()
+      productsService.invalidate()
+      inventoryMovementsService.invalidate()
+      return data
+    }
+
     if (purchase.status === 'recibido') return purchase
     const updated = await base.update(purchase.id, { status: 'recibido' })
     await this._receiveStock(purchase)

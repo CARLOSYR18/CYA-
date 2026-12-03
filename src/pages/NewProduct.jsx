@@ -18,6 +18,7 @@ import { productsService } from '../services/productsService'
 import { categoriesService } from '../services/categoriesService'
 import { suppliersService } from '../services/suppliersService'
 import { inventoryMovementsService } from '../services/inventoryMovementsService'
+import { isSupabaseConfigured } from '../lib/supabaseClient'
 import { companySettingsService } from '../services/companySettingsService'
 import { useAuth } from '../context/AuthContext'
 import { getLimits } from '../lib/planLimits'
@@ -326,50 +327,36 @@ export default function NewProduct() {
         is_kit: Boolean(form.is_kit),
         kit_component_id: form.is_kit ? form.kit_component_id || null : null,
         kit_quantity: form.is_kit ? Number(form.kit_quantity) || 1 : 1,
-        ...(!form.is_kit && !isEditing ? { stock: Number(form.stock) || 0 } : {})
+        ...(!form.is_kit && !isEditing ? { stock: isSupabaseConfigured ? 0 : (Number(form.stock) || 0) } : {})
       }
 
       const savePromise = (async () => {
         if (isEditing && originalProduct) {
           await productsService.update(originalProduct.id, payload)
-          // If stock changed manually, register inventory movement safely
+          // Si cambió el stock manualmente, pasar por la RPC atómica de movimientos
           if (!form.is_kit) {
             const oldStock = Number(originalProduct.stock) || 0
             const newStock = Number(form.stock) || 0
             const delta = newStock - oldStock
             if (delta !== 0) {
-              try {
-                await Promise.race([
-                  inventoryMovementsService.register({
-                    product_id: originalProduct.id,
-                    type: delta > 0 ? 'entrada' : 'salida',
-                    quantity: Math.abs(delta),
-                    reason: 'Ajuste manual desde edición de producto',
-                    user_id: user?.id || null,
-                  }),
-                  new Promise((r) => setTimeout(r, 2000))
-                ])
-              } catch (mErr) {
-                console.warn('Aviso registrando movimiento de stock:', mErr)
-              }
+              await inventoryMovementsService.register({
+                product_id: originalProduct.id,
+                type: delta > 0 ? 'entrada' : 'salida',
+                quantity: Math.abs(delta),
+                reason: 'Ajuste manual desde edición de producto',
+                user_id: user?.id || null,
+              })
             }
           }
         } else {
           const created = await productsService.create(payload)
-          if (!form.is_kit && Number(payload.stock) > 0 && created?.id) {
-            try {
-              await Promise.race([
-                inventoryMovementsService.recordInitialStock({
-                  product_id: created.id,
-                  quantity: Number(payload.stock),
-                  reason: 'Stock inicial al registrar producto',
-                  user_id: user?.id || null,
-                }),
-                new Promise((r) => setTimeout(r, 2000))
-              ])
-            } catch (mErr) {
-              console.warn('Aviso registrando movimiento inicial:', mErr)
-            }
+          if (!form.is_kit && Number(form.stock) > 0 && created?.id) {
+            await inventoryMovementsService.recordInitialStock({
+              product_id: created.id,
+              quantity: Number(form.stock),
+              reason: 'Stock inicial al registrar producto',
+              user_id: user?.id || null,
+            })
           }
         }
       })()

@@ -181,11 +181,31 @@ export const salesService = {
   // Cambia el estado a 'anulado' y genera movimientos de 'entrada' para
   // reintegrar las cantidades exactas al almacén físico.
   async cancel(saleId, { reason = 'Anulación de venta', userId = null } = {}) {
+    const cleanReason = (reason || 'Anulación de venta').trim()
+
+    if (isSupabaseConfigured && supabase) {
+      const rpcPromise = supabase.rpc('void_sale_atomic', {
+        p_sale_id: saleId,
+        p_reason: cleanReason,
+      })
+      const timeoutPromise = new Promise((_, reject) =>
+        setTimeout(() => reject(new Error('Tiempo de espera agotado al anular la venta.')), 10000)
+      )
+      const { data, error } = await Promise.race([rpcPromise, timeoutPromise])
+      if (error) {
+        throw new Error(error.message || 'No se pudo anular la venta.')
+      }
+      base.invalidate()
+      productsService.invalidate()
+      inventoryMovementsService.invalidate()
+      return this.normalizeSale(data)
+    }
+
+    // Modo demo local (sin Supabase configurado)
     const sale = await this.getById(saleId)
     if (!sale) throw new Error('Venta no encontrada')
     if (sale.status === 'anulado') throw new Error('Esta venta ya fue anulada previamente')
 
-    const cleanReason = (reason || 'Anulación de venta').trim()
     const cancelNote = `[ANULADA ${new Date().toLocaleDateString('es-PE')}]: ${cleanReason}`
     const updatedNotes = sale.notes ? `${sale.notes} | ${cancelNote}` : cancelNote
 
