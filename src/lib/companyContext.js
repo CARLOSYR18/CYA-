@@ -65,15 +65,10 @@ export async function getCurrentCompanyId() {
             setCompanyCache(data.company_id)
             return data.company_id
           }
-
-          // Fallback: empresa activa en companies
-          try {
-            const { data: comp } = await supabase.from('companies').select('id').order('created_at', { ascending: false }).limit(1).maybeSingle()
-            if (comp?.id) {
-              setCompanyCache(comp.id)
-              return comp.id
-            }
-          } catch {}
+          if (!error && !data?.company_id) {
+            clearCompanyCache()
+            return null
+          }
 
           return getSynchronousCompanyId()
         } catch {

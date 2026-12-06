@@ -269,6 +269,7 @@ export function AuthProvider({ children }) {
           companySettingsService.get().catch(() => null)
         } else {
           clearCompanyCache()
+          clearStoredCompany()
         }
 
         // El rol se lee directamente desde profiles.role (sin promociones por correo/nombre)
@@ -657,15 +658,12 @@ export function AuthProvider({ children }) {
     isPlatformAdminEmail(user?.email)
   )
 
-  // A6: Todo usuario autenticado sin empresa que provenga explícitamente de un nuevo registro
+  // Todo usuario autenticado sin empresa (y que no sea Platform Admin) debe completar /onboarding desde cualquier dispositivo
   const needsOnboarding = isSupabaseConfigured &&
     !!user &&
     profileLoaded &&
     !user.company_id &&
-    !localStorage.getItem('cya_cached_company_id') &&
-    !getCachedProfile()?.company_id &&
-    !isSuperAdminUser &&
-    sessionStorage.getItem('cya_is_new_signup') === 'true'
+    !isSuperAdminUser
 
   const requestLogout = () => setConfirmLogoutOpen(true)
 

@@ -53,16 +53,9 @@ export default function ProtectedRoute({ children, adminOnly = false, platformAd
     return <Navigate to="/admin-plataforma" replace />
   }
 
-  // Protección estricta contra redirecciones destructivas:
-  // Jamás expulsar a un usuario hacia /onboarding si ya está en el Dashboard o si tiene datos en caché
+  // Todo usuario autenticado sin empresa asignada debe completar el registro de su empresa
   if (needsOnboarding && location.pathname !== '/onboarding') {
-    if (location.pathname === '/' || localStorage.getItem('cya_cached_company_id') || localStorage.getItem('cya_company_cache')) {
-      return children
-    }
-    if (sessionStorage.getItem('cya_is_new_signup') === 'true') {
-      return <Navigate to="/onboarding" replace />
-    }
-    return children
+    return <Navigate to="/onboarding" replace />
   }
 
   if (!needsOnboarding && location.pathname === '/onboarding') {
@@ -71,7 +64,7 @@ export default function ProtectedRoute({ children, adminOnly = false, platformAd
 
   if (adminOnly && !isAdmin) return <Navigate to="/" replace />
 
-  if (!companyActive && !isPlatformAdmin && location.pathname !== '/onboarding') {
+  if ((user?.active === false || !companyActive) && !isPlatformAdmin && location.pathname !== '/onboarding') {
     return (
       <div className="min-h-screen flex items-center justify-center bg-base-bg text-center px-4">
         <div className="max-w-sm w-full bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800 rounded-2xl p-6 shadow-xl">

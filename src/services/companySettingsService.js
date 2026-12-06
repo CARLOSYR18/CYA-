@@ -67,6 +67,7 @@ export const companySettingsService = {
   getCached(expectedCompanyId = null) {
     const cached = getStoredCompany()
     if (!cached) {
+      if (isSupabaseConfigured) return null
       try {
         const rows = localDb.getTable('company_settings')
         if (rows && rows[0]) return { ...getCachedExtraSettings(), ...rows[0] }
@@ -92,21 +93,9 @@ export const companySettingsService = {
 
     if (isSupabaseConfigured && supabase) {
       try {
-        let companyId = await getCurrentCompanyId().catch(() => null)
+        const companyId = await getCurrentCompanyId().catch(() => null)
         if (!companyId) {
-          const { data: firstComp } = await supabase.from('companies').select('*').order('created_at', { ascending: false }).limit(1).maybeSingle().catch(() => ({ data: null }))
-          if (firstComp?.id) {
-            companyId = firstComp.id
-            saveStoredCompany(firstComp)
-            return { ...getCachedExtraSettings(), ...firstComp }
-          }
-          const stored = getStoredCompany()
-          if (stored) return stored
-          const rows = localDb.getTable('company_settings')
-          if (rows && rows[0]) {
-            saveStoredCompany(rows[0])
-            return { ...getCachedExtraSettings(), ...rows[0] }
-          }
+          clearStoredCompany()
           return null
         }
 
@@ -129,8 +118,6 @@ export const companySettingsService = {
         if (error) {
           console.warn('Aviso al obtener configuración de empresa:', error.message)
           if (cached && cached.id === companyId) return { ...extra, ...cached }
-          const rows = localDb.getTable('company_settings')
-          if (rows && rows[0]) return { ...extra, ...rows[0] }
           return null
         }
         if (data) {
@@ -139,16 +126,10 @@ export const companySettingsService = {
           saveStoredCompany(full)
           return full
         }
-        if (cached) return { ...extra, ...cached }
-        const rows = localDb.getTable('company_settings')
-        if (rows && rows[0]) return { ...extra, ...rows[0] }
+        if (cached && cached.id === companyId) return { ...extra, ...cached }
         return null
       } catch (err) {
         console.warn('Error conectando a empresas en Supabase:', err)
-        const stored = getStoredCompany()
-        if (stored) return stored
-        const rows = localDb.getTable('company_settings')
-        if (rows && rows[0]) return rows[0]
         return null
       }
     }
