@@ -385,7 +385,7 @@ html.dark header {
   border-bottom: 1px solid #27272a !important;
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.4) !important;
 }
-html.dark aside {
+html.dark aside:where(:not(#cya-main-sidebar)) {
   background-color: #121215 !important;
   border-right: 1px solid #27272a !important;
 }
@@ -618,6 +618,19 @@ html.dark .logo-badge-pure-white {
    UNIVERSAL SIDEBAR EDGE-TO-EDGE FULL-HEIGHT LOCK (ALL DEVICES & SIMULATORS)
    ════════════════════════════════════════════════════════════════════ */
 #cya-main-sidebar {
+  --nav-bg: #fff;
+  --nav-ink: #172636;
+  --nav-text: #34475b;
+  --nav-muted: #586d82;
+  --nav-line: #e0e8ef;
+  --nav-hover: #f1f6fa;
+  --nav-selected: #e1f4fd;
+  --nav-accent: #056482;
+  --nav-marker: #0782a6;
+  --nav-scroll: #8295a7;
+  background-color: var(--nav-bg);
+  color: var(--nav-ink);
+  border-color: var(--nav-line);
   position: fixed !important;
   top: 0px !important;
   bottom: 0px !important;
@@ -633,25 +646,43 @@ html.dark .logo-badge-pure-white {
   box-sizing: border-box !important;
 }
 
+html.dark #cya-main-sidebar {
+  --nav-bg: #171d25;
+  --nav-ink: #f1f6fb;
+  --nav-text: #d6e0eb;
+  --nav-muted: #a6b8ca;
+  --nav-line: #303b48;
+  --nav-hover: #232f3b;
+  --nav-selected: #163b4d;
+  --nav-accent: #93e1fa;
+  --nav-marker: #54ceed;
+  --nav-scroll: #647990;
+}
+
+#cya-main-sidebar :focus-visible {
+  outline: 2px solid var(--nav-marker);
+}
+
 #cya-main-sidebar nav {
-  scrollbar-width: auto;
-  scrollbar-color: #52525b transparent;
+  scrollbar-width: thin;
+  scrollbar-color: var(--nav-scroll) transparent;
 }
 
 @supports selector(::-webkit-scrollbar) {
   #cya-main-sidebar nav {
+    scrollbar-width: auto;
     scrollbar-color: auto;
   }
   #cya-main-sidebar nav::-webkit-scrollbar {
-    width: 12px;
+    width: 10px;
   }
   #cya-main-sidebar nav::-webkit-scrollbar-thumb {
-    background-color: #52525b;
-    border: 1px solid #101113;
+    background-color: var(--nav-scroll);
+    border: 2px solid var(--nav-bg);
     border-radius: 999px;
   }
   #cya-main-sidebar nav::-webkit-scrollbar-thumb:hover {
-    background-color: #71717a;
+    background-color: var(--nav-muted);
   }
 }
 

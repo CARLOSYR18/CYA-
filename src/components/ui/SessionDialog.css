@@ -156,6 +156,11 @@ html:has(.session-dialog[open]), body:has(.session-dialog[open]) { overflow: hid
   border-top-color: #119a87;
   border-right-color: #119a87;
   border-radius: 50%;
+  animation: session-spin .75s linear infinite;
+}
+@keyframes session-spin { to { transform: rotate(1turn) } }
+@media (prefers-reduced-motion: reduce) {
+  .session-dialog--progress .session-dialog-symbol::before { animation-duration: 2s }
 }
 .session-dialog--progress p { max-width: 30ch }
 html.dark .session-dialog {
@@ -191,7 +196,5 @@ html.dark .session-dialog--discard .session-dialog-symbol {
 }
 @media (prefers-reduced-motion: no-preference) {
   .session-dialog[open] { animation: session-open .18s ease-out }
-  .session-dialog--progress .session-dialog-symbol::before { animation: session-spin 1s linear infinite }
   @keyframes session-open { from { opacity: 0; transform: translateY(6px) scale(.985) } }
-  @keyframes session-spin { to { transform: rotate(1turn) } }
 }

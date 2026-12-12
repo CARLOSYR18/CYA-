@@ -53,7 +53,7 @@ export function useFormLeaveGuard({
       setHasUnsavedChanges(false)
       window.removeEventListener('beforeunload', handleBeforeUnload)
     }
-  }, [isDirty])
+  }, [isDirty, setHasUnsavedChanges])
 
   // 2. Interceptar clic en enlaces (Sidebar, Topbar, Breadcrumbs)
   useEffect(() => {
@@ -79,8 +79,8 @@ export function useFormLeaveGuard({
       // Si es la misma ruta actual, no bloquear
       if (href === window.location.pathname) return
 
+      // React Router respeta preventDefault. Dejar pasar el clic cierra también el menú de origen.
       e.preventDefault()
-      e.stopPropagation()
       setPendingTarget(href)
       setShowDiscardModal(true)
     }

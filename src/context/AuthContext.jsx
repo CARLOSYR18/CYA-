@@ -148,7 +148,25 @@ export function AuthProvider({ children }) {
     }
   }, [])
 
-  async function login(email, password) {
+  async function runSessionTransition(type, action) {
+    const transition = { type }
+    setAuthTransition(transition)
+    // La operación empieza de inmediato. El aviso permanece visible incluso si termina al instante.
+    const minimumDisplay = new Promise(resolve => setTimeout(resolve, 800))
+    try {
+      const result = await action()
+      await minimumDisplay
+      return result
+    } finally {
+      setAuthTransition(current => current === transition ? null : current)
+    }
+  }
+
+  function login(email, password) {
+    return runSessionTransition('login', () => signIn(email, password))
+  }
+
+  async function signIn(email, password) {
     const cleanEmail = (email || '').trim().toLowerCase()
     const cleanPassword = (password || '').trim()
 
@@ -175,16 +193,10 @@ export function AuthProvider({ children }) {
         throw new Error(error.message || 'Credenciales incorrectas. Verifica que el correo y la contraseña estén bien escritos.')
       }
 
-      setAuthTransition({ type: 'login' })
-
-      try {
-        if (!data?.user) throw new Error('No se pudo iniciar la sesión.')
-        if (currentUserIdRef.current !== data.user.id) resetAccount(data.user.id)
-        const profile = await loadProfile(data.user)
-        if (!profile) throw new Error('La cuenta cambió antes de finalizar el inicio de sesión.')
-      } finally {
-        setAuthTransition(null)
-      }
+      if (!data?.user) throw new Error('No se pudo iniciar la sesión.')
+      if (currentUserIdRef.current !== data.user.id) resetAccount(data.user.id)
+      const profile = await loadProfile(data.user)
+      if (!profile) throw new Error('La cuenta cambió antes de finalizar el inicio de sesión.')
       return
     }
 
@@ -203,15 +215,11 @@ export function AuthProvider({ children }) {
       match.company_id = seedData.company_settings[0].id
     }
 
-    setAuthTransition({ type: 'login' })
-
     const session = { ...match }
     delete session.password
     sessionStorage.setItem(SESSION_KEY, JSON.stringify({ id: session.id }))
     currentUserIdRef.current = session.id
     applyProfile(session)
-    await new Promise((r) => setTimeout(r, 650))
-    setAuthTransition(null)
   }
 
   // Crea la cuenta de usuario (aún SIN empresa). Si Supabase requiere
@@ -271,8 +279,11 @@ export function AuthProvider({ children }) {
     return rpcComp
   }
 
-  async function logout() {
-    setAuthTransition({ type: 'logout' })
+  function logout() {
+    return runSessionTransition('logout', signOut)
+  }
+
+  async function signOut() {
     resetAccount()
     try {
       if (isSupabaseConfigured) {
@@ -281,8 +292,6 @@ export function AuthProvider({ children }) {
       } else sessionStorage.removeItem(SESSION_KEY)
     } catch {
       window.alert('No se pudo confirmar el cierre de sesión. Comprueba la conexión y vuelve a intentarlo antes de compartir el equipo.')
-    } finally {
-      setAuthTransition(null)
     }
   }
 

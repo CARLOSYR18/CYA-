@@ -133,7 +133,6 @@ export default function NewCategory() {
 
   // Contextual stats for editing mode
   const [categoryProducts, setCategoryProducts] = useState([])
-  const [originalCategory, setOriginalCategory] = useState(null)
 
   const isDirty = useFormChanges({
     name, description, colorIndex, iconId,
@@ -161,7 +160,6 @@ export default function NewCategory() {
 
         const current = (cats || []).find((c) => String(c.id) === String(id))
         if (current) {
-          setOriginalCategory(current)
           setName(current.name || '')
           setDescription(current.description || '')
 

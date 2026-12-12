@@ -84,8 +84,8 @@ const PLATFORM_LINKS = [
 ]
 
 const navRow = 'group relative flex shrink-0 items-center gap-3 rounded-[10px] transition-colors duration-150'
-const activeRow = 'bg-emerald-300/[0.11] text-emerald-200 ring-1 ring-inset ring-emerald-300/15 before:absolute before:left-0 before:h-4 before:w-[3px] before:rounded-r-full before:bg-emerald-300'
-const idleRow = 'text-zinc-300 hover:bg-white/[0.06] hover:text-white'
+const activeRow = 'bg-[var(--nav-selected)] text-[color:var(--nav-accent)] before:absolute before:left-0 before:h-5 before:w-[3px] before:rounded-r-full before:bg-[var(--nav-marker)]'
+const idleRow = 'text-[color:var(--nav-text)] hover:bg-[var(--nav-hover)] hover:text-[color:var(--nav-ink)]'
 
 function SidebarLink({ item, collapsed, onClick, primary = false }) {
   const { to, end, label, icon: Icon } = item
@@ -105,7 +105,7 @@ function SidebarLink({ item, collapsed, onClick, primary = false }) {
           <Icon
             size={primary ? 19 : 17}
             strokeWidth={isActive ? 2.1 : 1.8}
-            className={isActive ? 'shrink-0 text-emerald-300' : 'shrink-0 text-zinc-400 group-hover:text-zinc-100'}
+            className={isActive ? 'shrink-0' : 'shrink-0 text-[color:var(--nav-muted)] group-hover:text-[color:var(--nav-accent)]'}
           />
           {!collapsed && <span className="truncate">{label}</span>}
         </>
@@ -217,7 +217,7 @@ export default function Sidebar({ isOpen, onClose, isCollapsed = false, onToggle
           if (activeFlyout) setActiveFlyout(null)
           else if (isOpen) onClose?.()
         }}
-        className={`fixed inset-y-0 left-0 z-50 flex flex-col w-[min(var(--sidebar-width),92vw)] bg-[#101113] border-r border-white/[0.08] text-zinc-100 shadow-2xl lg:shadow-none transition-[width,transform,visibility] duration-300 motion-reduce:transition-none [&_:focus-visible]:outline-2 [&_:focus-visible]:outline [&_:focus-visible]:outline-emerald-300 ${
+        className={`fixed inset-y-0 left-0 z-50 flex flex-col w-[min(var(--sidebar-width),92vw)] border-r shadow-2xl lg:shadow-none transition-[width,transform,visibility] duration-300 motion-reduce:transition-none ${
           isOpen ? 'translate-x-0' : 'invisible -translate-x-full lg:visible lg:translate-x-0'
         } ${isCollapsed ? 'lg:w-[72px]' : 'lg:w-[var(--sidebar-width)]'}`}
       >
@@ -225,7 +225,7 @@ export default function Sidebar({ isOpen, onClose, isCollapsed = false, onToggle
           <button
             type="button"
             onClick={onToggleCollapse}
-            className="hidden lg:flex absolute -right-3.5 top-6 z-20 w-7 h-7 rounded-full bg-zinc-800 border border-zinc-600/70 shadow-md items-center justify-center text-zinc-300 hover:text-white hover:bg-zinc-700 transition-colors"
+            className="hidden lg:flex absolute -right-3.5 top-[18px] z-20 w-7 h-7 rounded-full bg-[var(--nav-bg)] border border-[var(--nav-line)] shadow-sm items-center justify-center text-[color:var(--nav-muted)] hover:text-[color:var(--nav-accent)] hover:bg-[var(--nav-selected)] transition-colors"
             title={toggleLabel}
             aria-label={toggleLabel}
           >
@@ -233,11 +233,11 @@ export default function Sidebar({ isOpen, onClose, isCollapsed = false, onToggle
           </button>
         )}
 
-        <div className={`h-[76px] flex items-center gap-2 border-b border-white/[0.08] shrink-0 ${effectiveCollapsed ? 'justify-center' : 'justify-between px-4 lg:pr-6'}`}>
+        <div className={`h-16 flex items-center gap-2 border-b border-[var(--nav-line)] shrink-0 ${effectiveCollapsed ? 'justify-center' : 'justify-between px-4 lg:pr-6'}`}>
           <div className="flex items-center gap-3 min-w-0">
             <div
               className={`h-10 w-10 rounded-xl overflow-hidden shrink-0 flex items-center justify-center ${
-                !isPlatformAdmin && !company ? 'bg-zinc-800 animate-pulse' : 'company-logo-badge bg-white p-0.5'
+                !isPlatformAdmin && !company ? 'bg-[var(--nav-hover)] animate-pulse' : 'company-logo-badge border border-[var(--nav-line)] p-0.5'
               }`}
               title={isPlatformAdmin ? 'CYA SaaS Platform' : (company?.name || '')}
             >
@@ -248,7 +248,7 @@ export default function Sidebar({ isOpen, onClose, isCollapsed = false, onToggle
                   className="max-h-full max-w-full w-auto h-auto object-contain"
                 />
               ) : !company ? (
-                <div className="w-5 h-5 rounded-md bg-zinc-700" />
+                <div className="w-5 h-5 rounded-md bg-[var(--nav-line)]" />
               ) : company.logo_url && !logoError ? (
                 <img
                   src={company.logo_url}
@@ -266,15 +266,15 @@ export default function Sidebar({ isOpen, onClose, isCollapsed = false, onToggle
               <div className="min-w-0">
                 {!isPlatformAdmin && !company ? (
                   <div className="space-y-1.5 py-0.5">
-                    <div className="h-3.5 w-28 rounded bg-white/25 dark:bg-zinc-800 animate-pulse" />
-                    <div className="h-2.5 w-20 rounded bg-white/15 dark:bg-zinc-800/60 animate-pulse" />
+                    <div className="h-3.5 w-28 rounded bg-[var(--nav-line)] animate-pulse" />
+                    <div className="h-2.5 w-20 rounded bg-[var(--nav-hover)] animate-pulse" />
                   </div>
                 ) : (
                   <>
-                    <p className="font-display font-bold text-zinc-50 text-[14.5px] leading-tight truncate">
+                    <p className="font-display font-bold text-[14.5px] leading-tight truncate">
                       {isPlatformAdmin ? 'CYA PLATFORM' : (company?.name || 'Mi Empresa')}
                     </p>
-                    <p className="text-[11px] text-zinc-400 font-medium tracking-wide tabular-nums mt-1 truncate">
+                    <p className="text-[11px] text-[color:var(--nav-muted)] font-medium tracking-wide tabular-nums mt-1 truncate">
                       {isPlatformAdmin ? 'SUPER ADMIN GLOBAL' : (company?.ruc ? `RUC: ${company.ruc}` : 'ERP')}
                     </p>
                   </>
@@ -283,7 +283,7 @@ export default function Sidebar({ isOpen, onClose, isCollapsed = false, onToggle
             )}
           </div>
 
-          <button type="button" aria-label="Cerrar menú" onClick={onClose} className="lg:hidden shrink-0 p-2 rounded-lg text-zinc-400 hover:text-white hover:bg-white/10 transition-colors">
+          <button type="button" aria-label="Cerrar menú" onClick={onClose} className="lg:hidden shrink-0 p-2 rounded-lg text-[color:var(--nav-muted)] hover:text-[color:var(--nav-ink)] hover:bg-[var(--nav-hover)] transition-colors">
             <X size={20} />
           </button>
         </div>
@@ -343,7 +343,7 @@ export default function Sidebar({ isOpen, onClose, isCollapsed = false, onToggle
                     type="button"
                     data-flyout-trigger={mod.id}
                     onClick={() => setActiveFlyout(mod.id)}
-                    className={`${navRow} justify-center w-full h-11 ${isActive ? activeRow : expanded ? 'bg-white/10 text-white' : idleRow}`}
+                    className={`${navRow} justify-center w-full h-11 ${isActive ? activeRow : expanded ? 'bg-[var(--nav-hover)] text-[color:var(--nav-accent)]' : idleRow}`}
                     aria-label={mod.label}
                     aria-expanded={expanded}
                   >
@@ -354,8 +354,8 @@ export default function Sidebar({ isOpen, onClose, isCollapsed = false, onToggle
                       id="cya-flyout-container"
                       className={`absolute left-full pl-5 z-20 animate-fade-in ${mod.id === 'administracion' ? 'bottom-0' : 'top-0'}`}
                     >
-                      <div className="w-60 p-2 rounded-2xl bg-[#191a1d] border border-white/10 shadow-2xl">
-                        <div className="px-3 py-1.5 mb-1 text-zinc-400">{sectionLabel}</div>
+                      <div className="w-60 p-2 rounded-2xl bg-[var(--nav-bg)] border border-[var(--nav-line)] shadow-xl">
+                        <div className="px-3 py-1.5 mb-1 text-[color:var(--nav-muted)]">{sectionLabel}</div>
                         {links}
                       </div>
                     </div>
@@ -370,12 +370,12 @@ export default function Sidebar({ isOpen, onClose, isCollapsed = false, onToggle
                   type="button"
                   aria-expanded={expanded}
                   onClick={() => setOpenModules(prev => ({ ...prev, [mod.id]: !prev[mod.id] }))}
-                  className={`flex items-center gap-3 w-full px-3 h-10 lg:h-8 rounded-lg transition-colors hover:bg-white/[0.04] hover:text-white ${
-                    isActive ? 'text-emerald-300' : 'text-zinc-400'
+                  className={`flex items-center gap-3 w-full px-3 h-10 lg:h-8 rounded-lg transition-colors hover:bg-[var(--nav-hover)] hover:text-[color:var(--nav-accent)] ${
+                    isActive ? 'text-[color:var(--nav-accent)]' : 'text-[color:var(--nav-muted)]'
                   }`}
                 >
                   {sectionLabel}
-                  <span className="h-px flex-1 bg-white/[0.08]" />
+                  <span className="h-px flex-1 bg-[var(--nav-line)]" />
                   <ChevronDown size={14} className={`transition-transform ${expanded ? '' : '-rotate-90'}`} />
                 </button>
                 {expanded && <div className="animate-fade-in">{links}</div>}
@@ -392,33 +392,33 @@ export default function Sidebar({ isOpen, onClose, isCollapsed = false, onToggle
               aria-label="Soporte en línea"
               className={`${navRow} ${idleRow} h-11 text-sm font-medium ${effectiveCollapsed ? 'justify-center' : 'px-3'}`}
             >
-              <Headphones size={18} className="text-zinc-400 group-hover:text-emerald-300" />
+              <Headphones size={18} className="text-[color:var(--nav-muted)] group-hover:text-[color:var(--nav-accent)]" />
               {!effectiveCollapsed && (
                 <>
                   Soporte en línea
-                  <ArrowUpRight size={15} className="ml-auto text-zinc-400" />
+                  <ArrowUpRight size={15} className="ml-auto text-[color:var(--nav-muted)]" />
                 </>
               )}
             </a>
           </div>
         </nav>
 
-        <div className={`flex shrink-0 items-center gap-2 border-t border-white/[0.08] bg-black/20 p-3 ${effectiveCollapsed ? 'flex-col' : ''}`}>
+        <div className={`flex shrink-0 items-center gap-2 border-t border-[var(--nav-line)] p-3 ${effectiveCollapsed ? 'flex-col' : ''}`}>
           <NavLink
             to="/perfil"
             onClick={onClose}
             aria-label={`Ver perfil de ${displayName}`}
             title={effectiveCollapsed ? displayName : 'Ver mi perfil'}
-            className={`flex items-center gap-3 min-w-0 p-1 rounded-xl hover:bg-white/[0.06] transition-colors ${effectiveCollapsed ? '' : 'flex-1'}`}
+            className={`flex items-center gap-3 min-w-0 p-1 rounded-xl hover:bg-[var(--nav-hover)] transition-colors ${effectiveCollapsed ? '' : 'flex-1'}`}
           >
-            <span className="relative w-9 h-9 rounded-full flex items-center justify-center shrink-0 bg-emerald-100 text-emerald-950 font-bold text-xs">
+            <span className="relative w-9 h-9 rounded-full flex items-center justify-center shrink-0 bg-[var(--nav-selected)] text-[color:var(--nav-accent)] font-bold text-xs">
               {userInitials}
-              <span className="absolute bottom-0 right-0 w-2.5 h-2.5 rounded-full bg-emerald-400 ring-2 ring-[#101113]" />
+              <span className="absolute bottom-0 right-0 w-2.5 h-2.5 rounded-full bg-emerald-400 ring-2 ring-[color:var(--nav-bg)]" />
             </span>
             {!effectiveCollapsed && (
               <div className="min-w-0">
-                <p className="text-sm font-semibold text-zinc-100 truncate">{displayName}</p>
-                <p className="text-xs text-zinc-400 truncate">{userRole}</p>
+                <p className="text-sm font-semibold truncate">{displayName}</p>
+                <p className="text-xs text-[color:var(--nav-muted)] truncate">{userRole}</p>
               </div>
             )}
           </NavLink>
@@ -427,7 +427,7 @@ export default function Sidebar({ isOpen, onClose, isCollapsed = false, onToggle
             onClick={handleLogout}
             title="Cerrar sesión"
             aria-label="Cerrar sesión"
-            className="shrink-0 p-2.5 rounded-lg text-zinc-400 hover:bg-red-400/10 hover:text-red-300 transition-colors"
+            className="shrink-0 p-2.5 rounded-lg text-[color:var(--nav-muted)] hover:bg-red-400/10 hover:text-red-700 dark:hover:text-red-300 transition-colors"
           >
             <LogOut size={17} />
           </button>

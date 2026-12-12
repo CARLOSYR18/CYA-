@@ -1,5 +1,5 @@
 import { useState, useRef, useEffect, useMemo } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link } from 'react-router-dom'
 import { LogOut, Menu, ChevronDown, Bell, CheckCircle2, Sparkles, ShieldAlert, Sun, Moon, PanelLeftClose, PanelLeftOpen, UserCircle, ArrowRight, Check, CheckCheck } from 'lucide-react'
 import { useAuth } from '../../context/AuthContext'
 import { useTheme } from '../../context/ThemeContext'
@@ -14,7 +14,6 @@ function avatarColor(name = '') {
 }
 
 export default function Topbar({ title, onOpenSidebar, isCollapsed = false, onToggleCollapse }) {
-  const navigate = useNavigate()
   const { user, logout, requestLogout, isPlatformAdmin } = useAuth()
   const { isDark, toggleTheme } = useTheme()
   
@@ -137,7 +136,6 @@ export default function Topbar({ title, onOpenSidebar, isCollapsed = false, onTo
     markNotificationAsRead(n.id, companyId)
     setNotifications((prev) => prev.map((item) => (item.id === n.id ? { ...item, isRead: true } : item)))
     setNotifOpen(false)
-    if (n.link) navigate(n.link)
   }
 
   useEffect(() => {
@@ -285,8 +283,7 @@ export default function Topbar({ title, onOpenSidebar, isCollapsed = false, onTo
                     return (
                       <div
                         key={n.id}
-                        onClick={() => handleNotifItemClick(n)}
-                        className={`w-full text-left p-3 transition-colors flex items-start gap-2.5 group cursor-pointer ${
+                        className={`relative w-full text-left p-3 transition-colors flex items-start gap-2.5 group cursor-pointer ${
                           isRead
                             ? 'bg-slate-50/50 dark:bg-white/[0.02] opacity-75 hover:opacity-100 hover:bg-slate-50 dark:hover:bg-slate-800/40'
                             : 'hover:bg-slate-50 dark:hover:bg-slate-800/50 active:bg-slate-100 dark:active:bg-slate-800'
@@ -329,7 +326,7 @@ export default function Topbar({ title, onOpenSidebar, isCollapsed = false, onTo
                                   handleToggleNotifRead(n.id, isRead)
                                 }}
                                 title={isRead ? 'Marcar como no leída' : 'Marcar como leída'}
-                                className={`p-1 rounded-md transition-colors cursor-pointer ${
+                                className={`relative z-10 p-1 rounded-md transition-colors cursor-pointer ${
                                   isRead
                                     ? 'text-slate-400 hover:text-teal-600 hover:bg-slate-200 dark:hover:bg-zinc-700'
                                     : 'text-slate-400 hover:text-emerald-600 hover:bg-emerald-50 dark:hover:bg-emerald-950/40'
@@ -342,9 +339,13 @@ export default function Topbar({ title, onOpenSidebar, isCollapsed = false, onTo
                           <p className={`text-[11px] mt-0.5 line-clamp-2 leading-tight ${isRead ? 'text-slate-400 dark:text-zinc-500' : 'text-slate-500 dark:text-slate-400'}`}>
                             {n.message}
                           </p>
-                          <span className={`text-[10px] font-medium inline-flex items-center gap-0.5 mt-1 group-hover:underline ${isRead ? 'text-slate-400 dark:text-zinc-500' : 'text-teal-500'}`}>
-                            Ir al producto / detalle →
-                          </span>
+                          <Link
+                            to={n.link || '/notificaciones'}
+                            onClick={() => handleNotifItemClick(n)}
+                            className={`text-[10px] font-medium inline-flex items-center gap-0.5 mt-1 after:absolute after:inset-0 group-hover:underline ${isRead ? 'text-slate-400 dark:text-zinc-500' : 'text-teal-500'}`}
+                          >
+                            Ver detalle →
+                          </Link>
                         </div>
                       </div>
                     )
@@ -354,17 +355,14 @@ export default function Topbar({ title, onOpenSidebar, isCollapsed = false, onTo
 
               {/* Footer link to full Notifications and Audit Register */}
               <div className="p-2.5 bg-slate-50 dark:bg-[#18181c] border-t border-slate-100 dark:border-[#27272a] text-center">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setNotifOpen(false)
-                    navigate('/notificaciones')
-                  }}
+                <Link
+                  to="/notificaciones"
+                  onClick={() => setNotifOpen(false)}
                   className="w-full py-2 px-3 rounded-xl bg-teal-50 hover:bg-teal-100 dark:bg-teal-950/40 dark:hover:bg-teal-900/50 text-teal-700 dark:text-teal-300 font-bold text-xs flex items-center justify-center gap-1.5 transition cursor-pointer"
                 >
                   <span>Ver todas las notificaciones y registro</span>
                   <ArrowRight size={13} />
-                </button>
+                </Link>
               </div>
             </div>
           </>
@@ -458,36 +456,30 @@ export default function Topbar({ title, onOpenSidebar, isCollapsed = false, onTo
               </div>
               <div className="p-1.5 space-y-0.5">
                 {/* Opción directa a Mi Perfil */}
-                <button
-                  onClick={() => {
-                    setUserOpen(false)
-                    navigate('/perfil')
-                  }}
+                <Link
+                  to="/perfil"
+                  onClick={() => setUserOpen(false)}
                   className="w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-[13px] text-teal-600 dark:text-teal-400 font-semibold hover:bg-teal-50 dark:hover:bg-teal-950/30 transition-colors cursor-pointer"
                 >
                   <UserCircle size={15} /> Mi Perfil y Cuenta
-                </button>
+                </Link>
 
                 {isPlatformAdmin && !user?.company_id ? (
-                  <button
-                    onClick={() => {
-                      setUserOpen(false)
-                      navigate('/admin-plataforma')
-                    }}
+                  <Link
+                    to="/admin-plataforma"
+                    onClick={() => setUserOpen(false)}
                     className="w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-[13px] text-purple-700 dark:text-purple-300 font-semibold hover:bg-purple-50 dark:hover:bg-purple-950/30 transition-colors cursor-pointer"
                   >
                     <ShieldAlert size={14} className="text-purple-600 dark:text-purple-400" /> Panel Plataforma
-                  </button>
+                  </Link>
                 ) : (user?.role === 'admin' || user?.role === 'superadmin' || isPlatformAdmin) ? (
-                  <button
-                    onClick={() => {
-                      setUserOpen(false)
-                      navigate('/planes')
-                    }}
+                  <Link
+                    to="/planes"
+                    onClick={() => setUserOpen(false)}
                     className="w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-[13px] text-slate-700 dark:text-slate-200 font-medium hover:bg-slate-50 dark:hover:bg-slate-800/60 transition-colors cursor-pointer"
                   >
                     <Sparkles size={14} className="text-amber-500" /> Tu Plan y Suscripción
-                  </button>
+                  </Link>
                 ) : null}
                 
                 <button
