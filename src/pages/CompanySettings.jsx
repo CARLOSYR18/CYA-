@@ -1,3 +1,4 @@
+import { useFormLeaveGuard } from '../hooks/useFormLeaveGuard'
 import { getAccountScope, requireCompany } from '../lib/companyContext'
 import {
   Building2, Save, CheckCircle2, FileText, ShieldCheck, Printer, Check, AlertCircle,
@@ -38,6 +39,17 @@ export default function CompanySettings() {
   const [payments, setPayments] = useState(DEFAULT_PAYMENT_CONFIG)
   const [activePaymentTab, setActivePaymentTab] = useState('yape')
   const [qrProcessing, setQrProcessing] = useState(false)
+  const [initialSettings, setInitialSettings] = useState(null)
+  const settings = useMemo(() => JSON.stringify([form, payments]), [form, payments])
+  const { DiscardModalComponent } = useFormLeaveGuard({
+    isDirty: !loading && initialSettings !== null && settings !== initialSettings,
+    defaultRedirectUrl: '/',
+    modalDescription: 'Si sales ahora, perderás los cambios en la configuración de tu empresa.',
+  })
+
+  useEffect(() => {
+    if (!loading && initialSettings === null) setInitialSettings(settings)
+  }, [loading, initialSettings, settings])
 
   useEffect(() => {
     async function loadCompanyData() {
@@ -221,6 +233,7 @@ export default function CompanySettings() {
         payment_methods: payments
       })
 
+      setInitialSettings(settings)
       setSaved(true)
       setTimeout(() => setSaved(false), 5000)
     } catch (err) {
@@ -1154,6 +1167,7 @@ export default function CompanySettings() {
         )}
 
       </div>
+      {DiscardModalComponent}
     </AppLayout>
   )
 }

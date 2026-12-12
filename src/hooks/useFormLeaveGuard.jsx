@@ -1,6 +1,19 @@
+import { useAuth } from '../context/AuthContext'
 import { useState, useEffect, useCallback } from 'react'
 import { useNavigate } from 'react-router-dom'
 import DiscardChangesModal from '../components/ui/DiscardChangesModal'
+
+// Comparar con los valores cargados evita avisos al abrir una ficha sin editarla.
+export function useFormChanges(fields, loading, recordId) {
+  const snapshot = JSON.stringify(fields)
+  const [initial, setInitial] = useState(null)
+  useEffect(() => {
+    if (!loading && (!initial || initial.recordId !== recordId)) {
+      setInitial({ recordId, snapshot })
+    }
+  }, [loading, initial, recordId, snapshot])
+  return !loading && initial !== null && initial.recordId === recordId && initial.snapshot !== snapshot
+}
 
 /**
  * Hook para proteger formularios con datos ingresados contra salidas involuntarias o recargas.
@@ -20,6 +33,7 @@ export function useFormLeaveGuard({
   modalDescription,
 } = {}) {
   const navigate = useNavigate()
+  const { setHasUnsavedChanges } = useAuth()
   const [showDiscardModal, setShowDiscardModal] = useState(false)
   const [pendingTarget, setPendingTarget] = useState(null)
 
@@ -33,8 +47,12 @@ export function useFormLeaveGuard({
       return ''
     }
 
+    setHasUnsavedChanges(true)
     window.addEventListener('beforeunload', handleBeforeUnload)
-    return () => window.removeEventListener('beforeunload', handleBeforeUnload)
+    return () => {
+      setHasUnsavedChanges(false)
+      window.removeEventListener('beforeunload', handleBeforeUnload)
+    }
   }, [isDirty])
 
   // 2. Interceptar clic en enlaces (Sidebar, Topbar, Breadcrumbs)
@@ -42,6 +60,7 @@ export function useFormLeaveGuard({
     if (!isDirty) return
 
     const handleCaptureClick = (e) => {
+      if (e.defaultPrevented || e.button !== 0 || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return
       const anchor = e.target.closest('a')
       if (!anchor) return
 
@@ -75,11 +94,13 @@ export function useFormLeaveGuard({
     if (!isDirty) return
 
     // Insertar estado temporal en el historial para atrapar el evento popstate
-    window.history.pushState({ formGuard: true }, '', window.location.href)
+    if (!window.history.state?.formGuard) {
+      window.history.pushState({ ...window.history.state, formGuard: true }, '', window.location.href)
+    }
 
     const handlePopState = () => {
       // Re-insertar para mantener al usuario en la página mientras decide en el modal
-      window.history.pushState({ formGuard: true }, '', window.location.href)
+      window.history.pushState({ ...window.history.state, formGuard: true }, '', window.location.href)
       setPendingTarget(defaultRedirectUrl)
       setShowDiscardModal(true)
     }
@@ -99,7 +120,7 @@ export function useFormLeaveGuard({
         else navigate(-1)
         return
       }
-      setPendingTarget(dest)
+      setPendingTarget(() => dest)
       setShowDiscardModal(true)
     },
     [isDirty, defaultRedirectUrl, navigate]

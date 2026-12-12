@@ -8,7 +8,7 @@ import ModuleHeader from '../components/ui/ModuleHeader'
 import { useState, useEffect, useMemo } from 'react'
 import { useNavigate, useParams, Link } from 'react-router-dom'
 import AppLayout from '../components/layout/AppLayout'
-import { useFormLeaveGuard } from '../hooks/useFormLeaveGuard'
+import { useFormChanges, useFormLeaveGuard } from '../hooks/useFormLeaveGuard'
 import { categoriesService } from '../services/categoriesService'
 import { productsService } from '../services/productsService'
 
@@ -135,24 +135,15 @@ export default function NewCategory() {
   const [categoryProducts, setCategoryProducts] = useState([])
   const [originalCategory, setOriginalCategory] = useState(null)
 
-  // Detección de cambios sin guardar en la categoría
-  const isDirty = useMemo(() => {
-    if (isProcessing) return false
-    if (!isEditing) {
-      return Boolean(name.trim() || description.trim() || colorIndex > 0)
-    }
-    if (!originalCategory) return false
-    return (
-      name !== originalCategory.name ||
-      description !== (originalCategory.description || '')
-    )
-  }, [isProcessing, isEditing, name, description, colorIndex, originalCategory])
+  const isDirty = useFormChanges({
+    name, description, colorIndex, iconId,
+  }, loading, id)
 
   const { requestLeave, DiscardModalComponent } = useFormLeaveGuard({
-    isDirty,
+    isDirty: isDirty && !isProcessing,
     defaultRedirectUrl: '/categorias',
-    modalTitle: isEditing ? '¿Descartar cambios de la categoría?' : '¿Descartar nueva categoría?',
-    modalDescription: 'Tienes información ingresada para esta categoría. Si sales ahora o recargas la pantalla, los datos ingresados se perderán.'
+    modalTitle: isEditing ? '¿Salir sin guardar?' : '¿Descartar la nueva categoría?',
+    modalDescription: 'Si sales ahora, perderás los cambios en la categoría.'
   })
 
   useEffect(() => {

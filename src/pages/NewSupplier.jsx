@@ -9,7 +9,7 @@ import { useState, useEffect, useMemo, useCallback } from 'react'
 import { useNavigate, useParams, Link } from 'react-router-dom'
 import AppLayout from '../components/layout/AppLayout'
 import CustomSelect from '../components/ui/CustomSelect'
-import { useFormLeaveGuard } from '../hooks/useFormLeaveGuard'
+import { useFormChanges, useFormLeaveGuard } from '../hooks/useFormLeaveGuard'
 import { suppliersService } from '../services/suppliersService'
 import { purchasesService } from '../services/purchasesService'
 import { productsService } from '../services/productsService'
@@ -80,26 +80,15 @@ export default function NewSupplier() {
     }, 350)
   }
 
-  // Detección de cambios sin guardar en el proveedor
-  const isDirty = useMemo(() => {
-    if (isProcessing) return false
-    return Boolean(
-      name.trim() ||
-      ruc.trim() ||
-      contactName.trim() ||
-      email.trim() ||
-      phone.trim() ||
-      address.trim() ||
-      creditLimit ||
-      notes.trim()
-    )
-  }, [isProcessing, name, ruc, contactName, email, phone, address, creditLimit, notes])
+  const isDirty = useFormChanges({
+    name, ruc, contactName, email, phone, address, creditTerms, supplierType, currency, creditLimit, notes,
+  }, loadingInitial, id)
 
   const { requestLeave, DiscardModalComponent } = useFormLeaveGuard({
-    isDirty,
+    isDirty: isDirty && !isProcessing,
     defaultRedirectUrl: '/proveedores',
-    modalTitle: isEditing ? '¿Descartar cambios del proveedor?' : '¿Descartar nuevo proveedor?',
-    modalDescription: 'Tienes información ingresada en la ficha de este proveedor. Si sales ahora o recargas la pantalla, los datos ingresados se perderán.'
+    modalTitle: isEditing ? '¿Salir sin guardar?' : '¿Descartar el nuevo proveedor?',
+    modalDescription: 'Si sales ahora, perderás los cambios en el proveedor.'
   })
 
   // Historical data when editing

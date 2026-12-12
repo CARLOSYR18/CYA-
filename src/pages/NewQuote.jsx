@@ -1,3 +1,4 @@
+import { useFormChanges, useFormLeaveGuard } from '../hooks/useFormLeaveGuard'
 import { getAccountScope, requireCompany } from '../lib/companyContext'
 import {
   Plus, Trash2, Check, User, Minus, AlertCircle, Package
@@ -42,6 +43,16 @@ export default function NewQuote() {
   const [notes, setNotes] = useState('Precios incluyen IGV. Validez de oferta sujeta a stock.')
   const [items, setItems] = useState([{ product_id: '', quantity: 1, unit_price: 0 }])
 
+  const [loadedId, setLoadedId] = useState(null)
+  const isDirty = useFormChanges({
+    selectedClientId, clientName, clientDocument, clientPhone, validUntil, discount, notes, items,
+  }, isEditing && loadedId !== id, id)
+  const { requestLeave, DiscardModalComponent } = useFormLeaveGuard({
+    isDirty: isDirty && !saving,
+    defaultRedirectUrl: '/cotizaciones',
+    modalDescription: 'Si sales ahora, perderás los cambios en la cotización.',
+  })
+
   useEffect(() => {
     Promise.all([
       productsService.list().catch(() => []),
@@ -64,15 +75,14 @@ export default function NewQuote() {
         setValidUntil(found.valid_until || defaultValidUntil())
         setDiscount(String(found.discount || 0))
         setNotes(found.notes || '')
-        setItems(
-          found.items?.length
-            ? found.items.map((it) => ({
-                product_id: it.product_id || '',
-                quantity: Number(it.quantity) || 1,
-                unit_price: Number(it.unit_price ?? it.price) || 0,
-              }))
-            : [{ product_id: '', quantity: 1, unit_price: 0 }]
-        )
+        setItems(found.items?.length
+          ? found.items.map(it => ({
+              product_id: it.product_id || '',
+              quantity: Number(it.quantity) || 1,
+              unit_price: Number(it.unit_price ?? it.price) || 0,
+            }))
+          : [{ product_id: '', quantity: 1, unit_price: 0 }])
+        setLoadedId(id)
       }
     }).catch(() => {})
   }, [id, isEditing])
@@ -170,11 +180,11 @@ export default function NewQuote() {
       <div className="module-page module-form max-w-5xl mx-auto pb-28 lg:pb-10">
 
         {/* Header */}
-        <ModuleHeader title={isEditing ? 'Editar cotización' : 'Nueva cotización'} description="Define la vigencia, los productos y las condiciones." onBack={() => navigate('/cotizaciones')}>
+        <ModuleHeader title={isEditing ? 'Editar cotización' : 'Nueva cotización'} description="Define la vigencia, los productos y las condiciones." onBack={() => requestLeave('/cotizaciones')}>
           <div className="module-actions hidden sm:flex">
             <button
               type="button"
-              onClick={() => navigate('/cotizaciones')}
+              onClick={() => requestLeave('/cotizaciones')}
               className="module-button inline-flex"
             >
               Cancelar
@@ -438,7 +448,7 @@ export default function NewQuote() {
           <div className="flex items-center gap-2">
             <button
               type="button"
-              onClick={() => navigate('/cotizaciones')}
+              onClick={() => requestLeave('/cotizaciones')}
               className="px-3 py-2 rounded-xl border border-slate-200 dark:border-zinc-700 text-xs font-semibold cursor-pointer"
             >
               Cancelar
@@ -456,6 +466,7 @@ export default function NewQuote() {
         </div>
 
       </div>
+      {DiscardModalComponent}
     </AppLayout>
   )
 }

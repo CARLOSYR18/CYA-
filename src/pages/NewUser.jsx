@@ -64,13 +64,14 @@ export default function NewUser() {
   const isDirty = useMemo(() => {
     if (isProcessing) return false
     if (!isEditing) {
-      return Boolean(form.full_name.trim() || form.email.trim() || form.password.trim())
+      return Boolean(form.full_name.trim() || form.email.trim() || form.password.trim() || form.role !== 'empleado' || !form.active)
     }
     if (!originalUser) return false
     return (
       form.full_name !== (originalUser.full_name || '') ||
       form.email !== (originalUser.email || '') ||
       form.role !== (originalUser.role || 'empleado') ||
+      form.active !== (originalUser.active !== false) ||
       Boolean(form.password.trim())
     )
   }, [isProcessing, isEditing, form, originalUser])
@@ -78,8 +79,8 @@ export default function NewUser() {
   const { requestLeave, DiscardModalComponent } = useFormLeaveGuard({
     isDirty,
     defaultRedirectUrl: '/usuarios',
-    modalTitle: isEditing ? '¿Descartar cambios del usuario?' : '¿Descartar nuevo usuario?',
-    modalDescription: 'Tienes datos ingresados para este colaborador. Si sales ahora o recargas la pantalla, la cuenta o cambios no se guardarán.'
+    modalTitle: isEditing ? '¿Salir sin guardar?' : '¿Descartar el nuevo usuario?',
+    modalDescription: 'Si sales ahora, perderás los cambios en el usuario.'
   })
 
   useEffect(() => {

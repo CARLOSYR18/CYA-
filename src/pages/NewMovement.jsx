@@ -63,7 +63,8 @@ export default function NewMovement() {
   const [productId, setProductId] = useState('')
   const [quantity, setQuantity] = useState(1)
   const [reason, setReason] = useState('Compra a proveedor')
-  const [reference, setReference] = useState(() => generateRandomReference())
+  const [initialReference] = useState(generateRandomReference)
+  const [reference, setReference] = useState(initialReference)
   const [notes, setNotes] = useState('')
 
   // UI State
@@ -80,23 +81,24 @@ export default function NewMovement() {
   const isDirty = useMemo(() => {
     if (isProcessing) return false
     if (!isEditing) {
-      return Boolean(productId || notes.trim() || Number(quantity) > 1 || reason !== 'Compra a proveedor')
+      return Boolean(productId || notes.trim() || Number(quantity) !== 1 || reason !== 'Compra a proveedor' || reference !== initialReference || type !== 'entrada')
     }
     if (!originalMovement) return false
     return (
       productId !== originalMovement.product_id ||
       Number(quantity) !== Number(originalMovement.quantity) ||
       type !== originalMovement.type ||
-      reason !== originalMovement.reason ||
+      reference !== (originalMovement.reference || '') ||
+      reason !== (originalMovement.reason || '') ||
       notes !== (originalMovement.notes || '')
     )
-  }, [isProcessing, isEditing, productId, notes, quantity, reason, type, originalMovement])
+  }, [isProcessing, isEditing, productId, notes, quantity, reason, type, originalMovement, reference, initialReference])
 
   const { requestLeave, DiscardModalComponent } = useFormLeaveGuard({
     isDirty,
     defaultRedirectUrl: '/movimientos',
-    modalTitle: isEditing ? '¿Descartar cambios de la operación?' : '¿Descartar nuevo movimiento?',
-    modalDescription: 'Tienes datos ingresados para este movimiento de inventario. Si sales ahora o recargas la pantalla, la operación no se registrará en el kardex.'
+    modalTitle: isEditing ? '¿Salir sin guardar?' : '¿Descartar el nuevo movimiento?',
+    modalDescription: 'Si sales ahora, perderás los cambios en el movimiento.'
   })
 
   // Cargar productos

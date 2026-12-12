@@ -1,0 +1,197 @@
+html:has(.session-dialog[open]), body:has(.session-dialog[open]) { overflow: hidden }
+
+.session-dialog {
+  --dialog-surface: #fff;
+  --dialog-ink: #11232d;
+  --dialog-muted: #536577;
+  --dialog-soft: #f5f8fa;
+  --dialog-line: #dce4ea;
+  --dialog-focus: #0a8675;
+  position: fixed;
+  inset: 0;
+  margin: auto;
+  width: min(438px, calc(100% - 32px));
+  max-width: none;
+  max-height: calc(100dvh - 32px);
+  overflow: auto;
+  overscroll-behavior: contain;
+  background: var(--dialog-surface);
+  color: var(--dialog-ink);
+  padding: 0;
+  border: 1px solid var(--dialog-line);
+  border-radius: 22px;
+  box-shadow: 0 24px 80px -16px #06182445, 0 8px 24px #06182412;
+  font-family: Inter, sans-serif;
+  text-align: center;
+}
+.session-dialog:focus-visible { outline: none; border-radius: 22px }
+.session-dialog::backdrop {
+  background: rgb(11 24 37 / 48%);
+  backdrop-filter: blur(5px);
+}
+.session-dialog-body { padding: 34px 28px 26px }
+.session-dialog-symbol {
+  width: 54px;
+  height: 54px;
+  margin: 0 auto 21px;
+  border-radius: 18px;
+  display: grid;
+  place-items: center;
+  background: #ffe8e9;
+  color: #c92e43;
+  box-shadow: 0 0 0 7px #fff5f5;
+}
+.session-dialog--discard .session-dialog-symbol {
+  background: #fff0ce;
+  color: #b26206;
+  box-shadow: 0 0 0 7px #fff9ef;
+}
+.session-dialog h2 {
+  font: 700 22px/1.25 'Plus Jakarta Sans', Inter, sans-serif;
+  letter-spacing: -.04em;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+.session-dialog p {
+  margin: 10px auto 0;
+  max-width: 38ch;
+  color: var(--dialog-muted);
+  font: 400 14px/1.55 Inter, sans-serif;
+  text-wrap: pretty;
+}
+.session-dialog button {
+  font: 600 14px/1.3 Inter, sans-serif;
+  cursor: pointer;
+  border-radius: 11px;
+  transition: background .16s, color .16s;
+}
+.session-dialog button:focus-visible { outline: 2px solid var(--dialog-focus); outline-offset: 2px }
+.session-dialog-close {
+  position: absolute;
+  top: 11px;
+  right: 11px;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  color: var(--dialog-muted);
+}
+.session-dialog-actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin-top: 26px;
+}
+.session-dialog-actions button {
+  padding: 11px 8px;
+  min-height: 46px;
+  border: 1px solid var(--dialog-line);
+  color: var(--dialog-ink);
+}
+.session-dialog-close:hover, .session-dialog-actions button:hover { background: var(--dialog-soft) }
+.session-dialog-actions .session-dialog-confirm {
+  color: white;
+  border-color: transparent;
+  background: #ca3447;
+  box-shadow: 0 2px 4px #8b0a181a;
+}
+.session-dialog-actions .session-dialog-confirm:hover { background: #b02438 }
+
+.session-account {
+  margin-top: 22px;
+  padding: 13px;
+  border-radius: 14px;
+  border: 1px solid var(--dialog-line);
+  background: var(--dialog-soft);
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 5px 12px;
+  align-items: center;
+  text-align: left;
+}
+.session-avatar {
+  position: relative;
+  width: 42px;
+  height: 42px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: #c8f2e6;
+  color: #085c53;
+  font-size: 14px;
+  font-weight: 700;
+  overflow: hidden;
+}
+.session-avatar img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover }
+.session-avatar img[hidden] { display: none }
+.session-account-info { display: grid; gap: 3px; overflow-wrap: anywhere }
+.session-account-info strong { font-size: 14px; font-weight: 650 }
+.session-account-info span { font-size: 12px; color: var(--dialog-muted) }
+.session-account-role {
+  justify-self: start;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--dialog-muted);
+  background: var(--dialog-surface);
+  border: 1px solid var(--dialog-line);
+  border-radius: 7px;
+  padding: 3px 7px;
+}
+
+.session-dialog--progress { width: min(372px, calc(100% - 32px)) }
+.session-dialog--progress .session-dialog-body { padding: 36px 26px 32px }
+.session-dialog--progress .session-dialog-symbol {
+  position: relative;
+  width: 70px;
+  height: 70px;
+  background: transparent;
+  box-shadow: none;
+}
+.session-dialog--progress .session-dialog-symbol img { border-radius: 50%; object-fit: cover; height: 52px }
+.session-dialog--progress .session-dialog-symbol::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border: 3px solid var(--dialog-line);
+  border-top-color: #119a87;
+  border-right-color: #119a87;
+  border-radius: 50%;
+}
+.session-dialog--progress p { max-width: 30ch }
+html.dark .session-dialog {
+  --dialog-surface: #191c20;
+  --dialog-ink: #f5f7f9;
+  --dialog-muted: #b9c4ce;
+  --dialog-soft: #23282d;
+  --dialog-line: #363d44;
+  --dialog-focus: #56d6bd;
+}
+html.dark .session-dialog::backdrop { background: rgb(4 8 11 / 64%) }
+html.dark .session-dialog--logout .session-dialog-symbol {
+  background: #47232e;
+  color: #ff8994;
+  box-shadow: 0 0 0 7px #321f26;
+}
+html.dark .session-dialog--discard .session-dialog-symbol {
+  background: #47351e;
+  color: #ffca76;
+  box-shadow: 0 0 0 7px #30291e;
+}
+@media (max-width: 440px) {
+  .session-dialog-body { padding: 30px 20px 22px }
+  .session-dialog h2 { font-size: 20px }
+  .session-account { grid-template-columns: auto minmax(0, 1fr) }
+  .session-account-role { grid-column: 2 }
+  .session-avatar { grid-row: span 2 }
+  .session-dialog-actions { gap: 9px; margin-top: 22px }
+  .session-dialog-actions button { font-size: 13px }
+}
+@media (max-width: 365px) {
+  .session-dialog-actions { grid-template-columns: 1fr }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .session-dialog[open] { animation: session-open .18s ease-out }
+  .session-dialog--progress .session-dialog-symbol::before { animation: session-spin 1s linear infinite }
+  @keyframes session-open { from { opacity: 0; transform: translateY(6px) scale(.985) } }
+  @keyframes session-spin { to { transform: rotate(1turn) } }
+}

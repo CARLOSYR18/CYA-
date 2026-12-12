@@ -1,3 +1,4 @@
+import { useFormLeaveGuard } from '../hooks/useFormLeaveGuard'
 import {
   User, ShieldCheck, Camera, Trash2, KeyRound, Check, AlertCircle, Building2, Eye, EyeOff,
   Save, CheckCircle2, Lock, UserCheck, Shield
@@ -37,6 +38,12 @@ export default function Profile() {
   const [passwordError, setPasswordError] = useState('')
 
   const fileInputRef = useRef(null)
+  const { DiscardModalComponent } = useFormLeaveGuard({
+    isDirty: fullName !== (user?.full_name || '') || avatarUrl !== (user?.avatar_url || '') ||
+      Boolean(currentPassword || newPassword || confirmPassword),
+    defaultRedirectUrl: isPlatformAdmin ? '/admin-plataforma' : '/',
+    modalDescription: 'Si sales ahora, perderás los cambios pendientes en tu perfil.',
+  })
 
   useEffect(() => {
     if (user?.full_name) setFullName(user.full_name)
@@ -628,6 +635,7 @@ export default function Profile() {
         </div>
 
       </div>
+      {DiscardModalComponent}
     </AppLayout>
   )
 }

@@ -63,8 +63,8 @@ export default function NewPurchase() {
   const { requestLeave, DiscardModalComponent } = useFormLeaveGuard({
     isDirty,
     defaultRedirectUrl: '/compras',
-    modalTitle: '¿Descartar orden de compra?',
-    modalDescription: 'Tienes productos o detalles agregados a esta orden de compra. Si sales ahora o recargas la pantalla, la compra no se registrará en el almacén.'
+    modalTitle: '¿Descartar la compra?',
+    modalDescription: 'Si sales ahora, perderás los productos y datos de esta orden de compra.'
   })
 
   // Quick Supplier Modal State

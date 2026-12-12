@@ -129,8 +129,8 @@ export default function NewSale() {
   const { requestLeave, DiscardModalComponent, showDiscardModal } = useFormLeaveGuard({
     isDirty,
     defaultRedirectUrl: '/ventas',
-    modalTitle: '¿Descartar emisión de comprobante?',
-    modalDescription: 'Tienes datos de cliente o productos agregados a este comprobante. Si sales ahora, la información ingresada se perderá.'
+    modalTitle: '¿Descartar la venta?',
+    modalDescription: 'Si sales ahora, se vaciará el carrito y la venta quedará sin registrar.'
   })
 
   const openClients = () => {

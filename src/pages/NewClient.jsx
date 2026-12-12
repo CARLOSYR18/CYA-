@@ -5,11 +5,11 @@ import {
 } from 'lucide-react'
 import { readContactNotes, saveContact } from '../utils/contactDetails'
 import ModuleHeader from '../components/ui/ModuleHeader'
-import { useState, useEffect, useMemo, useCallback } from 'react'
+import { useState, useEffect, useCallback } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import AppLayout from '../components/layout/AppLayout'
 import CustomSelect from '../components/ui/CustomSelect'
-import { useFormLeaveGuard } from '../hooks/useFormLeaveGuard'
+import { useFormChanges, useFormLeaveGuard } from '../hooks/useFormLeaveGuard'
 import { clientsService } from '../services/clientsService'
 
 export default function NewClient() {
@@ -94,27 +94,16 @@ export default function NewClient() {
     }, 400)
   }
 
-  // Detección de cambios sin guardar
-  const isDirty = useMemo(() => {
-    if (isProcessing) return false
-    return Boolean(
-      name.trim() ||
-      docNumber.trim() ||
-      phone.trim() ||
-      email.trim() ||
-      address.trim() ||
-      reference.trim() ||
-      contactName.trim() ||
-      creditLimit ||
-      notes.trim()
-    )
-  }, [isProcessing, name, docNumber, phone, email, address, reference, contactName, creditLimit, notes])
+  const isDirty = useFormChanges({
+    docType, docNumber, name, clientType, contactName, phone, email, address, district, reference,
+    suggestedSegment, paymentTerm, creditLimit, priceList, accountStatus, notes,
+  }, loadingInitial, id)
 
   const { requestLeave, DiscardModalComponent } = useFormLeaveGuard({
-    isDirty,
+    isDirty: isDirty && !isProcessing,
     defaultRedirectUrl: '/clientes',
-    modalTitle: isEditing ? '¿Descartar modificaciones del cliente?' : '¿Descartar nuevo cliente?',
-    modalDescription: 'Tienes información ingresada en la ficha comercial. Si sales ahora o recargas la pantalla, los cambios no guardados se descartarán.'
+    modalTitle: isEditing ? '¿Salir sin guardar?' : '¿Descartar el nuevo cliente?',
+    modalDescription: 'Si sales ahora, perderás los cambios en el cliente.'
   })
 
   // Load existing client if editing

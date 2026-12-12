@@ -107,37 +107,20 @@ export default function NewProduct() {
   const [limitReached, setLimitReached] = useState(false)
   const [limitMsg, setLimitMsg] = useState('')
 
-  // Detección de cambios sin guardar en el producto
-  const isDirty = useMemo(() => {
-    if (isProcessing) return false
-    if (!isEditing) {
-      return Boolean(
-        form.name.trim() ||
-        form.sku.trim() ||
-        form.cost_price ||
-        form.sale_price ||
-        (form.stock !== '0' && form.stock !== '') ||
-        form.category_id ||
-        imagePreview
-      )
-    }
-    if (!originalProduct) return false
-    return (
-      form.name !== (originalProduct.name || '') ||
-      form.sku !== (originalProduct.sku || '') ||
-      String(form.sale_price) !== String(originalProduct.sale_price || '') ||
-      String(form.cost_price) !== String(originalProduct.cost_price || '') ||
-      String(form.stock) !== String(originalProduct.stock || '') ||
-      form.category_id !== (originalProduct.category_id || '') ||
-      Boolean(imageFile)
-    )
-  }, [isProcessing, isEditing, form, originalProduct, imagePreview, imageFile])
+  const [generatedSku, setGeneratedSku] = useState('')
+  const isDirty = !isProcessing && (!isEditing || originalProduct) && (
+    Boolean(imageFile) || Object.keys(initialForm).some(key => {
+      const initial = isEditing ? originalProduct[key] ?? initialForm[key]
+        : key === 'sku' ? generatedSku : initialForm[key]
+      return String(form[key]) !== String(initial)
+    })
+  )
 
   const { requestLeave, DiscardModalComponent } = useFormLeaveGuard({
     isDirty,
     defaultRedirectUrl: '/productos',
-    modalTitle: isEditing ? '¿Descartar cambios del producto?' : '¿Descartar nuevo producto?',
-    modalDescription: 'Tienes información ingresada en la ficha de este producto. Si sales ahora o recargas la página, los cambios se perderán definitivamente.'
+    modalTitle: isEditing ? '¿Salir sin guardar?' : '¿Descartar el nuevo producto?',
+    modalDescription: 'Si sales ahora, perderás los cambios en el producto.'
   })
 
   useEffect(() => {
@@ -173,6 +156,8 @@ export default function NewProduct() {
               productsService.generateSku(prods),
               new Promise((r) => setTimeout(() => r('SKU-001'), 1500))
             ])
+            if (!isMounted) return
+            setGeneratedSku(newSku)
             setForm(prev => ({ ...prev, sku: prev.sku || newSku }))
           }
         } else {

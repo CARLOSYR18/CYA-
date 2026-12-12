@@ -1,3 +1,6 @@
+import AuthOverlay from '../src/components/ui/AuthOverlay'
+import LogoutConfirmModal from '../src/components/ui/LogoutConfirmModal'
+import DiscardChangesModal from '../src/components/ui/DiscardChangesModal'
 import { describe, expect, it, vi } from 'vitest'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { StaticRouter } from 'react-router-dom/server'
@@ -76,6 +79,20 @@ describe('Pantallas del ERP', () => {
     } finally {
       cached.mockRestore()
     }
+  })
+
+  it('ofrece el acceso personal sin atajos de cuentas de demostración', async () => {
+    const { default: Login } = await pages['../src/pages/Login.jsx']()
+    const html = renderToStaticMarkup(<StaticRouter location="/login"><Login /></StaticRouter>)
+    expect(html).toMatch(/autocomplete="username"/i)
+    expect(html).toMatch(/autocomplete="current-password"/i)
+    expect(html).toContain('href="/signup"')
+    expect(html).toContain('Google')
+    expect(html).toContain('Inicia sesión con un enlace mágico')
+    expect(html).toContain('/login-bg.jpg')
+    expect(html).toContain('/logo.png')
+    expect(html).not.toContain('account-layout')
+    expect(html).not.toMatch(/acceso rápido|admin|vendedor|account-demo/i)
   })
 
   it.each(routes)('renderiza %s (%s)', async (path, page) => {
@@ -170,5 +187,40 @@ describe('Gráficos de los módulos', () => {
       expect(rows.length).toBe(5)
       expect(rows.reduce((sum, [, n]) => sum + n, 0)).toBe(total)
     }
+  })
+})
+
+describe('Confirmaciones y transiciones de sesión', () => {
+  const actions = { onClose: vi.fn(), onConfirm: vi.fn() }
+
+  it('mantiene las confirmaciones cerradas sin mostrar datos de la cuenta', () => {
+    expect(renderToStaticMarkup(<LogoutConfirmModal {...actions} open={false} />)).toBe('')
+    expect(renderToStaticMarkup(<DiscardChangesModal {...actions} open={false} />)).toBe('')
+    expect(renderToStaticMarkup(<AuthOverlay transition={null} />)).toBe('')
+  })
+
+  it('identifica al vendedor y advierte si quedan cambios sin guardar', () => {
+    const user = { full_name: 'Andrea Torres', email: 'andrea@example.test', role: 'vendedor' }
+    const html = renderToStaticMarkup(<LogoutConfirmModal {...actions} user={user} open hasUnsavedChanges />)
+    expect(html).toContain('Vendedor')
+    expect(html).toContain('Andrea Torres')
+    expect(html).toContain('andrea@example.test')
+    expect(html).toContain('cambios sin guardar')
+    expect(html).toContain('aria-labelledby=')
+    expect(html).toContain('aria-describedby=')
+  })
+
+  it('distingue seguir editando de descartar el formulario', () => {
+    const html = renderToStaticMarkup(<DiscardChangesModal {...actions} title="¿Descartar la venta?" open />)
+    expect(html).toContain('¿Descartar la venta?')
+    expect(html).toContain('Seguir editando')
+    expect(html).toContain('Salir sin guardar')
+  })
+
+  it.each([['login', 'Iniciando sesión'], ['logout', 'Cerrando sesión']])('anuncia el progreso de %s', (type, title) => {
+    const html = renderToStaticMarkup(<AuthOverlay transition={{ type }} />)
+    expect(html).toContain('role="status"')
+    expect(html).toContain(title)
+    expect(html).not.toContain('<button')
   })
 })

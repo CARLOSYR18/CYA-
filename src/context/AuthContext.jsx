@@ -17,6 +17,7 @@ export function AuthProvider({ children }) {
   const [loading, setLoading] = useState(true)
   const [profileError, setProfileError] = useState(false)
   const [authTransition, setAuthTransition] = useState(null)
+  const [hasUnsavedChanges, setHasUnsavedChanges] = useState(false)
   const [confirmLogoutOpen, setConfirmLogoutOpen] = useState(false)
   const currentUserIdRef = useRef(null)
   const pending = useRef(null)
@@ -174,11 +175,7 @@ export function AuthProvider({ children }) {
         throw new Error(error.message || 'Credenciales incorrectas. Verifica que el correo y la contraseña estén bien escritos.')
       }
 
-      setAuthTransition({
-        type: 'login',
-        title: 'Iniciando sesión…',
-        subtitle: 'Cargando tu espacio de trabajo…'
-      })
+      setAuthTransition({ type: 'login' })
 
       try {
         if (!data?.user) throw new Error('No se pudo iniciar la sesión.')
@@ -206,11 +203,7 @@ export function AuthProvider({ children }) {
       match.company_id = seedData.company_settings[0].id
     }
 
-    setAuthTransition({
-      type: 'login',
-      title: 'Iniciando sesión…',
-      subtitle: isSuper ? 'Accediendo al Panel de Super Administrador…' : 'Cargando tu espacio de trabajo…'
-    })
+    setAuthTransition({ type: 'login' })
 
     const session = { ...match }
     delete session.password
@@ -279,11 +272,7 @@ export function AuthProvider({ children }) {
   }
 
   async function logout() {
-    setAuthTransition({
-      type: 'logout',
-      title: 'Cerrando sesión…',
-      subtitle: 'Saliendo de tu cuenta de forma segura… hasta pronto'
-    })
+    setAuthTransition({ type: 'logout' })
     resetAccount()
     try {
       if (isSupabaseConfigured) {
@@ -301,8 +290,8 @@ export function AuthProvider({ children }) {
     if (!isSupabaseConfigured) throw new Error('Requiere Supabase conectado.')
     setAuthTransition({
       type: 'login',
-      title: 'Conectando con Google…',
-      subtitle: 'Redirigiendo al acceso seguro…'
+      title: 'Conectando con Google',
+      subtitle: 'Te llevaremos a Google para elegir tu cuenta.'
     })
     const { error } = await supabase.auth.signInWithOAuth({
       provider: 'google',
@@ -406,6 +395,7 @@ export function AuthProvider({ children }) {
         login,
         logout,
         requestLogout,
+        setHasUnsavedChanges,
         signUp,
         completeOnboarding,
         needsOnboarding,
@@ -420,6 +410,7 @@ export function AuthProvider({ children }) {
       {children}
       <LogoutConfirmModal
         open={confirmLogoutOpen}
+        hasUnsavedChanges={hasUnsavedChanges}
         onClose={() => setConfirmLogoutOpen(false)}
         onConfirm={() => {
           setConfirmLogoutOpen(false)

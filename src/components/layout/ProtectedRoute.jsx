@@ -1,3 +1,4 @@
+import AuthOverlay from '../ui/AuthOverlay'
 import Assistant from '../Assistant'
 import { getAccountScope } from '../../lib/companyContext'
 import { Fragment, useEffect, useState } from 'react'
@@ -7,7 +8,7 @@ import { companySettingsService } from '../../services/companySettingsService'
 import { isSupabaseConfigured } from '../../lib/supabaseClient'
 
 export default function ProtectedRoute({ children, adminOnly = false, platformAdminOnly = false }) {
-  const { user, loading, profileLoaded, profileError, isAdmin, needsOnboarding, isPlatformAdmin, logout } = useAuth()
+  const { user, loading, profileLoaded, profileError, authTransition, isAdmin, needsOnboarding, isPlatformAdmin, logout } = useAuth()
   const location = useLocation()
   const scope = getAccountScope()
   const [company, setCompany] = useState(null)
@@ -35,20 +36,7 @@ export default function ProtectedRoute({ children, adminOnly = false, platformAd
   }
   const companyActive = !checkCompany || company?.row?.active !== false
   if (loading || (isSupabaseConfigured && user && !profileLoaded) || (checkCompany && company?.scope !== scope)) {
-    return (
-      <div className="min-h-screen flex flex-col items-center justify-center bg-white/90 dark:bg-[#0c0d12]/92 backdrop-blur-md p-4 animate-fade-in select-none">
-        <div className="relative mb-4 flex items-center justify-center">
-          <div className="w-14 h-14 rounded-full border-4 border-slate-200/90 dark:border-zinc-800" />
-          <div className="absolute w-14 h-14 rounded-full border-4 border-indigo-600 dark:border-indigo-400 border-t-transparent animate-spin" />
-        </div>
-        <p className="text-sm font-bold text-slate-800 dark:text-zinc-200 font-display">
-          Cargando espacio de trabajo…
-        </p>
-        <p className="text-xs text-slate-400 dark:text-zinc-500 mt-1">
-          Verificando sesión segura
-        </p>
-      </div>
-    )
+    return authTransition ? null : <AuthOverlay transition={{ type: 'login', title: 'Cargando tu espacio de trabajo', subtitle: 'Estamos verificando tu cuenta y tu empresa.' }} />
   }
 
   if (!user) return <Navigate to="/login" replace />
