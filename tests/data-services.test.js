@@ -25,6 +25,7 @@ vi.mock('../src/lib/supabaseClient', async () => {
 })
 import { getAccountScope, setAccountScope } from '../src/lib/companyContext'
 import { verifyCompany, verifyProfile } from '../src/lib/accountVerification'
+import { verificationFetch } from '../src/lib/verificationFetch'
 
 function response(data, status = 200, headers = {}) {
   return new Response(JSON.stringify(data), { status, headers: { 'Content-Type': 'application/json', ...headers } })
@@ -52,7 +53,7 @@ describe('Verificación en Vercel', () => {
   })
   afterEach(() => vi.useRealTimers())
 
-  it.each(['profiles', 'companies'])('el segundo intento de %s conserva el filtro y usa el dominio del ERP', async table => {
+  it.each(['profiles', 'companies'])('verifica %s desde el ERP primero y conserva los filtros en el reintento directo', async table => {
     const profile = table === 'profiles'
     const row = { id: profile ? 'u1' : 'company1', active: true }
     http.mockImplementationOnce(() => new Promise(() => {}))
@@ -60,14 +61,42 @@ describe('Verificación en Vercel', () => {
     const result = profile ? verifyProfile('u1', () => true) : verifyCompany(getAccountScope())
     await vi.advanceTimersByTimeAsync(10500)
     expect(await result).toEqual(row)
-    const first = new URL(http.mock.calls[0][0])
-    expect(first.origin).toBe('https://erp-test.supabase.co')
-    const [second, options] = http.mock.calls[1]
-    expect(second).toBe('/erp-verificacion/' + table + first.search)
+    const [first, options] = http.mock.calls[0]
+    const second = new URL(http.mock.calls[1][0])
+    expect(second.origin).toBe('https://erp-test.supabase.co')
+    expect(first).toBe('/erp-verificacion/' + table + second.search)
     expect(options).toMatchObject({ method: 'GET', cache: 'no-store', credentials: 'omit', redirect: 'error' })
     const { config } = await import('../vercel.js')
-    expect(config.rewrites.find(route => route.source === second.split('?')[0])?.destination)
-      .toBe(first.origin + first.pathname)
+    expect(config.rewrites.find(route => route.source === first.split('?')[0])?.destination)
+      .toBe(second.origin + second.pathname)
+  })
+
+  it.each(['sales', 'products', 'categories', 'clients', 'inventory_movements', 'quotes', 'purchases', 'suppliers', 'plan_requests', 'assistant_usage'])('carga %s sin esperar un fallo de conexión directa', async table => {
+    const { createCrudService } = await import('../src/services/crudFactory')
+    const { config } = await import('../vercel.js')
+    const items = [{ id: 'registro-1', company_id: 'company1' }]
+    http.mockResolvedValueOnce(response(items, 206, { 'content-range': '0-0/1' }))
+    expect(await createCrudService(table).list({ forceRefresh: true })).toEqual(items)
+    expect(http).toHaveBeenCalledTimes(1)
+    const [path, options] = http.mock.calls[0]
+    const target = new URL(path, location.origin)
+    expect(target.origin).toBe(location.origin)
+    expect(target.searchParams.get('company_id')).toBe('eq.company1')
+    expect(target.searchParams.get('limit')).toBe('1000')
+    expect(options).toMatchObject({ method: 'GET', cache: 'no-store', credentials: 'omit' })
+    expect(config.rewrites.find(rule => rule.source === target.pathname)?.destination)
+      .toBe('https://erp-test.supabase.co/rest/v1/' + table)
+  })
+
+  it.each([
+    ['POST', 'rest/v1/rpc/create_sale_atomic'], ['PATCH', 'rest/v1/products'],
+    ['DELETE', 'rest/v1/clients'], ['GET', 'auth/v1/user'], ['GET', 'storage/v1/object/logo'],
+  ])('deja intacta una solicitud %s a %s', async (method, path) => {
+    const target = 'https://erp-test.supabase.co/' + path
+    http.mockResolvedValueOnce(response({}))
+    await verificationFetch(target, { method })
+    expect(http).toHaveBeenCalledTimes(1)
+    expect(http).toHaveBeenCalledWith(target, { method })
   })
 
   it('no vuelve a consultar si Supabase deniega el acceso', async () => {
@@ -87,9 +116,9 @@ describe('Verificación en Vercel', () => {
   })
 
   it('rechaza el HTML de una versión sin ruta alternativa', async () => {
-    http.mockRejectedValueOnce(new TypeError('Load failed'))
-      .mockResolvedValueOnce(new Response('<html></html>', { headers: { 'Content-Type': 'text/html' } }))
-    const result = expect(verifyProfile('u1', () => true)).rejects.toThrow('P-02')
+    http.mockResolvedValueOnce(new Response('<html></html>', { headers: { 'Content-Type': 'text/html' } }))
+      .mockRejectedValueOnce(new TypeError('Load failed'))
+    const result = expect(verifyProfile('u1', () => true)).rejects.toThrow('P-01')
     await vi.advanceTimersByTimeAsync(500)
     await result
   })

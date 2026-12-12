@@ -58,8 +58,12 @@ function DashboardContent() {
   const [clients, setClients] = useState(() => clientsService.getCached?.() || [])
   const [movements, setMovements] = useState(() => inventoryMovementsService.getCached?.() || [])
   const [company, setCompany] = useState(() => companySettingsService.getCached?.(user?.company_id))
-  const [loading, setLoading] = useState(() => !salesService.hasCache?.() && !productsService.hasCache?.())
-  const [loadError, setLoadError] = useState(false)
+  const [loading, setLoading] = useState(() => !salesService.hasCache?.() || !productsService.hasCache?.())
+  const [unavailable, setUnavailable] = useState([])
+  const salesReady = !unavailable.includes('ventas')
+  const stockReady = !unavailable.includes('productos')
+  const categoriesReady = !unavailable.includes('categorías')
+  const chartsReady = salesReady && stockReady && categoriesReady && !unavailable.includes('movimientos')
   const loadVersion = useRef(0)
   const salesRef = useRef(null)
 
@@ -179,19 +183,22 @@ function DashboardContent() {
     const version = ++loadVersion.current
     const opts = force ? { forceRefresh: true } : {}
     const requests = [
-      [productsService.list(opts), setProducts],
-      [salesService.list(opts), setSales],
-      [categoriesService.list(opts), setCategories],
-      [clientsService.list(opts), setClients],
-      [companySettingsService.get(opts), setCompany],
-      [inventoryMovementsService.list(opts), setMovements]
+      [productsService.list(opts), setProducts, 'productos'],
+      [salesService.list(opts), setSales, 'ventas'],
+      [categoriesService.list(opts), setCategories, 'categorías'],
+      [clientsService.list(opts), setClients, 'clientes'],
+      [companySettingsService.get(opts), setCompany, 'empresa'],
+      [inventoryMovementsService.list(opts), setMovements, 'movimientos']
     ]
     const results = await Promise.allSettled(requests.map(([promise]) => promise))
     if (version !== loadVersion.current) return
+    const failed = []
     results.forEach((result, index) => {
-      if (result.status === 'fulfilled' && result.value != null) requests[index][1](result.value)
+      const [, apply, label] = requests[index]
+      if (result.status === 'fulfilled' && result.value != null) apply(result.value)
+      else failed.push(label)
     })
-    setLoadError(results.some(result => result.status === 'rejected'))
+    setUnavailable(failed)
     setLoading(false)
   }
 
@@ -542,10 +549,12 @@ function DashboardContent() {
             <Link to="/ventas/nueva" title="Punto de venta" className="db-btn db-primary"><Plus size={17} />Nueva venta</Link>
           </div>
         </div>
-        {loadError && (
+        {unavailable.length > 0 && (
           <div role="alert" className="db-card db-between p-3">
-            No se pudieron actualizar todos los datos. Algunas cifras pueden estar incompletas.
-            <button className="db-link" onClick={handleRefresh}>Reintentar</button>
+            <span>No se pudo cargar la información de {new Intl.ListFormat('es').format(unavailable)}.</span>
+            <button className="db-link" disabled={refreshing} onClick={handleRefresh}>
+              {refreshing ? 'Actualizando…' : 'Reintentar'}
+            </button>
           </div>
         )}
         {loading ? (
@@ -556,41 +565,41 @@ function DashboardContent() {
         ) : (
           <>
             <div className="db-metrics">
-              <Metric icon={TrendingUp} title="Ventas del mes" tone="teal"
+              <Metric icon={TrendingUp} title="Ventas del mes" tone="teal" unavailable={!salesReady}
                 value={formatMoney(totals.billed)}
                 caption={`${number(totals.count)} ${totals.count === 1 ? 'venta' : 'ventas'} · Prom. ${formatMoney(totals.average)}`}
                 onClick={() => showSales({ month, status: 'activas' })} />
-              <Metric icon={Wallet} title="Por cobrar" tone="amber"
+              <Metric icon={Wallet} title="Por cobrar" tone="amber" unavailable={!salesReady}
                 value={formatMoney(totals.pending)}
                 caption={totals.unpaid === 1 ? '1 venta pendiente' : `${number(totals.unpaid)} ventas pendientes`}
                 onClick={() => showSales({ status: 'pendiente' })} />
-              <Metric icon={Boxes} title="Valor del inventario" tone="blue" to="/movimientos"
+              <Metric icon={Boxes} title="Valor del inventario" tone="blue" to="/movimientos" unavailable={!stockReady}
                 value={formatMoney(stock.value)} caption={`${number(stock.units)} unidades físicas`} />
-              <Metric icon={Package} title="Productos" tone="violet" to="/productos"
+              <Metric icon={Package} title="Productos" tone="violet" to="/productos" unavailable={!stockReady}
                 value={number(products.length)}
-                caption={`${number(categories.length)} ${categories.length === 1 ? 'categoría' : 'categorías'} · ${stock.alerts.length} con stock bajo`} />
+                caption={categoriesReady ? `${number(categories.length)} ${categories.length === 1 ? 'categoría' : 'categorías'} · ${stock.alerts.length} con stock bajo` : 'Categorías no disponibles'} />
             </div>
 
-            <div className="db-analytics">
-              <Suspense fallback={<><Skeleton className="h-96" /><Skeleton className="h-96" /></>}>
+            <div className={chartsReady ? 'db-analytics' : undefined}>
+              {chartsReady && <Suspense fallback={<><Skeleton className="h-96" /><Skeleton className="h-96" /></>}>
                 <DashboardAnalytics {...{ stock, invoices, movements, today, formatMoney, currency }} />
-              </Suspense>
+              </Suspense>}
               <QuickActions actions={[
                 { icon: FilePlus2, label: 'Nueva cotización', onClick: () => navigate('/cotizaciones/nueva') },
                 { icon: UserPlus, label: 'Nuevo cliente', onClick: () => navigate('/clientes/nuevo') },
                 { icon: PackagePlus, label: 'Nuevo producto', onClick: () => navigate('/productos/nuevo') },
                 { icon: ArrowLeftRight, label: 'Nuevo movimiento', onClick: () => navigate('/movimientos/nuevo') },
                 { icon: Truck, label: 'Nuevo proveedor', onClick: () => navigate('/proveedores/nuevo') },
-                { icon: Wallet, label: 'Por cobrar', count: number(totals.unpaid), onClick: () => showSales({ status: 'pendiente' }) },
+                { icon: Wallet, label: 'Por cobrar', count: salesReady ? number(totals.unpaid) : null, onClick: () => salesReady ? showSales({ status: 'pendiente' }) : navigate('/ventas') },
               ]} />
             </div>
 
-            <div ref={salesRef} className="scroll-mt-4">
+            {salesReady && <div ref={salesRef} className="scroll-mt-4">
               <DashboardSales {...{ invoices, products, company, formatMoney, currency, filters, setFilters }}
                 onPaid={id => setSales(prev => prev.map(s => s.id === id ? { ...s, status: 'pagado' } : s))} />
-            </div>
+            </div>}
 
-            <div className="db-rankings">
+            {stockReady && salesReady && !unavailable.includes('clientes') && <div className="db-rankings">
               <Ranking title="Reposición de stock" icon={AlertTriangle} to="/compras">
                 <p className="db-caption">{stock.available} de {stock.physical} productos físicos disponibles</p>
                 {stock.alerts.slice(0, 5).map(p => (
@@ -620,7 +629,7 @@ function DashboardContent() {
                   </Ranking>
                 )
               })}
-            </div>
+            </div>}
           </>
         )}
       </div>

@@ -117,6 +117,7 @@ function SidebarLink({ item, collapsed, onClick, primary = false }) {
 export default function Sidebar({ isOpen, onClose, isCollapsed = false, onToggleCollapse }) {
   const { user, logout, requestLogout, isAdmin, isPlatformAdmin } = useAuth()
   const [company, setCompany] = useState(() => companySettingsService.getCached(user?.company_id))
+  const [companyLoading, setCompanyLoading] = useState(true)
   const [logoError, setLogoError] = useState(false)
   const location = useLocation()
   const [activeFlyout, setActiveFlyout] = useState(null)
@@ -157,21 +158,26 @@ export default function Sidebar({ isOpen, onClose, isCollapsed = false, onToggle
   }, [company?.logo_url])
 
   useEffect(() => {
+    let cancelled = false
     const cached = companySettingsService.getCached(user?.company_id)
-    if (cached) setCompany(cached)
-    else if (!user?.company_id) setCompany(null)
-    companySettingsService.get().then(c => {
-      if (c) setCompany(c)
-    }).catch(() => {})
+    setCompany(cached)
+    setCompanyLoading(!cached)
+    const loadCompany = () => companySettingsService.get().then(c => {
+      if (!cancelled && c) setCompany(c)
+    }).catch(() => {}).finally(() => {
+      if (!cancelled) setCompanyLoading(false)
+    })
+    loadCompany()
     const handleCompanyChange = (e) => {
       if (e.detail) setCompany(e.detail)
       else if (e.detail === null) setCompany(null)
-      else companySettingsService.get().then(c => {
-        if (c) setCompany(c)
-      }).catch(() => {})
+      else loadCompany()
     }
     window.addEventListener('cya_company_updated', handleCompanyChange)
-    return () => window.removeEventListener('cya_company_updated', handleCompanyChange)
+    return () => {
+      cancelled = true
+      window.removeEventListener('cya_company_updated', handleCompanyChange)
+    }
   }, [user?.company_id])
 
   const handleLogout = (e) => {
@@ -237,7 +243,7 @@ export default function Sidebar({ isOpen, onClose, isCollapsed = false, onToggle
           <div className="flex items-center gap-3 min-w-0">
             <div
               className={`h-10 w-10 rounded-xl overflow-hidden shrink-0 flex items-center justify-center ${
-                !isPlatformAdmin && !company ? 'bg-[var(--nav-hover)] animate-pulse' : 'company-logo-badge border border-[var(--nav-line)] p-0.5'
+                !isPlatformAdmin && !company && companyLoading ? 'bg-[var(--nav-hover)] animate-pulse' : 'company-logo-badge border border-[var(--nav-line)] p-0.5'
               }`}
               title={isPlatformAdmin ? 'CYA SaaS Platform' : (company?.name || '')}
             >
@@ -247,9 +253,9 @@ export default function Sidebar({ isOpen, onClose, isCollapsed = false, onToggle
                   alt="CYA Platform"
                   className="max-h-full max-w-full w-auto h-auto object-contain"
                 />
-              ) : !company ? (
+              ) : !company && companyLoading ? (
                 <div className="w-5 h-5 rounded-md bg-[var(--nav-line)]" />
-              ) : company.logo_url && !logoError ? (
+              ) : company?.logo_url && !logoError ? (
                 <img
                   src={company.logo_url}
                   alt={company.name || 'Logo'}
@@ -258,13 +264,13 @@ export default function Sidebar({ isOpen, onClose, isCollapsed = false, onToggle
                 />
               ) : (
                 <span className="font-display font-extrabold text-sm text-zinc-900 tracking-tight">
-                  {(company.name || 'E').trim().split(/\s+/).map(w => w[0]).slice(0, 2).join('').toUpperCase()}
+                  {(company?.name || 'E').trim().split(/\s+/).map(w => w[0]).slice(0, 2).join('').toUpperCase()}
                 </span>
               )}
             </div>
             {!effectiveCollapsed && (
               <div className="min-w-0">
-                {!isPlatformAdmin && !company ? (
+                {!isPlatformAdmin && !company && companyLoading ? (
                   <div className="space-y-1.5 py-0.5">
                     <div className="h-3.5 w-28 rounded bg-[var(--nav-line)] animate-pulse" />
                     <div className="h-2.5 w-20 rounded bg-[var(--nav-hover)] animate-pulse" />
@@ -275,7 +281,7 @@ export default function Sidebar({ isOpen, onClose, isCollapsed = false, onToggle
                       {isPlatformAdmin ? 'CYA PLATFORM' : (company?.name || 'Mi Empresa')}
                     </p>
                     <p className="text-[11px] text-[color:var(--nav-muted)] font-medium tracking-wide tabular-nums mt-1 truncate">
-                      {isPlatformAdmin ? 'SUPER ADMIN GLOBAL' : (company?.ruc ? `RUC: ${company.ruc}` : 'ERP')}
+                      {isPlatformAdmin ? 'SUPER ADMIN GLOBAL' : !company ? 'Ficha no disponible' : (company.ruc ? `RUC: ${company.ruc}` : 'ERP')}
                     </p>
                   </>
                 )}

@@ -8,9 +8,9 @@ const fields = {
   companies: 'id,active',
 }
 
-async function readOnce(table, id, timeout, retryViaApp) {
+async function readOnce(table, id, timeout, retryDirect) {
   const controller = new AbortController()
-  const progress = watchVerification(controller.signal, retryViaApp)
+  const progress = watchVerification(controller.signal, retryDirect)
   let timer
   try {
     const query = supabase.from(table).select(fields[table])
@@ -37,19 +37,19 @@ export class VerificationError extends Error {}
 async function verify(table, id, isCurrent) {
   const profile = table === 'profiles'
   const subject = profile ? 'tu perfil' : 'tu empresa'
-  let retryViaApp = false
+  let retryDirect = false
   for (let attempt = 0; attempt < 2; attempt++) {
     if (!isCurrent()) return null
-    const { data, error, status, stage, viaApp } = await readOnce(table, id, attempt ? 16000 : 10000, retryViaApp)
+    const { data, error, status, stage, viaApp } = await readOnce(table, id, attempt ? 16000 : 10000, retryDirect)
     if (!isCurrent()) return null
     if (status === 0 || status === 408 || status >= 500) {
       if (!attempt) {
         // Cambiar el recorrido solo si el navegador intentó la lectura y no pudo completarla.
-        retryViaApp = stage !== 'preparing' && (status === 0 || status === 408)
+        retryDirect = viaApp && stage !== 'preparing'
         await new Promise(resolve => setTimeout(resolve, 500))
         continue
       }
-      if (viaApp && (status === 0 || status === 408)) {
+      if (retryDirect && (status === 0 || status === 408)) {
         throw new VerificationError(`No se pudo verificar ${subject} por ninguna de las dos rutas. Referencia ${profile ? 'P' : 'E'}-${stage === 'reading' ? '02' : '01'}.`)
       }
       if (status === 408) {

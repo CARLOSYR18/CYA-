@@ -44,9 +44,12 @@ function getStoredCompany() {
 }
 
 function saveStoredCompany(data) {
+  if (!data || data.id !== getSynchronousCompanyId()) return
   try {
-    if (!data || data.id !== getSynchronousCompanyId()) return
     sessionStorage.setItem(userKey(COMPANY_CACHE_KEY), JSON.stringify(data))
+  } catch {}
+  // Un límite de almacenamiento del móvil no invalida la respuesta del servidor.
+  try {
     if (typeof window !== 'undefined') {
       window.dispatchEvent(new CustomEvent('cya_company_updated', { detail: data }))
     }
