@@ -22,9 +22,13 @@ export function AuthProvider({ children }) {
   const [confirmLogoutOpen, setConfirmLogoutOpen] = useState(false)
   const currentUserIdRef = useRef(null)
   const pending = useRef(null)
+  const scheduledProfile = useRef(null)
+  const legacyPhoto = useRef(null)
   const profileLoaded = !loading && !profileError
 
   function resetAccount(nextId = null) {
+    clearTimeout(scheduledProfile.current)
+    legacyPhoto.current = null
     pending.current = null
     currentUserIdRef.current = nextId
     clearStoredCompany()
@@ -40,19 +44,24 @@ export function AuthProvider({ children }) {
     const before = getAccountScope()
     const account = setAccountScope(profile)
     if (account !== before) invalidateCache(null, { silent: true })
-    setUser(profile)
+    setUser(previous => account === before && previous?.id === profile.id && profile.avatar_url === undefined
+      ? { ...profile, avatar_url: previous.avatar_url }
+      : profile)
     setProfileError(false)
     setLoading(false)
   }
 
   function loadProfile(authUser) {
     if (!authUser?.id || currentUserIdRef.current !== authUser.id) return Promise.resolve(null)
+    clearTimeout(scheduledProfile.current)
     if (pending.current) return pending.current
     const request = Promise.resolve().then(async () => {
       if (pending.current !== request) return null
       const data = await verifyProfile(authUser.id, () => pending.current === request)
       if (pending.current !== request || !data) return null
       const platform = data.is_platform_admin === true
+      const photo = authUser.user_metadata?.avatar_url
+      legacyPhoto.current = typeof photo === 'string' && photo.startsWith('data:image/') ? photo : null
       const profile = {
         id: authUser.id,
         email: authUser.email,
@@ -60,7 +69,6 @@ export function AuthProvider({ children }) {
         role: platform ? 'superadmin' : data.role || 'empleado',
         is_platform_admin: platform,
         company_id: platform ? null : data.company_id || null,
-        avatar_url: data.avatar_url || null,
         active: data.active !== false,
       }
       applyProfile(profile)
@@ -78,6 +86,28 @@ export function AuthProvider({ children }) {
     pending.current = request
     return request
   }
+
+  // La foto es opcional. Un fallo o una respuesta de otra cuenta nunca
+  // debe impedir el acceso ni sustituir una imagen recién guardada.
+  const needsAvatar = isSupabaseConfigured && user?.active && user.avatar_url === undefined
+  useEffect(() => {
+    if (!needsAvatar) return
+    const owner = getAccountScope()
+    const controller = new AbortController()
+    const timeout = setTimeout(() => controller.abort(), 15000)
+    async function loadAvatar() {
+      const { data, error } = await supabase.from('profiles').select('id,avatar_url')
+        .eq('id', owner.userId).abortSignal(controller.signal).maybeSingle()
+      if (controller.signal.aborted || error || data?.id !== owner.userId || getAccountScope() !== owner) return
+      setUser(current => current?.id === owner.userId && current.avatar_url === undefined
+        ? { ...current, avatar_url: data.avatar_url || null } : current)
+    }
+    loadAvatar().catch(() => {}).finally(() => clearTimeout(timeout))
+    return () => {
+      clearTimeout(timeout)
+      controller.abort()
+    }
+  }, [needsAvatar, user?.id, user?.company_id])
 
   useEffect(() => {
     if (!isSupabaseConfigured) {
@@ -106,44 +136,35 @@ export function AuthProvider({ children }) {
     } catch {}
 
     let disposed = false
-    let receivedEvent = false
-    let timer
     const startupTimer = setTimeout(() => {
-      if (disposed || receivedEvent) return
+      if (disposed) return
       setProfileError('La sesión tardó demasiado en responder. Vuelve a intentarlo.')
       setLoading(false)
     }, 12000)
     const sync = authUser => {
       if (disposed) return
       clearTimeout(startupTimer)
-      clearTimeout(timer)
+      clearTimeout(scheduledProfile.current)
       if (!authUser) {
         resetAccount()
         return
       }
       if (currentUserIdRef.current !== authUser.id) resetAccount(authUser.id)
       // Consultar el perfil una vez liberado el callback de autenticación.
-      timer = setTimeout(() => {
+      if (pending.current) return
+      scheduledProfile.current = setTimeout(() => {
         if (!disposed) loadProfile(authUser).catch(() => {})
       }, 0)
     }
+    // INITIAL_SESSION ya entrega la sesión al abrir la app.
     const { data: sub } = supabase.auth.onAuthStateChange((event, session) => {
-      receivedEvent = true
       sync(event === 'SIGNED_OUT' ? null : session?.user)
-    })
-    supabase.auth.getSession().then(({ data }) => {
-      if (!receivedEvent) sync(data?.session?.user)
-    }).catch(() => {
-      if (!disposed && !receivedEvent) {
-        setLoading(false)
-        setProfileError('No se pudo recuperar tu sesión. Vuelve a iniciar sesión.')
-      }
     })
     return () => {
       disposed = true
       clearTimeout(startupTimer)
       pending.current = null
-      clearTimeout(timer)
+      clearTimeout(scheduledProfile.current)
       sub?.subscription?.unsubscribe?.()
     }
   }, [])
@@ -335,18 +356,25 @@ export function AuthProvider({ children }) {
   async function updateProfile(patch) {
     if (!user) return
     const owner = getAccountScope()
-    const changes = { full_name: patch.full_name, avatar_url: patch.avatar_url }
+    const changes = { full_name: patch.full_name }
+    if (patch.avatar_url !== undefined) changes.avatar_url = patch.avatar_url
     const updated = { ...user, ...changes }
     if (isSupabaseConfigured) {
       const { error } = await supabase.from('profiles').update(changes).eq('id', user.id).select('id').single()
       if (error) throw new Error(error.message)
       if (owner !== getAccountScope()) throw new Error('La cuenta activa cambió.')
-      await supabase.auth.updateUser({ data: changes })
+      // Las fotos en base64 se conservan en profiles, fuera de los metadatos de acceso.
+      const metadata = { full_name: changes.full_name }
+      if (legacyPhoto.current && legacyPhoto.current === user.avatar_url) metadata.avatar_url = null
+      const { error: syncError } = await supabase.auth.updateUser({ data: metadata })
+      if (syncError) throw new Error('Se guardó el perfil, pero no se pudo sincronizar con tu cuenta. Inténtalo de nuevo.')
     } else {
       sessionStorage.setItem(SESSION_KEY, JSON.stringify({ id: updated.id }))
       localDb.update('profiles', user.id, changes)
     }
-    if (owner === getAccountScope()) setUser(updated)
+    if (owner === getAccountScope()) {
+      setUser(current => current?.id === user.id ? { ...current, ...changes } : current)
+    }
     return updated
   }
 

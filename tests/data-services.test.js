@@ -14,11 +14,12 @@ import { localDb } from '../src/lib/localDb'
 const http = vi.hoisted(() => vi.fn())
 vi.mock('../src/lib/supabaseClient', async () => {
   const { createClient } = await import('@supabase/supabase-js')
+  const { verificationFetch } = await import('../src/lib/verificationFetch')
   return {
     isSupabaseConfigured: true,
     supabase: createClient('https://test.invalid', 'test', {
       auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
-      global: { fetch: http },
+      global: { fetch: verificationFetch },
     }),
   }
 })
@@ -36,6 +37,7 @@ beforeEach(() => {
   setAccountScope({ id: 'u1', company_id: 'company1' })
   invalidateCache()
   http.mockReset()
+  vi.stubGlobal('fetch', http)
 })
 afterEach(() => vi.unstubAllGlobals())
 
@@ -168,6 +170,9 @@ describe('Cambios de cuenta y empresa', () => {
       .mockResolvedValueOnce(response([company]))
       .mockResolvedValueOnce(response([{ ...company, name: 'Tienda' }]))
     expect(await verifyProfile('u1', () => true)).toMatchObject({ id: 'u1' })
+    const profileRequest = new URL(http.mock.calls[0][0])
+    expect(profileRequest.searchParams.get('select')).toBe('id,company_id,role,active,is_platform_admin,full_name')
+    expect(profileRequest.searchParams.get('id')).toBe('eq.u1')
     expect(await verifyCompany(getAccountScope())).toEqual(company)
     const request = new URL(http.mock.calls[1][0])
     expect(request.searchParams.get('select')).toBe('id,active')
@@ -176,6 +181,38 @@ describe('Cambios de cuenta y empresa', () => {
     const results = await Promise.all([companySettingsService.get(), companySettingsService.get()])
     expect(results.map(row => row.name)).toEqual(['Tienda', 'Tienda'])
     expect(http).toHaveBeenCalledTimes(3)
+  })
+
+  it.each([
+    ['esperando respuesta', () => new Promise(() => {}), /responder.*perfil/],
+    ['descargando datos', () => new Response(new ReadableStream()), /descarga.*perfil/],
+  ])('distingue una consulta de perfil detenida %s', async (_, fetchResponse, message) => {
+    vi.useFakeTimers()
+    try {
+      http.mockImplementation(fetchResponse)
+      const failure = expect(verifyProfile('u1', () => true)).rejects.toThrow(message)
+      await vi.advanceTimersByTimeAsync(26500)
+      await failure
+      expect(http).toHaveBeenCalledTimes(2)
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it('acepta una respuesta móvil lenta en el segundo intento sin volver a pedir la imagen', async () => {
+    vi.useFakeTimers()
+    try {
+      http.mockImplementationOnce(() => new Promise(() => {}))
+        .mockImplementationOnce(() => new Promise(resolve => setTimeout(() => {
+          resolve(response([{ id: 'u1', company_id: 'company1', active: true }]))
+        }, 12000)))
+      const result = verifyProfile('u1', () => true)
+      await vi.advanceTimersByTimeAsync(22500)
+      expect(await result).toMatchObject({ id: 'u1', active: true })
+      expect(http).toHaveBeenCalledTimes(2)
+    } finally {
+      vi.useRealTimers()
+    }
   })
 
   it('recupera una verificación que excedió el tiempo incluso si el transporte no responde al aborto', async () => {

@@ -1,12 +1,19 @@
 import { supabase } from './supabaseClient'
 import { getAccountScope } from './companyContext'
+import { watchVerification } from './verificationFetch'
 
-// La verificación no depende del logotipo, los QR ni la caché de la empresa.
-async function readOnce(table, id) {
+// Los archivos de imagen pueden estar codificados en la misma fila.
+const fields = {
+  profiles: 'id,company_id,role,active,is_platform_admin,full_name',
+  companies: 'id,active',
+}
+
+async function readOnce(table, id, timeout) {
   const controller = new AbortController()
+  const progress = watchVerification(controller.signal)
   let timer
   try {
-    const query = supabase.from(table).select(table === 'companies' ? 'id,active' : '*')
+    const query = supabase.from(table).select(fields[table])
       .eq('id', id).abortSignal(controller.signal).maybeSingle()
     // Un único reintento controlado, incluso cuando la versión del cliente ya reintenta.
     query.retry?.(false)
@@ -14,9 +21,9 @@ async function readOnce(table, id) {
       query,
       new Promise(resolve => {
         timer = setTimeout(() => {
-          resolve({ status: 408 })
+          resolve({ status: 408, stage: progress.stage })
           controller.abort()
-        }, 10000)
+        }, timeout)
       }),
     ])
   } finally {
@@ -31,14 +38,18 @@ async function verify(table, id, isCurrent) {
   const subject = profile ? 'tu perfil' : 'tu empresa'
   for (let attempt = 0; attempt < 2; attempt++) {
     if (!isCurrent()) return null
-    const { data, error, status } = await readOnce(table, id)
+    const { data, error, status, stage } = await readOnce(table, id, attempt ? 16000 : 10000)
     if (!isCurrent()) return null
     if (status === 0 || status === 408 || status >= 500) {
       if (!attempt) {
         await new Promise(resolve => setTimeout(resolve, 500))
         continue
       }
-      if (status === 408) throw new VerificationError(`La consulta de ${subject} tardó demasiado. Vuelve a intentarlo.`)
+      if (status === 408) {
+        if (stage === 'preparing') throw new VerificationError(`La app no llegó a enviar la consulta de ${subject}. Cierra las pestañas del ERP y vuelve a abrirlo.`)
+        if (stage === 'reading') throw new VerificationError(`La descarga de ${subject} quedó incompleta. Vuelve a intentarlo.`)
+        throw new VerificationError(`El servidor tardó demasiado en responder a la consulta de ${subject}. Prueba con otra red.`)
+      }
       if (status === 0) throw new VerificationError(`No se pudo contactar con el servidor para verificar ${subject}. Revisa tu conexión y reintenta.`)
       throw new VerificationError(`El servidor no pudo verificar ${subject}. Vuelve a intentarlo en un momento (${status}).`)
     }

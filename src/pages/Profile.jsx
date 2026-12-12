@@ -22,7 +22,8 @@ export default function Profile() {
 
   // Profile data state
   const [fullName, setFullName] = useState(user?.full_name || '')
-  const [avatarUrl, setAvatarUrl] = useState(user?.avatar_url || '')
+  const [avatarDraft, setAvatarDraft] = useState(undefined)
+  const avatarUrl = avatarDraft ?? user?.avatar_url ?? ''
   const [savingProfile, setSavingProfile] = useState(false)
   const [profileSuccess, setProfileSuccess] = useState('')
   const [profileError, setProfileError] = useState('')
@@ -46,10 +47,12 @@ export default function Profile() {
   })
 
   useEffect(() => {
-    if (user?.full_name) setFullName(user.full_name)
-    if (user?.avatar_url) setAvatarUrl(user.avatar_url)
+    setFullName(user?.full_name || '')
+  }, [user?.full_name])
+
+  useEffect(() => {
     companySettingsService.get().then(setCompany).catch(() => {})
-  }, [user])
+  }, [user?.company_id])
 
   const initials = (fullName || user?.email || 'US')
     .split(' ')
@@ -126,7 +129,7 @@ export default function Profile() {
         const ctx = canvas.getContext('2d')
         ctx.drawImage(img, 0, 0, w, h)
         const compressedBase64 = canvas.toDataURL('image/jpeg', 0.88)
-        setAvatarUrl(compressedBase64)
+        setAvatarDraft(compressedBase64)
         setProfileError('')
       }
       img.src = event.target.result
@@ -135,7 +138,7 @@ export default function Profile() {
   }
 
   function handleRemovePhoto() {
-    setAvatarUrl('')
+    setAvatarDraft('')
     if (fileInputRef.current) fileInputRef.current.value = ''
   }
 
@@ -153,8 +156,9 @@ export default function Profile() {
     try {
       await updateProfile({
         full_name: fullName.trim(),
-        avatar_url: avatarUrl || null,
+        avatar_url: avatarDraft === undefined ? undefined : avatarDraft || null,
       })
+      setAvatarDraft(undefined)
       setProfileSuccess('¡Tu perfil y foto han sido actualizados exitosamente!')
       setTimeout(() => setProfileSuccess(''), 4000)
     } catch (err) {
