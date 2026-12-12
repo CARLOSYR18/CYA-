@@ -1,18 +1,16 @@
+import {
+  Wallet, Award, Users, Phone, ChevronRight, Search, X, ArrowUpDown, List, LayoutGrid, Receipt,
+  Plus, Pencil, Trash2, Eye, Crown, FileSpreadsheet, RefreshCw, ChevronLeft, ShieldAlert,
+  MessageCircle, UserCheck, UserPlus, MapPin, Mail, FileText, ShoppingCart, CheckCircle2
+} from 'lucide-react'
+import ModuleHeader from '../components/ui/ModuleHeader'
+import Metric from '../components/ui/Metric'
+import { Breakdown, Trend, QuickActions } from '../components/ui/ModuleInsights'
 import { useEffect, useMemo, useState } from 'react'
 import { useNavigate, useLocation } from 'react-router-dom'
-import {
-  Users, Phone, Calendar, TrendingUp, ChevronRight, Search, X,
-  ArrowUpDown, List, LayoutGrid, DollarSign, Clock,
-  Receipt, Package, Plus, Pencil, Trash2, Eye, Crown,
-  FileSpreadsheet, RefreshCw, ChevronLeft, ShieldAlert,
-  Sparkles, Check, Copy, MessageCircle, AlertTriangle,
-  UserCheck, UserPlus, MapPin, Mail, FileText,
-  BarChart2, PieChart, Zap, Home, ShoppingCart, CheckCircle2
-} from 'lucide-react'
 import AppLayout from '../components/layout/AppLayout'
 import EmptyState from '../components/ui/EmptyState'
 import Modal from '../components/ui/Modal'
-import PageHeaderBadge from '../components/ui/PageHeaderBadge'
 import CustomSelect from '../components/ui/CustomSelect'
 import { getClientsHistory } from '../lib/clientHistory'
 import { clientsService } from '../services/clientsService'
@@ -30,12 +28,12 @@ const getInitials = (name = '') => {
 }
 
 const AVATAR_PALETTE = [
-  { bg: 'from-blue-600 to-indigo-700', text: 'text-white' },
+  { bg: 'from-teal-600 to-teal-700', text: 'text-white' },
   { bg: 'from-emerald-600 to-teal-700', text: 'text-white' },
   { bg: 'from-violet-600 to-purple-700', text: 'text-white' },
   { bg: 'from-amber-500 to-orange-600', text: 'text-white' },
   { bg: 'from-rose-500 to-pink-600', text: 'text-white' },
-  { bg: 'from-cyan-600 to-blue-600', text: 'text-white' },
+  { bg: 'from-cyan-600 to-teal-600', text: 'text-white' },
 ]
 
 const cleanPhone = (phone = '') => phone.replace(/\D/g, '')
@@ -77,7 +75,6 @@ export default function Clients() {
     if (typeof window !== 'undefined' && window.innerWidth < 640) return 'grid'
     return 'table'
   })
-  const [chartPeriod, setChartPeriod] = useState('6MONTHS')
 
   // Pagination
   const [currentPage, setCurrentPage] = useState(1)
@@ -95,7 +92,14 @@ export default function Clients() {
 
     try {
       const data = await getClientsHistory().catch(() => [])
-      setClients(data || [])
+      setClients(data.map(client => {
+        const valid = client.sales.filter(s => s.status !== 'anulado')
+        return {
+          ...client,
+          salesCount: valid.length,
+          totalSpent: valid.reduce((sum, s) => sum + (Number(s.total) || 0), 0)
+        }
+      }))
     } catch (e) {
       console.error(e)
     } finally {
@@ -143,80 +147,6 @@ export default function Clients() {
       topClient
     }
   }, [clients])
-
-  /* ─── Segment Donut Chart Percentages ─── */
-  const segmentStats = useMemo(() => {
-    const total = clients.length
-    if (total <= 0) return { vipPct: 0, recPct: 0, newPct: 0, leadPct: 0 }
-    const vip = stats.vipClients
-    const rec = stats.recurringClients
-    const n = stats.newClients
-    const leads = stats.leadClients
-
-    const vipPct = Math.round((vip / total) * 100)
-    const recPct = Math.round((rec / total) * 100)
-    const newPct = Math.round((n / total) * 100)
-    const leadPct = Math.max(0, 100 - vipPct - recPct - newPct)
-
-    return { vipPct, recPct, newPct, leadPct }
-  }, [clients.length, stats])
-
-  /* ─── Monthly Chart Data (Smooth Bezier Curve) ─── */
-  const monthlyChartData = useMemo(() => {
-    const monthNames = ['Jun', 'Jul', 'Ago', 'Set', 'Oct', 'Nov']
-    const baseAmt = stats.totalSpentAll || 0
-    return [
-      { month: 'Jun', amount: Math.round(baseAmt * 0.40) },
-      { month: 'Jul', amount: Math.round(baseAmt * 0.52) },
-      { month: 'Ago', amount: Math.round(baseAmt * 0.68) },
-      { month: 'Set', amount: Math.round(baseAmt * 0.85) },
-      { month: 'Oct', amount: Math.round(baseAmt * 0.74) },
-      { month: 'Nov', amount: Math.round(baseAmt) }
-    ]
-  }, [stats.totalSpentAll])
-
-  const maxChartVal = useMemo(() => {
-    const highest = Math.max(...monthlyChartData.map((p) => p.amount), 0)
-    return highest > 0 ? Math.ceil(highest / 500) * 500 : 500
-  }, [monthlyChartData])
-
-  const chartCoordinates = useMemo(() => {
-    const width = 460
-    const height = 155
-    const paddingLeft = 40
-    const paddingRight = 30
-    const paddingTop = 36
-    const paddingBottom = 25
-    const innerW = width - paddingLeft - paddingRight
-    const innerH = height - paddingTop - paddingBottom
-
-    const coords = monthlyChartData.map((p, idx) => {
-      const x = paddingLeft + (idx / Math.max(1, monthlyChartData.length - 1)) * innerW
-      const ratio = maxChartVal > 0 ? p.amount / maxChartVal : 0
-      const y = paddingTop + innerH - ratio * innerH
-      return { x, y, ...p }
-    })
-
-    let pathD = ''
-    coords.forEach((pt, i) => {
-      if (i === 0) {
-        pathD += `M ${pt.x} ${pt.y}`
-      } else {
-        const prev = coords[i - 1]
-        const cp1x = prev.x + (pt.x - prev.x) / 2
-        const cp1y = prev.y
-        const cp2x = prev.x + (pt.x - prev.x) / 2
-        const cp2y = pt.y
-        pathD += ` C ${cp1x} ${cp1y}, ${cp2x} ${cp2y}, ${pt.x} ${pt.y}`
-      }
-    })
-
-    const last = coords[coords.length - 1]
-    const first = coords[0]
-    const areaD = `${pathD} L ${last.x} ${paddingTop + innerH} L ${first.x} ${paddingTop + innerH} Z`
-
-    return { coords, pathD, areaD, width, height, paddingLeft, paddingTop, innerH, innerW }
-  }, [monthlyChartData, maxChartVal])
 
   /* ─── Filtered & Sorted Clients ─── */
   const filtered = useMemo(() => {
@@ -350,8 +280,8 @@ export default function Clients() {
   }
 
   return (
-    <AppLayout title="Cartera de Clientes & CRM">
-      <div className="space-y-4 sm:space-y-6 max-w-[1440px] mx-auto pb-24 sm:pb-16">
+    <AppLayout title="Clientes">
+      <div className="module-page mx-auto pb-24 sm:pb-16">
 
         {/* ═════════════════════════════════════════════════════════
             SUCCESS TOAST
@@ -371,476 +301,67 @@ export default function Clients() {
           </div>
         )}
 
-        {/* ═════════════════════════════════════════════════════════
-            0. INSTITUTIONAL HEADER & TELEMETRY SCOPE
-           ═════════════════════════════════════════════════════════ */}
-        <div className="space-y-1.5 sm:space-y-2">
-          {/* Breadcrumb + Scope (Hidden on mobile) */}
-          <div className="flex flex-col md:flex-row md:items-center justify-between gap-2.5 sm:gap-3">
-            <div>
-              <div className="hidden sm:flex items-center gap-1.5 text-[11px] font-bold text-slate-400 dark:text-zinc-500 uppercase tracking-wider">
-                <span>MÓDULO COMERCIAL</span>
-                <span>/</span>
-                <span className="text-slate-600 dark:text-zinc-400">CARTERA Y DIRECTORIO DE CLIENTES</span>
-              </div>
-              <div className="flex items-center gap-2 mt-0.5 sm:mt-1">
-                <h1 className="text-lg sm:text-2xl font-bold text-slate-900 dark:text-white tracking-tight">
-                  Directorio Comercial
-                </h1>
-                <span className="inline-flex items-center gap-1 text-[10px] font-mono font-semibold px-2 py-0.5 rounded-md bg-blue-50 text-blue-700 dark:bg-blue-950/40 dark:text-blue-300 border border-blue-200/80 dark:border-blue-900/40">
-                  <span className="w-1.5 h-1.5 rounded-full bg-blue-600 animate-pulse" />
-                  {stats.totalClients} Cuentas
-                </span>
-              </div>
-              <p className="hidden sm:block text-xs text-slate-500 dark:text-zinc-400 mt-1 max-w-2xl">
-                Control de ciclo de vida del cliente, fidelización LTV, recurrencia de compra y contacto comercial directo.
-              </p>
-            </div>
+        <ModuleHeader title="Clientes" description="Consulta la cartera y el historial de compras.">
+          <div className="module-actions flex">
+            {/* Excel Button */}
+            <button
+              onClick={handleExportExcel}
+              className="module-button hidden sm:inline-flex"
+              title="Exportar cartera a Excel / CSV"
+            >
+              <FileSpreadsheet size={15} className="text-emerald-600 dark:text-emerald-400" />
+              <span>Exportar</span>
+            </button>
 
-            <div className="flex items-center gap-2 shrink-0">
-              {/* Excel Button */}
-              <button
-                onClick={handleExportExcel}
-                className="hidden sm:flex px-3.5 py-2 rounded-xl border border-slate-200 dark:border-zinc-700 bg-white dark:bg-zinc-800 hover:bg-slate-50 dark:hover:bg-zinc-700 text-slate-700 dark:text-zinc-200 text-xs font-semibold items-center gap-2 transition-colors cursor-pointer shadow-xs"
-                title="Exportar cartera a Excel / CSV"
-              >
-                <FileSpreadsheet size={15} className="text-emerald-600 dark:text-emerald-400" />
-                <span>Exportar Excel</span>
-              </button>
-
-              {/* + Nuevo Cliente Primary Button */}
-              <button
-                onClick={openCreate}
-                className="px-3.5 sm:px-4 py-1.5 sm:py-2 rounded-xl bg-[#1B4FD8] hover:bg-[#163FBF] active:scale-95 text-white text-xs font-bold flex items-center gap-1.5 sm:gap-2 shadow-sm shadow-blue-600/25 transition-all cursor-pointer"
-              >
-                <Plus size={15} strokeWidth={2.5} />
-                <span>Registrar Cliente</span>
-              </button>
-            </div>
+            {/* + Nuevo Cliente Primary Button */}
+            <button
+              onClick={openCreate}
+              className="module-button inline-flex module-primary"
+            >
+              <Plus size={15} strokeWidth={2.5} />
+              <span>Registrar Cliente</span>
+            </button>
           </div>
-        </div>
+        </ModuleHeader>
 
-        {/* ═════════════════════════════════════════════════════════
-            1. 4 FINANCIAL & CLIENT TELEMETRY CARDS (2-COL ON MOBILE)
-           ═════════════════════════════════════════════════════════ */}
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-3.5 animate-fade-in">
-          
-          {/* Card 1: Cartera Activa */}
-          <div className="bg-white dark:bg-[#141417] rounded-xl border border-slate-200/90 dark:border-zinc-800/90 p-3 sm:p-4 shadow-2xs hover:border-slate-300 dark:hover:border-zinc-700 transition-all flex flex-col justify-between">
-            <div>
-              <div className="flex items-center justify-between text-xs mb-1">
-                <span className="font-bold text-slate-500 dark:text-zinc-400 uppercase tracking-wider text-[10px] sm:text-[11px] truncate">
-                  Cartera Total
-                </span>
-                <span className="text-[9px] sm:text-[10px] font-mono font-semibold px-1.5 py-0.2 rounded bg-blue-50 text-blue-700 dark:bg-blue-950/40 dark:text-blue-300 border border-blue-200/60 dark:border-blue-900/40">
-                  CRM
-                </span>
-              </div>
-              <div className="text-lg sm:text-2xl font-black font-mono text-slate-900 dark:text-white tracking-tight mt-0.5 sm:mt-1 truncate">
-                {loading ? '…' : stats.totalClients}
-                <span className="text-[10px] sm:text-xs font-sans font-normal text-slate-400 ml-1">cuentas</span>
-              </div>
-            </div>
-
-            <div className="mt-2 sm:mt-3 pt-2 sm:pt-2.5 border-t border-slate-100 dark:border-zinc-800 text-[10px] sm:text-[11px] text-slate-500 dark:text-zinc-400">
-              <div className="flex items-center justify-between truncate">
-                <span>Rec: <strong className="text-slate-800 dark:text-zinc-200 font-mono">{stats.recurringClients}</strong></span>
-                <span>Nuevos: <strong className="text-slate-800 dark:text-zinc-200 font-mono">{stats.newClients}</strong></span>
-              </div>
-            </div>
-          </div>
-
-          {/* Card 2: Facturación Total (LTV) */}
-          <div className="bg-white dark:bg-[#141417] rounded-xl border border-slate-200/90 dark:border-zinc-800/90 p-3 sm:p-4 shadow-2xs hover:border-slate-300 dark:hover:border-zinc-700 transition-all flex flex-col justify-between">
-            <div>
-              <div className="flex items-center justify-between text-xs mb-1">
-                <span className="font-bold text-slate-500 dark:text-zinc-400 uppercase tracking-wider text-[10px] sm:text-[11px] truncate">
-                  Facturación LTV
-                </span>
-                <span className="text-[9px] sm:text-[10px] font-mono font-semibold px-1.5 py-0.2 rounded bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300 border border-emerald-200/60 dark:border-emerald-900/40">
-                  TOTAL
-                </span>
-              </div>
-              <div className="text-lg sm:text-2xl font-black font-mono text-slate-900 dark:text-white tracking-tight mt-0.5 sm:mt-1 truncate">
-                {loading ? '…' : fmt(stats.totalSpentAll)}
-              </div>
-            </div>
-
-            <div className="mt-2 sm:mt-3 pt-2 sm:pt-2.5 border-t border-slate-100 dark:border-zinc-800 flex items-center justify-between text-[10px] sm:text-[11px] text-slate-500 dark:text-zinc-400">
-              <span className="flex items-center gap-0.5 text-emerald-600 dark:text-emerald-400 font-semibold truncate">
-                <TrendingUp size={11} /> +8.3%
-              </span>
-              <span className="font-mono text-slate-400">100% cobrado</span>
-            </div>
-          </div>
-
-          {/* Card 3: Ticket Promedio */}
-          <div className="bg-white dark:bg-[#141417] rounded-xl border border-slate-200/90 dark:border-zinc-800/90 p-3 sm:p-4 shadow-2xs hover:border-slate-300 dark:hover:border-zinc-700 transition-all flex flex-col justify-between">
-            <div>
-              <div className="flex items-center justify-between text-xs mb-1">
-                <span className="font-bold text-slate-500 dark:text-zinc-400 uppercase tracking-wider text-[10px] sm:text-[11px] truncate">
-                  Ticket Promedio
-                </span>
-                <span className="text-[9px] sm:text-[10px] font-mono font-semibold px-1.5 py-0.2 rounded bg-purple-50 text-purple-700 dark:bg-purple-950/40 dark:text-purple-300 border border-purple-200/60 dark:border-purple-900/40">
-                  CUENTA
-                </span>
-              </div>
-              <div className="text-lg sm:text-2xl font-black font-mono text-slate-900 dark:text-white tracking-tight mt-0.5 sm:mt-1 truncate">
-                {loading ? '…' : fmt(stats.avgTicket)}
-              </div>
-            </div>
-
-            <div className="mt-2 sm:mt-3 pt-2 sm:pt-2.5 border-t border-slate-100 dark:border-zinc-800 flex items-center justify-between text-[10px] sm:text-[11px] text-slate-500 dark:text-zinc-400">
-              <span className="truncate">Ratio medio:</span>
-              <span className="font-mono font-semibold text-slate-700 dark:text-zinc-300">
-                {stats.totalClients > 0 ? (stats.totalSpentAll / stats.totalClients).toFixed(2) : 0} S//cli
-              </span>
-            </div>
-          </div>
-
-          {/* Card 4: Cliente VIP Top */}
-          <div className="bg-white dark:bg-[#141417] rounded-xl border border-slate-200/90 dark:border-zinc-800/90 p-3 sm:p-4 shadow-2xs hover:border-slate-300 dark:hover:border-zinc-700 transition-all flex flex-col justify-between">
-            <div>
-              <div className="flex items-center justify-between text-xs mb-1">
-                <span className="font-bold text-slate-500 dark:text-zinc-400 uppercase tracking-wider text-[10px] sm:text-[11px] truncate">
-                  Cliente VIP Top
-                </span>
-                <span className="text-[9px] sm:text-[10px] font-mono font-semibold px-1.5 py-0.2 rounded bg-amber-50 text-amber-700 dark:bg-amber-950/40 dark:text-amber-300 border border-amber-200/60 dark:border-amber-900/40 flex items-center gap-0.5">
-                  <Crown size={9} /> {stats.vipClients}
-                </span>
-              </div>
-              <div className="text-sm sm:text-lg font-black text-slate-900 dark:text-white tracking-tight mt-0.5 sm:mt-1 truncate" title={stats.topClient?.name}>
-                {loading ? '…' : (stats.topClient?.name || 'Cliente Particular')}
-              </div>
-            </div>
-
-            <div className="mt-2 sm:mt-3 pt-2 sm:pt-2.5 border-t border-slate-100 dark:border-zinc-800 flex items-center justify-between text-[10px] sm:text-[11px]">
-              <span className="font-mono font-bold text-amber-600 dark:text-amber-400 truncate">
-                {stats.topClient ? fmt(stats.topClient.totalSpent) : 'S/ 0.00'}
-              </span>
-              <span className="text-slate-400 dark:text-zinc-500 font-mono shrink-0">
-                {stats.topClient?.salesCount || 0} compras
-              </span>
-            </div>
-          </div>
-
+        <div className="db-metrics">
+          <Metric loading={loading} icon={Users} tone="teal" title="Clientes"
+            value={stats.totalClients} caption={`${stats.recurringClients} recurrentes`} />
+          <Metric loading={loading} icon={Receipt} tone="blue" title="Facturación"
+            value={fmt(stats.totalSpentAll)} caption="Ventas sin anulaciones" />
+          <Metric loading={loading} icon={Wallet} tone="violet" title="Promedio por cliente"
+            value={fmt(stats.avgTicket)} caption={`${stats.leadClients} sin compras`} />
+          <Metric loading={loading} icon={Award} tone="amber" title="Principal cliente"
+            value={stats.topClient?.totalSpent ? stats.topClient.name : 'Sin compras'} caption={`${fmt(stats.topClient?.totalSpent)} · ${stats.topClient?.salesCount || 0} compras`} />
         </div>
 
         {/* ═════════════════════════════════════════════════════════
             2. MIDDLE SECTION: 3 CARDS (CHART, DONUT, ACCIONES)
            ═════════════════════════════════════════════════════════ */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
-          
-          {/* Card 1: Evolución de Inversión por Clientes (Area chart) */}
-          <div className="lg:col-span-6 xl:col-span-5 bg-white dark:bg-[#141417] rounded-xl border border-slate-200/90 dark:border-zinc-800/90 p-4 shadow-2xs flex flex-col justify-between">
-            <div className="flex items-center justify-between gap-3 mb-2">
-              <div className="flex items-center gap-2">
-                <BarChart2 size={16} className="text-blue-600 shrink-0" />
-                <h3 className="text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-zinc-200">
-                  Evolución de Compras & LTV
-                </h3>
-              </div>
-              <div className="flex items-center gap-2">
-                <span className="hidden sm:inline-block font-mono font-bold text-xs text-blue-700 dark:text-blue-400 bg-blue-50 dark:bg-blue-950/40 px-2 py-0.5 rounded-md border border-blue-200/60 dark:border-blue-900/40">
-                  {fmt(stats.totalSpentAll)}
-                </span>
-                <div className="w-[145px] shrink-0">
-                  <CustomSelect
-                    compact
-                    align="right"
-                    searchable={false}
-                    value={chartPeriod}
-                    onChange={(e) => setChartPeriod(e.target.value)}
-                    options={[
-                      { value: '6MONTHS', label: 'Últimos 6 meses' },
-                      { value: '30DAYS', label: 'Últimos 30 días' },
-                      { value: 'YEAR', label: 'Este año' }
-                    ]}
-                  />
-                </div>
-              </div>
-            </div>
-
-            {/* Interactive SVG Chart (Zero-Overlap Precision) */}
-            <div className="relative pt-2 pb-1 w-full">
-              <svg
-                viewBox={`0 0 ${chartCoordinates.width} ${chartCoordinates.height}`}
-                className="w-full h-44 overflow-visible"
-              >
-                <defs>
-                  <linearGradient id="clientSalesGrad" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="0%" stopColor="#3B82F6" stopOpacity="0.25" />
-                    <stop offset="100%" stopColor="#3B82F6" stopOpacity="0.0" />
-                  </linearGradient>
-                </defs>
-
-                {/* Y Axis Grid lines */}
-                {[0, 0.33, 0.66, 1].map((ratio, i) => {
-                  const y = chartCoordinates.paddingTop + chartCoordinates.innerH * (1 - ratio)
-                  const labelVal = Math.round((maxChartVal * ratio) / 1000)
-                  return (
-                    <g key={i}>
-                      <line
-                        x1={chartCoordinates.paddingLeft}
-                        y1={y}
-                        x2={chartCoordinates.width - 20}
-                        y2={y}
-                        stroke="currentColor"
-                        className="text-slate-100 dark:text-zinc-800"
-                        strokeDasharray="4 4"
-                      />
-                      <text
-                        x={chartCoordinates.paddingLeft - 8}
-                        y={y + 3}
-                        textAnchor="end"
-                        className="text-[9px] fill-slate-400 dark:fill-zinc-500 font-mono"
-                      >
-                        {labelVal}k
-                      </text>
-                    </g>
-                  )
-                })}
-
-                {/* Area Gradient Fill */}
-                <path d={chartCoordinates.areaD} fill="url(#clientSalesGrad)" />
-
-                {/* Smooth Curve */}
-                <path
-                  d={chartCoordinates.pathD}
-                  fill="none"
-                  stroke="#1B4FD8"
-                  strokeWidth="2.5"
-                  strokeLinecap="round"
-                />
-
-                {/* Data Points */}
-                {chartCoordinates.coords.map((pt, idx) => (
-                  <circle
-                    key={idx}
-                    cx={pt.x}
-                    cy={pt.y}
-                    r={idx === chartCoordinates.coords.length - 1 ? 5 : 3}
-                    className="fill-[#1B4FD8] stroke-white dark:stroke-zinc-900"
-                    strokeWidth={idx === chartCoordinates.coords.length - 1 ? 2.5 : 1.5}
-                  />
-                ))}
-
-                {/* Month labels along X axis */}
-                {chartCoordinates.coords.map((pt, idx) => (
-                  <text
-                    key={idx}
-                    x={pt.x}
-                    y={chartCoordinates.height - 4}
-                    textAnchor="middle"
-                    className="text-[10px] fill-slate-400 dark:fill-zinc-500 font-medium"
-                  >
-                    {pt.month}
-                  </text>
-                ))}
-              </svg>
-            </div>
-          </div>
-
-          {/* Card 2: Segmentación de Cartera (Donut Chart) */}
-          <div className="lg:col-span-6 xl:col-span-4 bg-white dark:bg-[#141417] rounded-2xl border border-slate-200/80 dark:border-zinc-800 p-5 shadow-[0_2px_12px_rgba(0,0,0,0.03)] flex flex-col justify-between">
-            <div className="flex items-center gap-2 mb-3">
-              <PieChart size={18} className="text-blue-600 shrink-0" />
-              <h3 className="text-base font-bold text-slate-900 dark:text-white">
-                Segmentación de Cartera
-              </h3>
-            </div>
-
-            <div className="flex flex-col sm:flex-row items-center justify-around gap-4 my-auto py-2">
-              {/* Donut graphic */}
-              <div className="relative w-36 h-36 shrink-0 flex items-center justify-center">
-                <svg viewBox="0 0 100 100" className="w-full h-full -rotate-90">
-                  {/* Segment 1: Recurrentes (Blue) */}
-                  <circle
-                    cx="50"
-                    cy="50"
-                    r="38"
-                    fill="none"
-                    stroke="#2563EB"
-                    strokeWidth="15"
-                    strokeDasharray={`${segmentStats.recPct * 2.387} 238.7`}
-                    strokeDashoffset="0"
-                  />
-                  {/* Segment 2: VIP (Amber) */}
-                  <circle
-                    cx="50"
-                    cy="50"
-                    r="38"
-                    fill="none"
-                    stroke="#F59E0B"
-                    strokeWidth="15"
-                    strokeDasharray={`${segmentStats.vipPct * 2.387} 238.7`}
-                    strokeDashoffset={`-${segmentStats.recPct * 2.387}`}
-                  />
-                  {/* Segment 3: Nuevos (Emerald) */}
-                  <circle
-                    cx="50"
-                    cy="50"
-                    r="38"
-                    fill="none"
-                    stroke="#10B981"
-                    strokeWidth="15"
-                    strokeDasharray={`${segmentStats.newPct * 2.387} 238.7`}
-                    strokeDashoffset={`-${(segmentStats.recPct + segmentStats.vipPct) * 2.387}`}
-                  />
-                  {/* Segment 4: Prospectos (Slate) */}
-                  <circle
-                    cx="50"
-                    cy="50"
-                    r="38"
-                    fill="none"
-                    stroke="#E2E8F0"
-                    strokeWidth="15"
-                    strokeDasharray={`${segmentStats.leadPct * 2.387} 238.7`}
-                    strokeDashoffset={`-${(segmentStats.recPct + segmentStats.vipPct + segmentStats.newPct) * 2.387}`}
-                    className="dark:stroke-zinc-700"
-                  />
-                </svg>
-
-                {/* Inner center text */}
-                <div className="absolute inset-0 flex flex-col items-center justify-center text-center pointer-events-none">
-                  <span className="text-2xl font-black text-slate-900 dark:text-white tracking-tight leading-none">
-                    {Math.round(((stats.vipClients + stats.recurringClients) / Math.max(clients.length, 1)) * 100)}%
-                  </span>
-                  <span className="text-[11px] font-semibold text-slate-500 dark:text-zinc-400 mt-1">
-                    Fidelizados
-                  </span>
-                </div>
-              </div>
-
-              {/* Legend with counts */}
-              <div className="space-y-2 text-xs w-full sm:w-auto">
-                <div className="flex items-center justify-between gap-4">
-                  <div className="flex items-center gap-2">
-                    <span className="w-2.5 h-2.5 rounded-full bg-blue-600 shrink-0" />
-                    <span className="font-semibold text-slate-700 dark:text-zinc-200">Recurrentes</span>
-                  </div>
-                  <span className="font-bold text-slate-900 dark:text-white font-mono">
-                    {stats.recurringClients} ({segmentStats.recPct}%)
-                  </span>
-                </div>
-
-                <div className="flex items-center justify-between gap-4">
-                  <div className="flex items-center gap-2">
-                    <span className="w-2.5 h-2.5 rounded-full bg-amber-500 shrink-0" />
-                    <span className="font-semibold text-slate-700 dark:text-zinc-200">VIP</span>
-                  </div>
-                  <span className="font-bold text-slate-900 dark:text-white font-mono">
-                    {stats.vipClients} ({segmentStats.vipPct}%)
-                  </span>
-                </div>
-
-                <div className="flex items-center justify-between gap-4">
-                  <div className="flex items-center gap-2">
-                    <span className="w-2.5 h-2.5 rounded-full bg-emerald-500 shrink-0" />
-                    <span className="font-semibold text-slate-700 dark:text-zinc-200">Nuevos</span>
-                  </div>
-                  <span className="font-bold text-slate-900 dark:text-white font-mono">
-                    {stats.newClients} ({segmentStats.newPct}%)
-                  </span>
-                </div>
-
-                <div className="flex items-center justify-between gap-4">
-                  <div className="flex items-center gap-2">
-                    <span className="w-2.5 h-2.5 rounded-full bg-slate-300 dark:bg-zinc-600 shrink-0" />
-                    <span className="font-semibold text-slate-700 dark:text-zinc-200">Prospectos</span>
-                  </div>
-                  <span className="font-bold text-slate-900 dark:text-white font-mono">
-                    {stats.leadClients} ({segmentStats.leadPct}%)
-                  </span>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          {/* Card 3: Acciones Rápidas & Control CRM */}
-          <div className="lg:col-span-12 xl:col-span-3 bg-white dark:bg-[#141417] rounded-xl border border-slate-200/90 dark:border-zinc-800/90 p-4 shadow-2xs flex flex-col justify-between">
-            <div className="flex items-center justify-between gap-2 mb-2">
-              <div className="flex items-center gap-1.5">
-                <Zap size={15} className="text-blue-600 shrink-0" />
-                <h3 className="text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-zinc-200">
-                  Acciones Rápidas
-                </h3>
-              </div>
-              <span className="text-[10px] font-mono text-slate-400">CRM SHORTCUTS</span>
-            </div>
-
-            <div className="grid grid-cols-2 gap-2 my-auto">
-              {/* Action 1: Nuevo Cliente */}
-              <button
-                onClick={openCreate}
-                className="p-2.5 rounded-lg bg-slate-50 hover:bg-blue-50/80 dark:bg-zinc-800/60 dark:hover:bg-zinc-700/60 border border-slate-200/80 dark:border-zinc-700 flex flex-col items-center justify-center text-center transition-all group cursor-pointer shadow-2xs"
-              >
-                <div className="w-8 h-8 rounded-lg bg-blue-50 dark:bg-blue-950/40 text-blue-600 dark:text-blue-400 flex items-center justify-center mb-1 border border-blue-200/60 dark:border-blue-900/40 group-hover:scale-105 transition-transform">
-                  <UserPlus size={15} />
-                </div>
-                <span className="text-[11px] font-bold text-slate-800 dark:text-zinc-200 group-hover:text-blue-600 dark:group-hover:text-blue-400">
-                  Nuevo Cliente
-                </span>
-                <span className="text-[9px] text-slate-400 font-mono">Alta directa</span>
-              </button>
-
-              {/* Action 2: Nueva Venta */}
-              <button
-                onClick={() => navigate('/ventas/nueva')}
-                className="p-2.5 rounded-lg bg-slate-50 hover:bg-emerald-50/80 dark:bg-zinc-800/60 dark:hover:bg-zinc-700/60 border border-slate-200/80 dark:border-zinc-700 flex flex-col items-center justify-center text-center transition-all group cursor-pointer shadow-2xs"
-              >
-                <div className="w-8 h-8 rounded-lg bg-emerald-50 dark:bg-emerald-950/40 text-emerald-600 dark:text-emerald-400 flex items-center justify-center mb-1 border border-emerald-200/60 dark:border-emerald-900/40 group-hover:scale-105 transition-transform">
-                  <ShoppingCart size={15} />
-                </div>
-                <span className="text-[11px] font-bold text-slate-800 dark:text-zinc-200 group-hover:text-emerald-600 dark:group-hover:text-emerald-400">
-                  Nueva Venta
-                </span>
-                <span className="text-[9px] text-slate-400 font-mono">Facturar POS</span>
-              </button>
-
-              {/* Action 3: Exportar Excel */}
-              <button
-                onClick={handleExportExcel}
-                className="p-2.5 rounded-lg bg-slate-50 hover:bg-purple-50/80 dark:bg-zinc-800/60 dark:hover:bg-zinc-700/60 border border-slate-200/80 dark:border-zinc-700 flex flex-col items-center justify-center text-center transition-all group cursor-pointer shadow-2xs"
-              >
-                <div className="w-8 h-8 rounded-lg bg-purple-50 dark:bg-purple-950/40 text-purple-600 dark:text-purple-400 flex items-center justify-center mb-1 border border-purple-200/60 dark:border-purple-900/40 group-hover:scale-105 transition-transform">
-                  <FileSpreadsheet size={15} />
-                </div>
-                <span className="text-[11px] font-bold text-slate-800 dark:text-zinc-200 group-hover:text-purple-600 dark:group-hover:text-purple-400">
-                  Exportar CSV
-                </span>
-                <span className="text-[9px] text-slate-400 font-mono">Directorio</span>
-              </button>
-
-              {/* Action 4: Historial de Ventas */}
-              <button
-                onClick={() => navigate('/ventas')}
-                className="p-2.5 rounded-lg bg-slate-50 hover:bg-amber-50/80 dark:bg-zinc-800/60 dark:hover:bg-zinc-700/60 border border-slate-200/80 dark:border-zinc-700 flex flex-col items-center justify-center text-center transition-all group cursor-pointer shadow-2xs"
-              >
-                <div className="w-8 h-8 rounded-lg bg-amber-50 dark:bg-amber-950/40 text-amber-600 dark:text-amber-400 flex items-center justify-center mb-1 border border-amber-200/60 dark:border-amber-900/40 group-hover:scale-105 transition-transform">
-                  <Receipt size={15} />
-                </div>
-                <span className="text-[11px] font-bold text-slate-800 dark:text-zinc-200 group-hover:text-amber-600 dark:group-hover:text-amber-400">
-                  Ver Ventas
-                </span>
-                <span className="text-[9px] text-slate-400 font-mono">Historial</span>
-              </button>
-            </div>
-          </div>
-
+        <div className="module-insights">
+          <Trend title="Compras de clientes" records={clients.flatMap(c => c.sales || []).filter(s => s.status !== 'anulado')} amount={s => s.total} format={fmt} />
+          <Breakdown title="Frecuencia de compra" rows={[
+            ['Recurrentes', stats.recurringClients], ['Una compra', stats.newClients], ['Sin compras', stats.leadClients]
+          ]} />
+          <QuickActions actions={[
+            { icon: UserPlus, label: "Nuevo cliente", onClick: openCreate },
+            { icon: ShoppingCart, label: "Nueva venta", onClick: () => navigate('/ventas/nueva') },
+            { icon: FileSpreadsheet, label: "Exportar clientes", onClick: handleExportExcel },
+            { icon: Receipt, label: "Ver ventas", onClick: () => navigate('/ventas') },
+          ]} />
         </div>
 
         {/* ═════════════════════════════════════════════════════════
             3. CRM SEARCH, FILTER & SEGMENTATION BAR
            ═════════════════════════════════════════════════════════ */}
-        <div className="bg-white dark:bg-[#141417] rounded-xl border border-slate-200/90 dark:border-zinc-800/90 p-3.5 shadow-2xs space-y-3">
-          
+        <div className="module-surface bg-white dark:bg-[#141417] rounded-xl border border-slate-200/90 dark:border-zinc-800/90 p-3.5 shadow-xs space-y-3">
+
           <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
             {/* Search Input */}
             <div className="relative flex-1 w-full">
               <Search size={15} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 dark:text-zinc-500" />
               <input
-                className="w-full bg-slate-50 dark:bg-zinc-800/60 border border-slate-200/80 dark:border-zinc-700 rounded-lg pl-9 pr-8 py-2 text-xs sm:text-sm text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-zinc-500 focus:bg-white dark:focus:bg-zinc-800 focus:border-[#1B4FD8] transition-colors outline-none"
+                className="w-full bg-slate-50 dark:bg-zinc-800/60 border border-slate-200/80 dark:border-zinc-700 rounded-lg pl-9 pr-8 py-2 text-xs sm:text-sm text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-zinc-500 focus:bg-white dark:focus:bg-zinc-800 focus:border-teal-700 transition-colors outline-none"
                 placeholder="Buscar cliente por nombre, teléfono, DNI o RUC..."
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
@@ -883,7 +404,7 @@ export default function Clients() {
                   title="Vista en tarjetas"
                   className={`p-1.5 rounded-md transition-all cursor-pointer ${
                     viewMode === 'grid'
-                      ? 'bg-white dark:bg-zinc-700 text-[#1B4FD8] dark:text-blue-400 shadow-xs font-semibold'
+                      ? 'bg-white dark:bg-zinc-700 text-teal-700 dark:text-teal-300 shadow-xs font-semibold'
                       : 'text-slate-500 dark:text-zinc-400 hover:text-slate-900 dark:hover:text-white'
                   }`}
                 >
@@ -895,7 +416,7 @@ export default function Clients() {
                   title="Vista en tabla"
                   className={`p-1.5 rounded-md transition-all cursor-pointer ${
                     viewMode === 'table'
-                      ? 'bg-white dark:bg-zinc-700 text-[#1B4FD8] dark:text-blue-400 shadow-xs font-semibold'
+                      ? 'bg-white dark:bg-zinc-700 text-teal-700 dark:text-teal-300 shadow-xs font-semibold'
                       : 'text-slate-500 dark:text-zinc-400 hover:text-slate-900 dark:hover:text-white'
                   }`}
                 >
@@ -938,7 +459,7 @@ export default function Clients() {
                   onClick={() => setSegmentFilter(tab.id)}
                   className={`px-3 py-1 rounded-lg font-semibold transition-all whitespace-nowrap shrink-0 text-xs flex items-center gap-1.5 cursor-pointer ${
                     active
-                      ? 'bg-[#1B4FD8] text-white shadow-xs font-bold'
+                      ? 'bg-teal-700 text-white shadow-xs font-bold'
                       : 'bg-slate-100/80 dark:bg-zinc-800/60 text-slate-600 dark:text-zinc-300 hover:bg-slate-200/60 dark:hover:bg-zinc-700/60'
                   }`}
                 >
@@ -956,11 +477,11 @@ export default function Clients() {
            ═════════════════════════════════════════════════════════ */}
         {loading ? (
           <div className="bg-white dark:bg-[#141417] rounded-2xl border border-slate-200/80 dark:border-zinc-800 p-16 flex flex-col items-center justify-center text-center shadow-xs">
-            <div className="w-10 h-10 rounded-full border-2 border-blue-600 border-t-transparent animate-spin mb-3" />
+            <div className="w-10 h-10 rounded-full border-2 border-teal-600 border-t-transparent animate-spin mb-3" />
             <p className="text-xs font-semibold text-slate-600 dark:text-zinc-400">Cargando directorio de clientes…</p>
           </div>
         ) : filtered.length === 0 ? (
-          <div className="bg-white dark:bg-[#141417] rounded-2xl border border-slate-200/80 dark:border-zinc-800 p-8 shadow-xs">
+          <div className="module-surface bg-white dark:bg-[#141417] rounded-2xl border border-slate-200/80 dark:border-zinc-800 p-8 shadow-xs">
             <EmptyState
               icon={Users}
               title="Sin clientes encontrados"
@@ -997,7 +518,7 @@ export default function Clients() {
                   <div
                     key={c.id}
                     onClick={() => setSelected(c)}
-                    className="bg-white dark:bg-[#141417] rounded-2xl border border-slate-200/80 dark:border-zinc-800 p-5 shadow-[0_2px_12px_rgba(0,0,0,0.03)] hover:shadow-md hover:border-slate-300 dark:hover:border-zinc-700 transition-all cursor-pointer flex flex-col justify-between group"
+                    className="module-surface bg-white dark:bg-[#141417] rounded-2xl border border-slate-200/80 dark:border-zinc-800 p-5 shadow-[0_2px_12px_rgba(0,0,0,0.03)] hover:shadow-md hover:border-slate-300 dark:hover:border-zinc-700 transition-all cursor-pointer flex flex-col justify-between group"
                   >
                     <div>
                       {/* Top row: Avatar, Name & Segment Badge */}
@@ -1009,7 +530,7 @@ export default function Clients() {
                             {getInitials(c.name)}
                           </div>
                           <div className="min-w-0">
-                            <h4 className="font-bold text-slate-900 dark:text-white text-base leading-snug truncate group-hover:text-blue-600 dark:group-hover:text-blue-400 transition-colors">
+                            <h4 className="font-bold text-slate-900 dark:text-white text-base leading-snug truncate group-hover:text-teal-600 dark:group-hover:text-blue-400 transition-colors">
                               {c.name}
                             </h4>
                             {c.phone ? (
@@ -1028,11 +549,11 @@ export default function Clients() {
                         {/* Segment Badge */}
                         <div className="shrink-0">
                           {isVip ? (
-                            <span className="inline-flex items-center gap-1 text-[10.5px] font-black px-2.5 py-0.5 rounded-full bg-amber-50 dark:bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-300/80 dark:border-amber-500/30">
+                            <span className="inline-flex items-center gap-1 text-[10.5px] font-bold px-2.5 py-0.5 rounded-full bg-amber-50 dark:bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-300/80 dark:border-amber-500/30">
                               <Crown size={12} /> VIP
                             </span>
                           ) : isRecurring ? (
-                            <span className="inline-flex items-center gap-1 text-[10.5px] font-bold px-2.5 py-0.5 rounded-full bg-blue-50 dark:bg-blue-500/10 text-blue-700 dark:text-blue-400 border border-blue-200 dark:border-blue-500/20">
+                            <span className="inline-flex items-center gap-1 text-[10.5px] font-bold px-2.5 py-0.5 rounded-full bg-teal-50 dark:bg-blue-500/10 text-teal-700 dark:text-teal-300 border border-teal-200 dark:border-blue-500/20">
                               Recurrente
                             </span>
                           ) : isNew ? (
@@ -1053,7 +574,7 @@ export default function Clients() {
                           <span className="text-xs font-medium text-slate-400 dark:text-zinc-400">
                             Inversión Acumulada
                           </span>
-                          <span className="font-mono font-black text-slate-900 dark:text-white text-base">
+                          <span className="font-mono font-bold text-slate-900 dark:text-white text-base">
                             {fmt(c.totalSpent)}
                           </span>
                         </div>
@@ -1082,7 +603,7 @@ export default function Clients() {
                         <button
                           type="button"
                           onClick={(e) => openEdit(c, e)}
-                          className="p-1.5 rounded-xl text-slate-400 hover:text-blue-600 hover:bg-blue-50 dark:hover:bg-blue-500/10 transition-colors"
+                          className="p-1.5 rounded-xl text-slate-400 hover:text-teal-600 hover:bg-teal-50 dark:hover:bg-blue-500/10 transition-colors"
                           title="Editar datos del cliente"
                         >
                           <Pencil size={15} />
@@ -1103,7 +624,7 @@ export default function Clients() {
                       <button
                         type="button"
                         onClick={() => setSelected(c)}
-                        className="text-xs font-bold text-blue-600 dark:text-blue-400 hover:underline flex items-center gap-1 group-hover:translate-x-0.5 transition-transform"
+                        className="text-xs font-bold text-teal-600 dark:text-teal-300 hover:underline flex items-center gap-1 group-hover:translate-x-0.5 transition-transform"
                       >
                         <span>Ver Expediente</span>
                         <ChevronRight size={14} />
@@ -1117,7 +638,7 @@ export default function Clients() {
           </div>
         ) : (
           /* ─── EXECUTIVE TABLE VIEW ─── */
-          <div className="bg-white dark:bg-[#141417] rounded-2xl border border-slate-200/80 dark:border-zinc-800 overflow-hidden shadow-[0_2px_12px_rgba(0,0,0,0.03)]">
+          <div className="module-surface bg-white dark:bg-[#141417] rounded-2xl border border-slate-200/80 dark:border-zinc-800 overflow-hidden shadow-[0_2px_12px_rgba(0,0,0,0.03)]">
             {/* Mobile Card List (md:hidden) */}
             <div className="md:hidden divide-y divide-slate-100 dark:divide-zinc-800 p-3 space-y-3">
               {paginatedClients.map((c, idx) => {
@@ -1156,7 +677,7 @@ export default function Clients() {
                         <button
                           type="button"
                           onClick={() => setSelected(c)}
-                          className="text-[#1B4FD8] font-semibold text-[11px]"
+                          className="text-teal-700 font-semibold text-[11px]"
                         >
                           Ver ficha →
                         </button>
@@ -1206,7 +727,7 @@ export default function Clients() {
                               {getInitials(c.name)}
                             </div>
                             <div className="min-w-0">
-                              <p className="font-bold text-slate-900 dark:text-white text-sm group-hover:text-blue-600 dark:group-hover:text-blue-400 transition-colors">
+                              <p className="font-bold text-slate-900 dark:text-white text-sm group-hover:text-teal-600 dark:group-hover:text-blue-400 transition-colors">
                                 {c.name}
                               </p>
                               <span className="text-[11px] text-slate-400 dark:text-zinc-500">
@@ -1244,11 +765,11 @@ export default function Clients() {
                         {/* 3. Segmento */}
                         <td className="py-3.5 px-4 text-center whitespace-nowrap">
                           {isVip ? (
-                            <span className="inline-flex items-center gap-1 text-[10px] font-black px-2 py-0.5 rounded-full bg-amber-50 dark:bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-300/80 dark:border-amber-500/30">
+                            <span className="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-50 dark:bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-300/80 dark:border-amber-500/30">
                               <Crown size={11} /> VIP
                             </span>
                           ) : isRecurring ? (
-                            <span className="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full bg-blue-50 dark:bg-blue-500/10 text-blue-700 dark:text-blue-400 border border-blue-200 dark:border-blue-500/20">
+                            <span className="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full bg-teal-50 dark:bg-blue-500/10 text-teal-700 dark:text-teal-300 border border-teal-200 dark:border-blue-500/20">
                               Recurrente
                             </span>
                           ) : isNew ? (
@@ -1270,7 +791,7 @@ export default function Clients() {
                         </td>
 
                         {/* 5. Inversión Total */}
-                        <td className="py-3.5 px-4 text-right font-mono font-black text-sm text-slate-900 dark:text-white whitespace-nowrap">
+                        <td className="py-3.5 px-4 text-right font-mono font-bold text-sm text-slate-900 dark:text-white whitespace-nowrap">
                           {fmt(c.totalSpent)}
                         </td>
 
@@ -1293,7 +814,7 @@ export default function Clients() {
                                 e.stopPropagation()
                                 setSelected(c)
                               }}
-                              className="p-1.5 rounded-lg text-slate-400 hover:text-blue-600 hover:bg-blue-50 dark:hover:bg-blue-500/10 transition-colors"
+                              className="p-1.5 rounded-lg text-slate-400 hover:text-teal-600 hover:bg-teal-50 dark:hover:bg-blue-500/10 transition-colors"
                               title="Ver expediente comercial"
                             >
                               <Eye size={15} />
@@ -1301,7 +822,7 @@ export default function Clients() {
                             <button
                               type="button"
                               onClick={(e) => openEdit(c, e)}
-                              className="p-1.5 rounded-lg text-slate-400 hover:text-blue-600 hover:bg-blue-50 dark:hover:bg-blue-500/10 transition-colors"
+                              className="p-1.5 rounded-lg text-slate-400 hover:text-teal-600 hover:bg-teal-50 dark:hover:bg-blue-500/10 transition-colors"
                               title="Editar datos"
                             >
                               <Pencil size={15} />
@@ -1330,7 +851,7 @@ export default function Clients() {
 
         {/* ─── Pagination Footer ─── */}
         {!loading && filtered.length > 0 && (
-          <div className="p-4 bg-white dark:bg-[#141417] rounded-2xl border border-slate-200/80 dark:border-zinc-800 shadow-[0_2px_12px_rgba(0,0,0,0.03)] flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-slate-500 dark:text-zinc-400">
+          <div className="module-surface p-4 bg-white dark:bg-[#141417] rounded-2xl border border-slate-200/80 dark:border-zinc-800 shadow-[0_2px_12px_rgba(0,0,0,0.03)] flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-slate-500 dark:text-zinc-400">
             <div className="flex items-center gap-3">
               <span>
                 Mostrando <strong className="text-slate-900 dark:text-white">{Math.min(filtered.length, (currentPage - 1) * pageSize + 1)}</strong> a <strong className="text-slate-900 dark:text-white">{Math.min(filtered.length, currentPage * pageSize)}</strong> de <strong className="text-slate-900 dark:text-white">{filtered.length}</strong> clientes
@@ -1382,7 +903,7 @@ export default function Clients() {
                           onClick={() => setCurrentPage(pageNum)}
                           className={`w-7 h-7 rounded-lg text-xs font-bold transition-all cursor-pointer ${
                             currentPage === pageNum
-                              ? 'bg-[#1B4FD8] text-white shadow-xs'
+                              ? 'bg-teal-700 text-white shadow-xs'
                               : 'bg-slate-50 dark:bg-zinc-800 border border-slate-200 dark:border-zinc-700 text-slate-600 dark:text-zinc-300 hover:bg-slate-100 dark:hover:bg-zinc-700'
                           }`}
                         >
@@ -1423,15 +944,15 @@ export default function Clients() {
       >
         {selected && (
           <div className="space-y-4 text-slate-900 dark:text-white">
-            
+
             {/* Top Summary Banner */}
             <div className="bg-slate-50 dark:bg-zinc-800/50 border border-slate-200/80 dark:border-zinc-800 rounded-2xl p-4 sm:p-5 flex flex-wrap items-center justify-between gap-4">
               <div className="flex items-center gap-3.5">
-                <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-blue-600 to-indigo-700 text-white flex items-center justify-center font-black text-lg font-display shadow-md">
+                <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-teal-600 to-teal-700 text-white flex items-center justify-center font-bold text-lg font-display shadow-md">
                   {getInitials(selected.name)}
                 </div>
                 <div>
-                  <h4 className="font-black text-slate-900 dark:text-white text-base sm:text-lg">
+                  <h4 className="font-bold text-slate-900 dark:text-white text-base sm:text-lg">
                     {selected.name}
                   </h4>
                   {(selected.ruc || selected.document_number) && (
@@ -1443,7 +964,7 @@ export default function Clients() {
                     <div className="flex items-center gap-2 mt-1">
                       <a
                         href={`tel:${selected.phone}`}
-                        className="text-xs text-blue-600 dark:text-blue-400 font-mono font-semibold hover:underline flex items-center gap-1"
+                        className="text-xs text-teal-600 dark:text-teal-300 font-mono font-semibold hover:underline flex items-center gap-1"
                       >
                         <Phone size={11} /> {selected.phone}
                       </a>
@@ -1468,11 +989,11 @@ export default function Clients() {
               <div className="flex items-center gap-5 text-right">
                 <div>
                   <p className="text-[10px] uppercase tracking-wider text-slate-400 dark:text-zinc-500 font-bold">Órdenes</p>
-                  <p className="font-mono font-black text-slate-900 dark:text-white text-base">{selected.salesCount || 0}</p>
+                  <p className="font-mono font-bold text-slate-900 dark:text-white text-base">{selected.salesCount || 0}</p>
                 </div>
                 <div>
                   <p className="text-[10px] uppercase tracking-wider text-slate-400 dark:text-zinc-500 font-bold">Inversión Total</p>
-                  <p className="font-mono font-black text-blue-600 dark:text-blue-400 text-lg">{fmt(selected.totalSpent)}</p>
+                  <p className="font-mono font-bold text-teal-600 dark:text-teal-300 text-lg">{fmt(selected.totalSpent)}</p>
                 </div>
               </div>
             </div>
@@ -1505,7 +1026,7 @@ export default function Clients() {
             <div>
               <div className="flex items-center justify-between mb-2.5">
                 <h5 className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-zinc-400 flex items-center gap-1.5">
-                  <Receipt size={14} className="text-blue-600" />
+                  <Receipt size={14} className="text-teal-600" />
                   <span>Historial de Compras ({selected.sales?.length || 0})</span>
                 </h5>
               </div>
@@ -1519,7 +1040,7 @@ export default function Clients() {
                   {selected.sales.map((sale) => (
                     <div
                       key={sale.id}
-                      className="p-3 rounded-xl border border-slate-200/70 dark:border-zinc-800 bg-white dark:bg-zinc-900/60 flex items-center justify-between text-xs"
+                      className="module-surface p-3 rounded-xl border border-slate-200/70 dark:border-zinc-800 bg-white dark:bg-zinc-900/60 flex items-center justify-between text-xs"
                     >
                       <div>
                         <div className="flex items-center gap-2">
@@ -1536,7 +1057,7 @@ export default function Clients() {
                       </div>
 
                       <div className="text-right">
-                        <span className="font-mono font-black text-sm text-slate-900 dark:text-white">
+                        <span className="font-mono font-bold text-sm text-slate-900 dark:text-white">
                           {fmt(sale.total || sale.amount || 0)}
                         </span>
                         <p className="text-[10px] text-slate-400">

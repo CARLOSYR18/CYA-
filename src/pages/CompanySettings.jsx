@@ -1,10 +1,10 @@
-import { useEffect, useState, useMemo } from 'react'
+import { getAccountScope, requireCompany } from '../lib/companyContext'
 import {
-  Building2, Save, CheckCircle2, ImageIcon, Phone, Mail, MapPin,
-  FileText, ShieldCheck, Sparkles, Crown, ArrowRight, Printer,
-  ExternalLink, Copy, Check, AlertCircle, RefreshCw, Layers, DollarSign,
-  QrCode, Smartphone, CreditCard, Upload, Trash2, Lock, Eye, EyeOff
+  Building2, Save, CheckCircle2, FileText, ShieldCheck, Printer, Check, AlertCircle,
+  DollarSign, QrCode, Smartphone, Upload, Trash2, Lock
 } from 'lucide-react'
+import ModuleHeader from '../components/ui/ModuleHeader'
+import { useEffect, useState, useMemo } from 'react'
 import AppLayout from '../components/layout/AppLayout'
 import CustomSelect from '../components/ui/CustomSelect'
 import { companySettingsService } from '../services/companySettingsService'
@@ -23,6 +23,7 @@ const emptyForm = {
 }
 
 export default function CompanySettings() {
+  const formAccount = getAccountScope()
   const [form, setForm] = useState(emptyForm)
   const [companyRaw, setCompanyRaw] = useState(null)
   const [loading, setLoading] = useState(true)
@@ -42,10 +43,8 @@ export default function CompanySettings() {
     async function loadCompanyData() {
       setLoading(true)
       try {
-        const [data, payData] = await Promise.all([
-          companySettingsService.get().catch(() => null),
-          Promise.resolve(paymentMethodsService.get()).catch(() => null)
-        ])
+        const data = await companySettingsService.get()
+        const payData = paymentMethodsService.get()
         setCompanyRaw(data)
         setForm({
           name: data?.name || '',
@@ -203,6 +202,7 @@ export default function CompanySettings() {
     setSaving(true)
     try {
       // 1. Guardar datos principales y medios de pago en Supabase
+      requireCompany(formAccount)
       await companySettingsService.save({
         ...form,
         name: cleanName,
@@ -221,9 +221,6 @@ export default function CompanySettings() {
         payment_methods: payments
       })
 
-      // 2. Sincronizar en caché local y eventos
-      await paymentMethodsService.save(payments)
-
       setSaved(true)
       setTimeout(() => setSaved(false), 5000)
     } catch (err) {
@@ -235,46 +232,15 @@ export default function CompanySettings() {
   }
 
   return (
-    <AppLayout title="Configuración de Empresa">
-      <div className="space-y-6 max-w-6xl mx-auto pb-16">
+    <AppLayout title="Configuración de empresa">
+      <div className="module-page max-w-6xl mx-auto pb-16">
 
-        {/* ═════════════════════════════════════════════════════════
-            0. EXECUTIVE TOP HEADER BAR (SENIOR ENTERPRISE)
-           ═════════════════════════════════════════════════════════ */}
-        <div className="bg-white dark:bg-[#141417] p-4 sm:p-5 rounded-xl border border-slate-200/90 dark:border-zinc-800/90 shadow-2xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <div>
-            <div className="hidden sm:flex items-center gap-1.5 text-[11px] font-bold text-slate-400 dark:text-zinc-500 uppercase tracking-wider mb-1">
-              <span>ADMINISTRACIÓN</span>
-              <span>/</span>
-              <span>CONFIGURACIÓN CORPORATIVA</span>
-              <span>/</span>
-              <span className="text-[#1B4FD8] dark:text-blue-400">IDENTIDAD FISCAL & SUNAT</span>
-            </div>
-            <div className="flex items-center gap-2.5 flex-wrap">
-              <h1 className="text-xl sm:text-2xl font-bold text-slate-900 dark:text-white tracking-tight leading-none">
-                Perfil e Identidad de Empresa
-              </h1>
-              <span
-                className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-md text-[10px] font-mono font-bold border ${
-                  effectivePlan === 'pro'
-                    ? 'bg-amber-50 text-amber-800 border-amber-200 dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-900/60'
-                    : 'bg-blue-50 text-[#1B4FD8] border-blue-200 dark:bg-blue-950/40 dark:text-blue-300 dark:border-blue-900/60'
-                }`}
-              >
-                {effectivePlan === 'pro' ? <Crown size={11} className="text-amber-600" /> : <Sparkles size={11} />}
-                <span>Plan {effectivePlan === 'pro' ? 'Pro Corporativo' : 'Free Activo'}</span>
-              </span>
-            </div>
-            <p className="text-xs sm:text-sm text-slate-500 dark:text-zinc-400 mt-1">
-              Configura los datos fiscales para SUNAT, logotipo comercial y personaliza el formato de las boletas de venta.
-            </p>
-          </div>
-
-          <div className="flex items-center gap-2 self-start sm:self-auto shrink-0">
+        <ModuleHeader title="Configuración de empresa" description={`Plan ${effectivePlan === 'pro' ? 'Pro' : 'Free'} · Datos fiscales, identidad y comprobantes`}>
+          <div className="module-actions flex">
             <button
               type="button"
               onClick={() => window.location.reload()}
-              className="px-3.5 py-2 rounded-xl border border-slate-200 dark:border-zinc-700 text-slate-600 dark:text-zinc-300 hover:bg-slate-50 dark:hover:bg-zinc-800 text-xs font-semibold transition-colors cursor-pointer"
+              className="module-button inline-flex"
             >
               Restablecer [Esc]
             </button>
@@ -282,14 +248,14 @@ export default function CompanySettings() {
               type="button"
               onClick={handleSubmit}
               disabled={saving || !form.name?.trim()}
-              className="px-4 py-2 rounded-xl bg-[#1B4FD8] hover:bg-[#163FBF] active:scale-95 text-white text-xs font-bold flex items-center gap-1.5 shadow-sm shadow-blue-600/25 transition-all cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+              className="module-button inline-flex module-primary"
             >
               <Save size={15} />
-              <span>{saving ? 'Guardando…' : 'Guardar Cambios'}</span>
-              <kbd className="px-1 py-0.5 rounded bg-blue-700/60 text-[10px] font-mono">F2</kbd>
+              <span>{saving ? 'Guardando…' : 'Guardar cambios'}</span>
+              <kbd className="px-1 py-0.5 rounded bg-teal-700/60 text-[10px] font-mono">F2</kbd>
             </button>
           </div>
-        </div>
+        </ModuleHeader>
 
         {/* ═════════════════════════════════════════════════════════
             FEEDBACK BANNERS (SAVED & ERROR)
@@ -334,10 +300,10 @@ export default function CompanySettings() {
               <div className="lg:col-span-7 space-y-5">
 
                 {/* CARD 1: CORPORATE IDENTITY & LOGO */}
-                <div className="bg-white dark:bg-[#141417] rounded-xl border border-slate-200/90 dark:border-zinc-800/90 p-4 sm:p-5 shadow-2xs space-y-4">
+                <div className="module-surface bg-white dark:bg-[#141417] rounded-xl border border-slate-200/90 dark:border-zinc-800/90 p-4 sm:p-5 shadow-xs space-y-4">
                   <div className="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-zinc-800">
                     <div className="flex items-center gap-2.5">
-                      <div className="w-8 h-8 rounded-lg bg-blue-50 dark:bg-blue-950/40 text-[#1B4FD8] dark:text-blue-400 flex items-center justify-center shrink-0">
+                      <div className="w-8 h-8 rounded-lg bg-teal-50 dark:bg-teal-950/40 text-teal-700 dark:text-teal-300 flex items-center justify-center shrink-0">
                         <Building2 size={16} />
                       </div>
                       <div>
@@ -371,7 +337,7 @@ export default function CompanySettings() {
                         className={`w-full border rounded-xl px-4 py-2.5 text-xs sm:text-sm font-bold outline-none transition-all placeholder:text-slate-400 dark:placeholder:text-zinc-500 ${
                           isNameLocked
                             ? 'bg-slate-100/80 dark:bg-zinc-800/50 border-slate-200 dark:border-zinc-700/80 text-slate-500 dark:text-zinc-400 cursor-not-allowed select-none'
-                            : 'bg-slate-50 dark:bg-zinc-800/80 border-slate-200 dark:border-zinc-700 text-slate-900 dark:text-zinc-100 focus:bg-white dark:focus:bg-zinc-900 focus:border-[#1B4FD8] focus:ring-2 focus:ring-blue-500/10'
+                            : 'bg-slate-50 dark:bg-zinc-800/80 border-slate-200 dark:border-zinc-700 text-slate-900 dark:text-zinc-100 focus:bg-white dark:focus:bg-zinc-900 focus:border-teal-700 focus:ring-2 focus:ring-teal-500/10'
                         }`}
                         value={form.name || ''}
                         onChange={(e) => {
@@ -399,7 +365,7 @@ export default function CompanySettings() {
 
                       <div className="flex flex-col sm:flex-row sm:items-center gap-4 p-4 rounded-xl bg-slate-50/80 dark:bg-zinc-800/40 border border-slate-200 dark:border-zinc-700/80">
                         {/* Logo Preview Avatar Adaptable */}
-                        <div className="min-w-[80px] max-w-[140px] h-20 rounded-xl border border-slate-200 dark:border-zinc-700 flex items-center justify-center shrink-0 overflow-hidden bg-white dark:bg-zinc-800 shadow-2xs p-1.5">
+                        <div className="min-w-[80px] max-w-[140px] h-20 rounded-xl border border-slate-200 dark:border-zinc-700 flex items-center justify-center shrink-0 overflow-hidden bg-white dark:bg-zinc-800 shadow-xs p-1.5">
                           {form.logo_url && !logoPreviewError ? (
                             <img
                               src={form.logo_url}
@@ -415,7 +381,7 @@ export default function CompanySettings() {
                         {/* Upload Controls & Actions */}
                         <div className="flex-1 space-y-2">
                           <div className="flex flex-wrap items-center gap-2">
-                            <label className="px-3.5 py-2 rounded-xl bg-[#1B4FD8] hover:bg-[#163FBF] text-white text-xs font-bold flex items-center gap-2 cursor-pointer shadow-sm active:scale-95 transition-all disabled:opacity-50">
+                            <label className="px-3.5 py-2 rounded-xl bg-teal-700 hover:bg-teal-800 text-white text-xs font-bold flex items-center gap-2 cursor-pointer shadow-sm active:scale-95 transition-all disabled:opacity-50">
                               <Upload size={14} />
                               <span>{logoUploading ? 'Subiendo imagen…' : 'Subir Imagen de Logotipo'}</span>
                               <input
@@ -452,7 +418,7 @@ export default function CompanySettings() {
                               <input
                                 type="url"
                                 placeholder="https://ejemplo.com/logo.png"
-                                className="w-full bg-white dark:bg-zinc-800 border border-slate-200 dark:border-zinc-700 rounded-xl px-3.5 py-2 text-xs font-mono text-slate-900 dark:text-zinc-100 outline-none focus:border-[#1B4FD8] focus:ring-2 focus:ring-blue-500/10 transition-all placeholder:text-slate-400"
+                                className="w-full bg-white dark:bg-zinc-800 border border-slate-200 dark:border-zinc-700 rounded-xl px-3.5 py-2 text-xs font-mono text-slate-900 dark:text-zinc-100 outline-none focus:border-teal-700 focus:ring-2 focus:ring-teal-500/10 transition-all placeholder:text-slate-400"
                                 {...field('logo_url')}
                               />
                             </div>
@@ -468,7 +434,7 @@ export default function CompanySettings() {
                 </div>
 
                 {/* CARD 2: FISCAL & TAX DATA (SUNAT) */}
-                <div className="bg-white dark:bg-[#141417] rounded-xl border border-slate-200/90 dark:border-zinc-800/90 p-4 sm:p-5 shadow-2xs space-y-4">
+                <div className="module-surface bg-white dark:bg-[#141417] rounded-xl border border-slate-200/90 dark:border-zinc-800/90 p-4 sm:p-5 shadow-xs space-y-4">
                   <div className="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-zinc-800">
                     <div className="flex items-center gap-2.5">
                       <div className="w-8 h-8 rounded-lg bg-emerald-50 dark:bg-emerald-950/40 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0">
@@ -498,7 +464,7 @@ export default function CompanySettings() {
                         type="text"
                         placeholder="20601234567"
                         maxLength={11}
-                        className="w-full bg-slate-50 dark:bg-zinc-800/80 border border-slate-200 dark:border-zinc-700 rounded-xl px-4 py-2.5 text-xs sm:text-sm font-mono font-bold text-slate-900 dark:text-zinc-100 outline-none focus:bg-white dark:focus:bg-zinc-900 focus:border-[#1B4FD8] focus:ring-2 focus:ring-blue-500/10 transition-all placeholder:text-slate-400"
+                        className="w-full bg-slate-50 dark:bg-zinc-800/80 border border-slate-200 dark:border-zinc-700 rounded-xl px-4 py-2.5 text-xs sm:text-sm font-mono font-bold text-slate-900 dark:text-zinc-100 outline-none focus:bg-white dark:focus:bg-zinc-900 focus:border-teal-700 focus:ring-2 focus:ring-teal-500/10 transition-all placeholder:text-slate-400"
                         {...field('ruc')}
                       />
                       <p className="text-[10.5px] text-slate-400 dark:text-zinc-500 mt-1">
@@ -520,7 +486,7 @@ export default function CompanySettings() {
                       <input
                         type="text"
                         placeholder="+51 987 654 321"
-                        className="w-full bg-slate-50 dark:bg-zinc-800/80 border border-slate-200 dark:border-zinc-700 rounded-xl px-4 py-2.5 text-xs sm:text-sm font-mono text-slate-900 dark:text-zinc-100 outline-none focus:bg-white dark:focus:bg-zinc-900 focus:border-[#1B4FD8] focus:ring-2 focus:ring-blue-500/10 transition-all placeholder:text-slate-400"
+                        className="w-full bg-slate-50 dark:bg-zinc-800/80 border border-slate-200 dark:border-zinc-700 rounded-xl px-4 py-2.5 text-xs sm:text-sm font-mono text-slate-900 dark:text-zinc-100 outline-none focus:bg-white dark:focus:bg-zinc-900 focus:border-teal-700 focus:ring-2 focus:ring-teal-500/10 transition-all placeholder:text-slate-400"
                         {...field('phone')}
                       />
                       <p className="text-[10.5px] text-slate-400 dark:text-zinc-500 mt-1">
@@ -536,7 +502,7 @@ export default function CompanySettings() {
                       <input
                         type="email"
                         placeholder="[email protected]"
-                        className="w-full bg-slate-50 dark:bg-zinc-800/80 border border-slate-200 dark:border-zinc-700 rounded-xl px-4 py-2.5 text-xs sm:text-sm text-slate-900 dark:text-zinc-100 outline-none focus:bg-white dark:focus:bg-zinc-900 focus:border-[#1B4FD8] focus:ring-2 focus:ring-blue-500/10 transition-all placeholder:text-slate-400"
+                        className="w-full bg-slate-50 dark:bg-zinc-800/80 border border-slate-200 dark:border-zinc-700 rounded-xl px-4 py-2.5 text-xs sm:text-sm text-slate-900 dark:text-zinc-100 outline-none focus:bg-white dark:focus:bg-zinc-900 focus:border-teal-700 focus:ring-2 focus:ring-teal-500/10 transition-all placeholder:text-slate-400"
                         {...field('email')}
                       />
                     </div>
@@ -565,7 +531,7 @@ export default function CompanySettings() {
                       <input
                         type="text"
                         placeholder="Ej: Av. Javier Prado 2200, San Isidro, Lima"
-                        className="w-full bg-slate-50 dark:bg-zinc-800/80 border border-slate-200 dark:border-zinc-700 rounded-xl px-4 py-2.5 text-xs sm:text-sm text-slate-900 dark:text-zinc-100 outline-none focus:bg-white dark:focus:bg-zinc-900 focus:border-[#1B4FD8] focus:ring-2 focus:ring-blue-500/10 transition-all placeholder:text-slate-400"
+                        className="w-full bg-slate-50 dark:bg-zinc-800/80 border border-slate-200 dark:border-zinc-700 rounded-xl px-4 py-2.5 text-xs sm:text-sm text-slate-900 dark:text-zinc-100 outline-none focus:bg-white dark:focus:bg-zinc-900 focus:border-teal-700 focus:ring-2 focus:ring-teal-500/10 transition-all placeholder:text-slate-400"
                         {...field('address')}
                       />
                     </div>
@@ -573,7 +539,7 @@ export default function CompanySettings() {
                 </div>
 
                 {/* CARD 3: TICKET CUSTOMIZATION */}
-                <div className="bg-white dark:bg-[#141417] rounded-xl border border-slate-200/90 dark:border-zinc-800/90 p-4 sm:p-5 shadow-2xs space-y-4">
+                <div className="module-surface bg-white dark:bg-[#141417] rounded-xl border border-slate-200/90 dark:border-zinc-800/90 p-4 sm:p-5 shadow-xs space-y-4">
                   <div className="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-zinc-800">
                     <div className="flex items-center gap-2.5">
                       <div className="w-8 h-8 rounded-lg bg-indigo-50 dark:bg-indigo-950/40 text-indigo-600 dark:text-indigo-400 flex items-center justify-center shrink-0">
@@ -597,7 +563,7 @@ export default function CompanySettings() {
                     <textarea
                       rows={3}
                       placeholder="Ej: ¡Gracias por su preferencia! Conserve su comprobante para cualquier cambio o reclamo de garantía."
-                      className="w-full bg-slate-50 dark:bg-zinc-800/80 border border-slate-200 dark:border-zinc-700 rounded-xl px-4 py-2.5 text-xs sm:text-sm text-slate-900 dark:text-zinc-100 outline-none focus:bg-white dark:focus:bg-zinc-900 focus:border-[#1B4FD8] focus:ring-2 focus:ring-blue-500/10 transition-all placeholder:text-slate-400 leading-relaxed"
+                      className="w-full bg-slate-50 dark:bg-zinc-800/80 border border-slate-200 dark:border-zinc-700 rounded-xl px-4 py-2.5 text-xs sm:text-sm text-slate-900 dark:text-zinc-100 outline-none focus:bg-white dark:focus:bg-zinc-900 focus:border-teal-700 focus:ring-2 focus:ring-teal-500/10 transition-all placeholder:text-slate-400 leading-relaxed"
                       {...field('footer_message')}
                     />
                     <p className="text-[11px] text-slate-400 dark:text-zinc-500 mt-1">
@@ -607,7 +573,7 @@ export default function CompanySettings() {
                 </div>
 
                 {/* CARD 4: DIGITAL PAYMENT METHODS & QR CODES (Yape, Plin & Banks) */}
-                <div className="bg-white dark:bg-[#141417] rounded-xl border border-slate-200/90 dark:border-zinc-800/90 p-4 sm:p-5 shadow-2xs space-y-4">
+                <div className="module-surface bg-white dark:bg-[#141417] rounded-xl border border-slate-200/90 dark:border-zinc-800/90 p-4 sm:p-5 shadow-xs space-y-4">
                   <div className="flex flex-col sm:flex-row sm:items-center justify-between pb-3 border-b border-slate-100 dark:border-zinc-800 gap-2">
                     <div className="flex items-center gap-2.5">
                       <div className="w-8 h-8 rounded-lg bg-purple-50 dark:bg-purple-950/40 text-[#742284] dark:text-purple-400 flex items-center justify-center shrink-0">
@@ -638,7 +604,7 @@ export default function CompanySettings() {
                           : 'text-slate-600 dark:text-zinc-400 hover:text-slate-900 dark:hover:text-white'
                       }`}
                     >
-                      <img src="/yape-logo.png" alt="Yape" className="w-4 h-4 rounded-sm object-cover shadow-2xs" />
+                      <img src="/yape-logo.png" alt="Yape" className="w-4 h-4 rounded-sm object-cover shadow-xs" />
                       <span>Yape</span>
                       {payments?.yape?.qr_image && <Check size={12} strokeWidth={3} className="text-emerald-300" />}
                     </button>
@@ -652,7 +618,7 @@ export default function CompanySettings() {
                           : 'text-slate-600 dark:text-zinc-400 hover:text-slate-900 dark:hover:text-white'
                       }`}
                     >
-                      <img src="/plin-logo.png" alt="Plin" className="w-4 h-4 rounded-full object-cover shadow-2xs" />
+                      <img src="/plin-logo.png" alt="Plin" className="w-4 h-4 rounded-full object-cover shadow-xs" />
                       <span>Plin</span>
                       {payments?.plin?.qr_image && <Check size={12} strokeWidth={3} className="text-white" />}
                     </button>
@@ -662,7 +628,7 @@ export default function CompanySettings() {
                       onClick={() => setActivePaymentTab('transfer')}
                       className={`py-2 px-3 rounded-lg text-xs font-bold transition-all flex items-center justify-center gap-1.5 cursor-pointer ${
                         activePaymentTab === 'transfer'
-                          ? 'bg-[#1B4FD8] text-white shadow-sm'
+                          ? 'bg-teal-700 text-white shadow-sm'
                           : 'text-slate-600 dark:text-zinc-400 hover:text-slate-900 dark:hover:text-white'
                       }`}
                     >
@@ -737,7 +703,7 @@ export default function CompanySettings() {
                                 Tus clientes verán este QR al presionar &quot;Yape&quot; en Nueva Venta.
                               </p>
                               <div className="flex flex-wrap items-center gap-2 pt-1 justify-center sm:justify-start">
-                                <label className="px-3 py-1.5 rounded-lg bg-white dark:bg-zinc-700 hover:bg-slate-100 dark:hover:bg-zinc-600 border border-slate-200 dark:border-zinc-600 text-xs font-bold text-slate-700 dark:text-zinc-200 cursor-pointer transition-all flex items-center gap-1.5 shadow-2xs">
+                                <label className="px-3 py-1.5 rounded-lg bg-white dark:bg-zinc-700 hover:bg-slate-100 dark:hover:bg-zinc-600 border border-slate-200 dark:border-zinc-600 text-xs font-bold text-slate-700 dark:text-zinc-200 cursor-pointer transition-all flex items-center gap-1.5 shadow-xs">
                                   <Upload size={13} />
                                   <span>Cambiar imagen</span>
                                   <input
@@ -848,7 +814,7 @@ export default function CompanySettings() {
                                 Tus clientes verán este QR al presionar &quot;Plin&quot; en Nueva Venta.
                               </p>
                               <div className="flex flex-wrap items-center gap-2 pt-1 justify-center sm:justify-start">
-                                <label className="px-3 py-1.5 rounded-lg bg-white dark:bg-zinc-700 hover:bg-slate-100 dark:hover:bg-zinc-600 border border-slate-200 dark:border-zinc-600 text-xs font-bold text-slate-700 dark:text-zinc-200 cursor-pointer transition-all flex items-center gap-1.5 shadow-2xs">
+                                <label className="px-3 py-1.5 rounded-lg bg-white dark:bg-zinc-700 hover:bg-slate-100 dark:hover:bg-zinc-600 border border-slate-200 dark:border-zinc-600 text-xs font-bold text-slate-700 dark:text-zinc-200 cursor-pointer transition-all flex items-center gap-1.5 shadow-xs">
                                   <Upload size={13} />
                                   <span>Cambiar imagen</span>
                                   <input
@@ -896,9 +862,9 @@ export default function CompanySettings() {
                   {/* TAB 3: BANK TRANSFER / CCI CONFIGURATION */}
                   {activePaymentTab === 'transfer' && (
                     <div className="space-y-4 animate-fade-in">
-                      <div className="flex items-center justify-between p-3 rounded-xl bg-blue-50 dark:bg-blue-950/20 border border-blue-200/70 dark:border-blue-800/30 text-xs">
-                        <div className="flex items-center gap-2 text-blue-900 dark:text-blue-300">
-                          <Building2 size={16} className="text-blue-600" />
+                      <div className="flex items-center justify-between p-3 rounded-xl bg-teal-50 dark:bg-teal-950/20 border border-teal-200/70 dark:border-teal-800/30 text-xs">
+                        <div className="flex items-center gap-2 text-teal-900 dark:text-teal-300">
+                          <Building2 size={16} className="text-teal-600" />
                           <span>Datos bancarios para depósitos directos y transferencias interbancarias (CCI).</span>
                         </div>
                       </div>
@@ -933,7 +899,7 @@ export default function CompanySettings() {
                             placeholder="Ej: CYA STORE SAC"
                             value={payments?.transfer?.holder || ''}
                             onChange={(e) => updatePaymentField('transfer', 'holder', e.target.value)}
-                            className="w-full bg-slate-50 dark:bg-zinc-800/80 border border-slate-200 dark:border-zinc-700 rounded-xl px-4 py-2.5 text-xs sm:text-sm font-semibold text-slate-900 dark:text-zinc-100 outline-none focus:bg-white dark:focus:bg-zinc-900 focus:border-blue-600 transition-all placeholder:text-slate-400"
+                            className="w-full bg-slate-50 dark:bg-zinc-800/80 border border-slate-200 dark:border-zinc-700 rounded-xl px-4 py-2.5 text-xs sm:text-sm font-semibold text-slate-900 dark:text-zinc-100 outline-none focus:bg-white dark:focus:bg-zinc-900 focus:border-teal-600 transition-all placeholder:text-slate-400"
                           />
                         </div>
 
@@ -946,7 +912,7 @@ export default function CompanySettings() {
                             placeholder="Ej: 193-12345678-0-99"
                             value={payments?.transfer?.account_number || ''}
                             onChange={(e) => updatePaymentField('transfer', 'account_number', e.target.value)}
-                            className="w-full bg-slate-50 dark:bg-zinc-800/80 border border-slate-200 dark:border-zinc-700 rounded-xl px-4 py-2.5 text-xs sm:text-sm font-mono font-bold text-slate-900 dark:text-zinc-100 outline-none focus:bg-white dark:focus:bg-zinc-900 focus:border-blue-600 transition-all placeholder:text-slate-400"
+                            className="w-full bg-slate-50 dark:bg-zinc-800/80 border border-slate-200 dark:border-zinc-700 rounded-xl px-4 py-2.5 text-xs sm:text-sm font-mono font-bold text-slate-900 dark:text-zinc-100 outline-none focus:bg-white dark:focus:bg-zinc-900 focus:border-teal-600 transition-all placeholder:text-slate-400"
                           />
                         </div>
 
@@ -959,7 +925,7 @@ export default function CompanySettings() {
                             placeholder="Ej: 002-193-001234567899-12"
                             value={payments?.transfer?.cci || ''}
                             onChange={(e) => updatePaymentField('transfer', 'cci', e.target.value)}
-                            className="w-full bg-slate-50 dark:bg-zinc-800/80 border border-slate-200 dark:border-zinc-700 rounded-xl px-4 py-2.5 text-xs sm:text-sm font-mono font-bold text-slate-900 dark:text-zinc-100 outline-none focus:bg-white dark:focus:bg-zinc-900 focus:border-blue-600 transition-all placeholder:text-slate-400"
+                            className="w-full bg-slate-50 dark:bg-zinc-800/80 border border-slate-200 dark:border-zinc-700 rounded-xl px-4 py-2.5 text-xs sm:text-sm font-mono font-bold text-slate-900 dark:text-zinc-100 outline-none focus:bg-white dark:focus:bg-zinc-900 focus:border-teal-600 transition-all placeholder:text-slate-400"
                           />
                         </div>
                       </div>
@@ -973,10 +939,10 @@ export default function CompanySettings() {
               <div className="lg:col-span-5 space-y-4 lg:sticky lg:top-6">
 
                 {/* CARD 1: LIVE THERMAL RECEIPT MOCKUP (HIDDEN ON MOBILE, VISIBLE ON DESKTOP) */}
-                <div className="hidden lg:block bg-white dark:bg-[#141417] rounded-xl border border-slate-200/90 dark:border-zinc-800/90 p-4 sm:p-5 shadow-2xs space-y-3.5">
+                <div className="module-surface hidden lg:block bg-white dark:bg-[#141417] rounded-xl border border-slate-200/90 dark:border-zinc-800/90 p-4 sm:p-5 shadow-xs space-y-3.5">
                   <div className="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-zinc-800">
                     <div className="flex items-center gap-2">
-                      <Printer size={16} className="text-[#1B4FD8] dark:text-blue-400" />
+                      <Printer size={16} className="text-teal-700 dark:text-teal-300" />
                       <h3 className="text-sm font-bold text-slate-900 dark:text-zinc-100">
                         Vista Previa de Boleta en Vivo
                       </h3>
@@ -992,8 +958,8 @@ export default function CompanySettings() {
                   </p>
 
                   {/* REALISTIC THERMAL RECEIPT CONTAINER */}
-                  <div className="bg-white text-slate-900 p-5 rounded-xl border-2 border-dashed border-slate-300 shadow-md font-sans text-xs leading-relaxed max-w-[320px] mx-auto select-none">
-                    
+                  <div className="module-surface bg-white text-slate-900 p-5 rounded-xl border-2 border-dashed border-slate-300 shadow-md font-sans text-xs leading-relaxed max-w-[320px] mx-auto select-none">
+
                     {/* Header */}
                     <div className="text-center pb-3 border-b border-dashed border-slate-300 space-y-1">
                       <div className="min-h-[44px] max-h-16 max-w-[200px] mx-auto flex items-center justify-center">
@@ -1075,7 +1041,7 @@ export default function CompanySettings() {
                     {/* Total */}
                     <div className="py-2.5 flex items-center justify-between text-xs font-bold border-b border-dashed border-slate-300">
                       <span className="uppercase tracking-wider">Total a Pagar</span>
-                      <span className="text-base font-extrabold text-[#1B4FD8] font-mono">
+                      <span className="text-base font-extrabold text-teal-700 font-mono">
                         {form.currency || 'S/'} 149.00
                       </span>
                     </div>
@@ -1091,15 +1057,15 @@ export default function CompanySettings() {
                 </div>
 
                 {/* CARD 2: VALIDACIÓN DE PERFIL FISCAL (5/5 CHECKLIST) */}
-                <div className="bg-white dark:bg-[#141417] rounded-xl border border-slate-200/90 dark:border-zinc-800/90 p-4 sm:p-5 shadow-2xs space-y-3.5">
+                <div className="module-surface bg-white dark:bg-[#141417] rounded-xl border border-slate-200/90 dark:border-zinc-800/90 p-4 sm:p-5 shadow-xs space-y-3.5">
                   <div className="flex items-center justify-between">
                     <div className="flex items-center gap-2">
-                      <ShieldCheck size={16} className="text-[#1B4FD8] dark:text-blue-400" />
+                      <ShieldCheck size={16} className="text-teal-700 dark:text-teal-300" />
                       <h4 className="text-xs font-bold text-slate-900 dark:text-zinc-100 uppercase tracking-wider">
                         Validación de Perfil Fiscal
                       </h4>
                     </div>
-                    <span className="text-[11px] font-mono font-bold text-[#1B4FD8] dark:text-blue-400">
+                    <span className="text-[11px] font-mono font-bold text-teal-700 dark:text-teal-300">
                       {validationsCount}/5 Completado
                     </span>
                   </div>
@@ -1107,7 +1073,7 @@ export default function CompanySettings() {
                   {/* Segmented Progress Bar */}
                   <div className="w-full bg-slate-100 dark:bg-zinc-800 h-1.5 rounded-full overflow-hidden">
                     <div
-                      className="bg-[#1B4FD8] h-full rounded-full transition-all duration-300"
+                      className="bg-teal-700 h-full rounded-full transition-all duration-300"
                       style={{ width: `${(validationsCount / 5) * 100}%` }}
                     />
                   </div>
@@ -1133,11 +1099,11 @@ export default function CompanySettings() {
                 </div>
 
                 {/* CARD 3: ACTIONS & PERSISTENCE */}
-                <div className="bg-white dark:bg-[#141417] rounded-xl border border-slate-200/90 dark:border-zinc-800/90 p-4 sm:p-5 shadow-2xs space-y-3">
+                <div className="module-surface bg-white dark:bg-[#141417] rounded-xl border border-slate-200/90 dark:border-zinc-800/90 p-4 sm:p-5 shadow-xs space-y-3">
                   <button
                     type="submit"
                     disabled={saving || !form.name.trim()}
-                    className="w-full py-3 px-4 rounded-xl bg-[#1B4FD8] hover:bg-[#163FBF] text-white font-bold text-xs sm:text-sm flex items-center justify-center gap-2 shadow-sm shadow-blue-600/25 active:scale-98 transition-all cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+                    className="w-full py-3 px-4 rounded-xl bg-teal-700 hover:bg-teal-800 text-white font-bold text-xs sm:text-sm flex items-center justify-center gap-2 shadow-sm shadow-teal-600/25 active:scale-98 transition-all cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
                   >
                     {saving ? (
                       <>
@@ -1148,7 +1114,7 @@ export default function CompanySettings() {
                       <>
                         <Save size={16} />
                         <span>Guardar Perfil de Empresa</span>
-                        <kbd className="px-1.5 py-0.5 rounded bg-blue-700/60 text-[10px] font-mono">F2</kbd>
+                        <kbd className="px-1.5 py-0.5 rounded bg-teal-700/60 text-[10px] font-mono">F2</kbd>
                       </>
                     )}
                   </button>
@@ -1169,7 +1135,7 @@ export default function CompanySettings() {
               <button
                 type="submit"
                 disabled={saving || !form.name.trim()}
-                className="w-full py-2.5 px-4 rounded-xl bg-[#1B4FD8] hover:bg-[#163FBF] text-white font-bold text-xs flex items-center justify-center gap-2 shadow-sm shadow-blue-600/25 active:scale-98 transition-all cursor-pointer disabled:opacity-50"
+                className="w-full py-2.5 px-4 rounded-xl bg-teal-700 hover:bg-teal-800 text-white font-bold text-xs flex items-center justify-center gap-2 shadow-sm shadow-teal-600/25 active:scale-98 transition-all cursor-pointer disabled:opacity-50"
               >
                 {saving ? (
                   <>

@@ -180,7 +180,7 @@ export default function CustomSelect({
             : 'rounded-xl px-3 py-2 text-xs sm:text-sm'
         } ${
           isOpen
-            ? 'border-[#1B4FD8] ring-2 ring-[#1B4FD8]/15 bg-white dark:bg-zinc-900 shadow-sm'
+            ? 'border-[#08796B] ring-2 ring-[#08796B]/15 bg-white dark:bg-zinc-900 shadow-sm'
             : 'border-slate-200/90 dark:border-zinc-700/90 hover:border-slate-300 dark:hover:border-zinc-600'
         } ${disabled ? 'opacity-50 cursor-not-allowed' : ''} ${className}`}
         aria-haspopup="listbox"
@@ -202,7 +202,7 @@ export default function CustomSelect({
         <ChevronDown
           size={15}
           className={`text-slate-400 transition-transform duration-200 shrink-0 ml-1 ${
-            isOpen ? 'rotate-180 text-[#1B4FD8]' : ''
+            isOpen ? 'rotate-180 text-[#08796B]' : ''
           }`}
         />
       </button>
@@ -232,7 +232,7 @@ export default function CustomSelect({
                   value={searchTerm}
                   onChange={(e) => setSearchTerm(e.target.value)}
                   placeholder="Buscar opción…"
-                  className="w-full bg-white dark:bg-zinc-800/80 border border-slate-200 dark:border-zinc-700 rounded-lg pl-7 pr-7 py-1.5 text-xs text-slate-900 dark:text-white placeholder:text-slate-400 outline-none focus:border-[#1B4FD8] transition-colors"
+                  className="w-full bg-white dark:bg-zinc-800/80 border border-slate-200 dark:border-zinc-700 rounded-lg pl-7 pr-7 py-1.5 text-xs text-slate-900 dark:text-white placeholder:text-slate-400 outline-none focus:border-[#08796B] transition-colors"
                 />
                 {searchTerm && (
                   <button
@@ -264,7 +264,7 @@ export default function CustomSelect({
                     onClick={() => handleSelect(opt.value)}
                     className={`w-full text-left px-3 py-2 rounded-xl text-xs sm:text-[13px] flex items-center justify-between gap-2 transition-colors cursor-pointer select-none ${
                       isSelected
-                        ? 'bg-blue-50 dark:bg-blue-950/40 text-[#1B4FD8] dark:text-blue-300 font-bold'
+                        ? 'bg-teal-50 dark:bg-teal-950/40 text-[#08796B] dark:text-teal-300 font-bold'
                         : opt.disabled
                         ? 'opacity-40 cursor-not-allowed text-slate-400'
                         : 'text-slate-700 dark:text-zinc-200 hover:bg-slate-50 dark:hover:bg-zinc-800/70'
@@ -290,7 +290,7 @@ export default function CustomSelect({
                         </span>
                       )}
                       {isSelected && (
-                        <Check size={14} className="text-[#1B4FD8] dark:text-blue-400 shrink-0" strokeWidth={2.5} />
+                        <Check size={14} className="text-[#08796B] dark:text-teal-400 shrink-0" strokeWidth={2.5} />
                       )}
                     </div>
                   </button>

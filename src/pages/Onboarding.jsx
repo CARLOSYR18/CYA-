@@ -1,3 +1,5 @@
+import { getAccountScope } from '../lib/companyContext'
+import AccountLayout from '../components/layout/AccountLayout'
 import { useState, useRef, useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
 import {
@@ -34,7 +36,8 @@ export default function Onboarding() {
     return () => {
       observer.disconnect()
       try {
-        if (localStorage.getItem('theme') === 'dark') {
+        const { userId } = getAccountScope()
+        if (localStorage.getItem(userId ? 'theme:' + userId : 'theme') === 'dark') {
           root.classList.add('dark')
         }
       } catch {}
@@ -43,7 +46,7 @@ export default function Onboarding() {
 
   // Si el usuario ya cuenta con empresa registrada, redirigir directo al Dashboard
   useEffect(() => {
-    if (user?.company_id || localStorage.getItem('cya_cached_company_id')) {
+    if (user?.company_id) {
       sessionStorage.removeItem('cya_is_new_signup')
       navigate('/', { replace: true })
     }
@@ -115,44 +118,11 @@ export default function Onboarding() {
   }
 
   return (
-    <div className="auth-always-light min-h-screen w-full relative flex flex-col items-center justify-center p-4 sm:p-6 font-sans select-none overflow-x-hidden">
-      {/* ─── Crisp Corporate Background ─── */}
-      <div
-        className="absolute inset-0 bg-cover bg-center bg-no-repeat"
-        style={{ backgroundImage: "url('/login-bg.jpg')" }}
-      />
-      {/* Subtle daylight ambient overlay */}
-      <div className="absolute inset-0 bg-slate-900/20 backdrop-blur-[2px]" />
-
-      {/* ─── Top Left Company Logo ─── */}
-      <div className="absolute top-5 left-5 sm:top-8 sm:left-10 z-20 flex items-center gap-3.5">
-        <div className="w-12 h-12 sm:w-14 sm:h-14 rounded-full overflow-hidden shadow-md bg-black shrink-0 flex items-center justify-center ring-2 ring-white/90 border border-slate-300/80">
-          <img
-            src="/logo.png"
-            alt="CYA STORE Logo"
-            className="w-full h-full object-cover"
-          />
-        </div>
-        <div className="flex flex-col justify-center select-none">
-          <div className="flex items-baseline gap-1.5">
-            <span className="font-outfit text-2xl sm:text-[29px] font-extrabold tracking-tight text-slate-900 leading-none">
-              CYA
-            </span>
-            <span className="font-outfit text-2xl sm:text-[29px] font-black tracking-tight text-blue-600 leading-none">
-              STORE
-            </span>
-          </div>
-          <span className="font-jakarta text-[10px] sm:text-[10.5px] font-bold text-slate-500 tracking-[0.2em] mt-1.5 uppercase leading-none">
-            SOLUCIONES ERP PROFESIONALES
-          </span>
-        </div>
-      </div>
-
-      {/* ─── Central Card ─── */}
-      <div className="relative z-20 w-full max-w-[520px] bg-white rounded-2xl shadow-[0_20px_60px_-10px_rgba(11,32,62,0.35)] border border-slate-200/90 p-6 sm:p-8 my-auto">
+    <AccountLayout>
+      <div className="account-form">
         <div className="text-center mb-6">
-          <div className="inline-flex items-center gap-1.5 px-3 py-1 bg-blue-50 text-[#0B203E] rounded-full text-xs font-semibold mb-2">
-            <Sparkles size={13} className="text-blue-600" />
+          <div className="inline-flex items-center gap-1.5 px-3 py-1 bg-teal-50 text-[#087568] rounded-full text-xs font-semibold mb-2">
+            <Sparkles size={13} className="text-teal-700" />
             <span>Paso Inicial</span>
           </div>
           <h1 className="font-outfit text-2xl sm:text-[26px] font-bold text-slate-900 tracking-tight">
@@ -201,7 +171,7 @@ export default function Onboarding() {
                   <span>{logoPreview ? 'Cambiar logo' : 'Subir logo'}</span>
                 </button>
                 {logoFile && (
-                  <p className="text-[11px] text-blue-600 font-medium max-w-[220px] truncate">
+                  <p className="text-[11px] text-teal-700 font-medium max-w-[220px] truncate">
                     {logoFile.name}
                   </p>
                 )}
@@ -235,7 +205,7 @@ export default function Onboarding() {
                 value={name}
                 onChange={(e) => setName(e.target.value)}
                 placeholder="Ej. Inversiones & Servicios S.A.C."
-                className="auth-input w-full h-11 bg-white border border-slate-300 focus:border-[#0B203E] rounded-lg pl-10 pr-3 text-xs sm:text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#0B203E]/10 transition"
+                className="auth-input w-full h-11 bg-white border border-slate-300 focus:border-[#087568] rounded-lg pl-10 pr-3 text-xs sm:text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#087568]/10 transition"
                 style={{ backgroundColor: '#ffffff', color: '#0f172a', borderColor: '#cbd5e1' }}
                 autoFocus
               />
@@ -257,7 +227,7 @@ export default function Onboarding() {
                   value={ruc}
                   onChange={(e) => setRuc(e.target.value)}
                   placeholder="Ej. 20123456789"
-                  className="auth-input w-full h-11 bg-white border border-slate-300 focus:border-[#0B203E] rounded-lg pl-10 pr-3 text-xs sm:text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#0B203E]/10 transition"
+                  className="auth-input w-full h-11 bg-white border border-slate-300 focus:border-[#087568] rounded-lg pl-10 pr-3 text-xs sm:text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#087568]/10 transition"
                   style={{ backgroundColor: '#ffffff', color: '#0f172a', borderColor: '#cbd5e1' }}
                 />
               </div>
@@ -276,7 +246,7 @@ export default function Onboarding() {
                   value={phone}
                   onChange={(e) => setPhone(e.target.value)}
                   placeholder="Ej. +51 987 654 321"
-                  className="auth-input w-full h-11 bg-white border border-slate-300 focus:border-[#0B203E] rounded-lg pl-10 pr-3 text-xs sm:text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#0B203E]/10 transition"
+                  className="auth-input w-full h-11 bg-white border border-slate-300 focus:border-[#087568] rounded-lg pl-10 pr-3 text-xs sm:text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#087568]/10 transition"
                   style={{ backgroundColor: '#ffffff', color: '#0f172a', borderColor: '#cbd5e1' }}
                 />
               </div>
@@ -297,7 +267,7 @@ export default function Onboarding() {
                 value={address}
                 onChange={(e) => setAddress(e.target.value)}
                 placeholder="Ej. Av. Principal 123, Oficina 401"
-                className="auth-input w-full h-11 bg-white border border-slate-300 focus:border-[#0B203E] rounded-lg pl-10 pr-3 text-xs sm:text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#0B203E]/10 transition"
+                className="auth-input w-full h-11 bg-white border border-slate-300 focus:border-[#087568] rounded-lg pl-10 pr-3 text-xs sm:text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#087568]/10 transition"
                 style={{ backgroundColor: '#ffffff', color: '#0f172a', borderColor: '#cbd5e1' }}
               />
             </div>
@@ -315,7 +285,7 @@ export default function Onboarding() {
           <button
             type="submit"
             disabled={loading}
-            className="w-full h-11 bg-[#0B203E] hover:bg-[#143258] active:scale-[0.99] text-white font-bold rounded-lg text-xs sm:text-sm tracking-wider uppercase transition-all duration-150 flex items-center justify-center gap-2 shadow-md shadow-[#0B203E]/25 cursor-pointer disabled:opacity-60 mt-4"
+            className="w-full h-11 bg-[#087568] hover:bg-[#086457] active:scale-[0.99] text-white font-bold rounded-lg text-xs sm:text-sm tracking-wider uppercase transition-all duration-150 flex items-center justify-center gap-2 shadow-md shadow-[#087568]/25 cursor-pointer disabled:opacity-60 mt-4"
           >
             {loading ? (
               <>
@@ -339,6 +309,6 @@ export default function Onboarding() {
           </div>
         </form>
       </div>
-    </div>
+    </AccountLayout>
   )
 }

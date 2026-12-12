@@ -1,3 +1,4 @@
+import { companyRpc } from '../lib/companyRpc'
 import { createCrudService } from './crudFactory'
 import { inventoryMovementsService } from './inventoryMovementsService'
 import { productsService } from './productsService'
@@ -17,7 +18,7 @@ export const purchasesService = {
     if (!items?.length) throw new Error('La compra necesita al menos un producto')
 
     if (isSupabaseConfigured && supabase) {
-      const rpcPromise = supabase.rpc('create_purchase_atomic', {
+      const rpcPromise = companyRpc('create_purchase_atomic', {
         p_supplier_id: supplier_id || null,
         p_status: status || 'pendiente',
         p_items: items,
@@ -44,7 +45,7 @@ export const purchasesService = {
   // Moves a pending purchase to "recibido" and enters stock for each item.
   async markReceived(purchase) {
     if (isSupabaseConfigured && supabase) {
-      const rpcPromise = supabase.rpc('receive_purchase_atomic', {
+      const rpcPromise = companyRpc('receive_purchase_atomic', {
         p_purchase_id: purchase.id,
       })
       const timeoutPromise = new Promise((_, reject) =>

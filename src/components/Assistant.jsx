@@ -1,3 +1,4 @@
+import { getAccountScope } from '../lib/companyContext'
 import { useState, useRef, useEffect } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { X, Send, Sparkles, ArrowRight, Mic, MicOff, Receipt as ReceiptIcon, ExternalLink, Bot } from 'lucide-react'
@@ -283,6 +284,7 @@ export default function Assistant() {
       if (isSaleTrigger(q)) {
         let currentCompany = company
         try {
+          if (getAccountScope().userId !== user?.id || getAccountScope().companyId !== user?.company_id) return
           const fresh = await companySettingsService.get()
           if (fresh) {
             currentCompany = fresh

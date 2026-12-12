@@ -1,3 +1,5 @@
+import { getAccountScope, requireCompany } from '../lib/companyContext'
+import { companyRpc } from '../lib/companyRpc'
 import { createCrudService } from './crudFactory'
 import { inventoryMovementsService } from './inventoryMovementsService'
 import { clientsService } from './clientsService'
@@ -32,6 +34,7 @@ export const salesService = {
     const tot = this.saleTotal(s)
     return {
       ...s,
+      status: s.status === 'cancelado' ? 'anulado' : s.status,
       subtotal: sub,
       total: tot,
       items: Array.isArray(s.items) ? s.items : []
@@ -88,13 +91,15 @@ export const salesService = {
     quote_id,
   }) {
     if (!items?.length) throw new Error('La venta necesita al menos un producto')
+    const owner = getAccountScope()
     const client = client_id
       ? { id: client_id, name: client_name || 'Cliente' }
       : await clientsService.findOrCreateByName(client_name, client_phone, client_doc || null)
+    requireCompany(owner)
     const normalizedDiscount = Number(discount) || 0
 
     if (isSupabaseConfigured && supabase) {
-      const rpcPromise = supabase.rpc('create_sale_atomic', {
+      const rpcPromise = companyRpc('create_sale_atomic', {
         p_client_id: client?.id || null,
         p_status: status || 'pagado',
         p_items: items,
@@ -163,7 +168,9 @@ export const salesService = {
   async correct(saleId, { client_name, client_phone, created_at }) {
     const patch = {}
     if (client_name && client_name.trim()) {
+      const owner = getAccountScope()
       const client = await clientsService.findOrCreateByName(client_name, client_phone)
+      requireCompany(owner)
       patch.client_id = client.id
     }
     if (created_at) {
@@ -185,7 +192,7 @@ export const salesService = {
     const cleanReason = (reason || 'Anulación de venta').trim()
 
     if (isSupabaseConfigured && supabase) {
-      const rpcPromise = supabase.rpc('void_sale_atomic', {
+      const rpcPromise = companyRpc('void_sale_atomic', {
         p_sale_id: saleId,
         p_reason: cleanReason,
       })

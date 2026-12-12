@@ -2,6 +2,7 @@ import React from 'react'
 import ReactDOM from 'react-dom/client'
 import App from './App'
 import './index.css'
+import './modules.css'
 
 // Purga automática y transparente de cachés vacías en sessionStorage
 try {
@@ -18,19 +19,6 @@ try {
           sessionStorage.removeItem(key)
         }
       }
-    }
-  }
-  // Asegurar que el perfil local siempre tenga rol de administrador sin desautenticar
-  if (typeof localStorage !== 'undefined') {
-    const cachedProfile = localStorage.getItem('cya_cached_profile')
-    if (cachedProfile) {
-      try {
-        const p = JSON.parse(cachedProfile)
-        if (p && p.role === 'empleado') {
-          p.role = 'admin'
-          localStorage.setItem('cya_cached_profile', JSON.stringify(p))
-        }
-      } catch {}
     }
   }
 } catch {}

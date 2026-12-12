@@ -1,32 +1,40 @@
-import { useEffect, useState } from 'react'
+import Assistant from '../Assistant'
+import { getAccountScope } from '../../lib/companyContext'
+import { Fragment, useEffect, useState } from 'react'
 import { Navigate, useLocation } from 'react-router-dom'
 import { useAuth } from '../../context/AuthContext'
 import { companySettingsService } from '../../services/companySettingsService'
 import { isSupabaseConfigured } from '../../lib/supabaseClient'
 
 export default function ProtectedRoute({ children, adminOnly = false, platformAdminOnly = false }) {
-  const { user, loading, profileLoaded, isAdmin, needsOnboarding, isPlatformAdmin, logout } = useAuth()
+  const { user, loading, profileLoaded, profileError, isAdmin, needsOnboarding, isPlatformAdmin, logout } = useAuth()
   const location = useLocation()
-  const [companyActive, setCompanyActive] = useState(true)
-  const [forcedReady, setForcedReady] = useState(false)
-
-  // Temporizador de seguridad ultra-rápido: jamás congelar la pantalla en móvil
-  useEffect(() => {
-    const timer = setTimeout(() => {
-      setForcedReady(true)
-    }, 1200)
-    return () => clearTimeout(timer)
-  }, [])
+  const scope = getAccountScope()
+  const [company, setCompany] = useState(null)
+  const checkCompany = isSupabaseConfigured && !!user?.company_id && user.active !== false && !isPlatformAdmin
 
   useEffect(() => {
-    if (user?.company_id) {
-      companySettingsService.get().then((c) => setCompanyActive(c?.active !== false)).catch(() => {})
-    } else {
-      setCompanyActive(true)
-    }
-  }, [user?.company_id])
+    if (!checkCompany) return
+    let cancelled = false
+    companySettingsService.get({ forceRefresh: true }).then(row => {
+      if (!cancelled) setCompany({ scope, row })
+    }).catch(() => {
+      if (!cancelled) setCompany({ scope, row: null })
+    })
+    return () => { cancelled = true }
+  }, [checkCompany, scope])
 
-  if (!forcedReady && (loading || (isSupabaseConfigured && user && !profileLoaded))) {
+  if (profileError || (checkCompany && company?.scope === scope && company.row?.id !== user.company_id)) {
+    return (
+      <div className="min-h-screen flex items-center justify-center flex-col gap-4 text-center p-6 dark:text-white">
+        <p role="alert">No se pudo confirmar tu cuenta y empresa. Comprueba tu conexión.</p>
+        <button className="module-button module-primary" onClick={() => window.location.reload()}>Reintentar</button>
+        <button onClick={logout}>Cerrar sesión</button>
+      </div>
+    )
+  }
+  const companyActive = !checkCompany || company?.row?.active !== false
+  if (loading || (isSupabaseConfigured && user && !profileLoaded) || (checkCompany && company?.scope !== scope)) {
     return (
       <div className="min-h-screen flex flex-col items-center justify-center bg-white/90 dark:bg-[#0c0d12]/92 backdrop-blur-md p-4 animate-fade-in select-none">
         <div className="relative mb-4 flex items-center justify-center">
@@ -54,7 +62,7 @@ export default function ProtectedRoute({ children, adminOnly = false, platformAd
   }
 
   // Todo usuario autenticado sin empresa asignada debe completar el registro de su empresa
-  if (needsOnboarding && location.pathname !== '/onboarding') {
+  if (needsOnboarding && user.active !== false && location.pathname !== '/onboarding') {
     return <Navigate to="/onboarding" replace />
   }
 
@@ -64,7 +72,7 @@ export default function ProtectedRoute({ children, adminOnly = false, platformAd
 
   if (adminOnly && !isAdmin) return <Navigate to="/" replace />
 
-  if ((user?.active === false || !companyActive) && !isPlatformAdmin && location.pathname !== '/onboarding') {
+  if (user?.active === false || !companyActive) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-base-bg text-center px-4">
         <div className="max-w-sm w-full bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800 rounded-2xl p-6 shadow-xl">
@@ -82,5 +90,10 @@ export default function ProtectedRoute({ children, adminOnly = false, platformAd
     )
   }
 
-  return children
+  return (
+    <Fragment key={user.id + ':' + user.company_id}>
+      {children}
+      {user.company_id && !isPlatformAdmin && <Assistant />}
+    </Fragment>
+  )
 }

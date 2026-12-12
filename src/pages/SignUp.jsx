@@ -1,3 +1,5 @@
+import { getAccountScope } from '../lib/companyContext'
+import AccountLayout from '../components/layout/AccountLayout'
 import { useState, useEffect } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import {
@@ -36,7 +38,8 @@ export default function SignUp() {
     return () => {
       observer.disconnect()
       try {
-        if (localStorage.getItem('theme') === 'dark') {
+        const { userId } = getAccountScope()
+        if (localStorage.getItem(userId ? 'theme:' + userId : 'theme') === 'dark') {
           root.classList.add('dark')
         }
       } catch {}
@@ -79,41 +82,8 @@ export default function SignUp() {
   }
 
   return (
-    <div className="auth-always-light min-h-screen w-full relative flex flex-col items-center justify-start sm:justify-center p-4 py-6 sm:p-6 sm:py-8 font-sans select-none overflow-y-auto overflow-x-hidden">
-      {/* ─── Crisp Corporate Office Background ─── */}
-      <div
-        className="fixed inset-0 bg-cover bg-center bg-no-repeat"
-        style={{ backgroundImage: "url('/login-bg.jpg')" }}
-      />
-      {/* Subtle daylight ambient overlay */}
-      <div className="fixed inset-0 bg-slate-900/15" />
-
-      {/* ─── Company Logo (Centered above card on mobile, top-left on desktop) ─── */}
-      <div className="relative z-20 mb-4 sm:mb-0 sm:absolute sm:top-8 sm:left-10 flex items-center justify-center sm:justify-start gap-3 shrink-0">
-        <div className="w-11 h-11 sm:w-14 sm:h-14 rounded-full overflow-hidden shadow-md bg-black shrink-0 flex items-center justify-center ring-2 ring-white/90 border border-slate-300/80">
-          <img
-            src="/logo.png"
-            alt="CYA STORE Logo"
-            className="w-full h-full object-cover"
-          />
-        </div>
-        <div className="flex flex-col justify-center select-none">
-          <div className="flex items-baseline gap-1.5">
-            <span className="font-outfit text-2xl sm:text-[29px] font-extrabold tracking-tight text-slate-900 leading-none">
-              CYA
-            </span>
-            <span className="font-outfit text-2xl sm:text-[29px] font-black tracking-tight text-blue-600 leading-none">
-              STORE
-            </span>
-          </div>
-          <span className="font-jakarta text-[9.5px] sm:text-[10.5px] font-bold text-slate-700 sm:text-slate-500 tracking-[0.2em] mt-1.5 uppercase leading-none">
-            SOLUCIONES ERP PROFESIONALES
-          </span>
-        </div>
-      </div>
-
-      {/* ─── Central Floating Authentication Card ─── */}
-      <div className="relative z-20 w-full max-w-[440px] bg-white rounded-2xl shadow-[0_20px_60px_-10px_rgba(11,32,62,0.35)] border border-slate-200/90 p-6 sm:p-9 sm:my-auto shrink-0">
+    <AccountLayout>
+      <div className="account-form">
         <h1 className="font-outfit text-2xl sm:text-[26px] font-bold text-slate-900 text-center tracking-tight mb-2">
           Crear Cuenta
         </h1>
@@ -134,7 +104,7 @@ export default function SignUp() {
             </div>
             <Link
               to="/login"
-              className="w-full h-11 bg-[#0B203E] hover:bg-[#143258] text-white font-bold rounded-lg text-xs sm:text-sm tracking-wider uppercase transition-all duration-150 flex items-center justify-center gap-2 shadow-md shadow-[#0B203E]/25"
+              className="w-full h-11 bg-[#087568] hover:bg-[#086457] text-white font-bold rounded-lg text-xs sm:text-sm tracking-wider uppercase transition-all duration-150 flex items-center justify-center gap-2 shadow-md shadow-[#087568]/25"
             >
               Ir a Iniciar Sesión
             </Link>
@@ -156,7 +126,7 @@ export default function SignUp() {
                   value={fullName}
                   onChange={(e) => setFullName(e.target.value)}
                   placeholder="Ej. Juan Pérez"
-                  className="auth-input w-full h-11 bg-white border border-slate-300 focus:border-[#0B203E] rounded-lg pl-10 pr-3 text-xs sm:text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#0B203E]/10 transition"
+                  className="auth-input w-full h-11 bg-white border border-slate-300 focus:border-[#087568] rounded-lg pl-10 pr-3 text-xs sm:text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#087568]/10 transition"
                   style={{ backgroundColor: '#ffffff', color: '#0f172a', borderColor: '#cbd5e1' }}
                   autoFocus
                 />
@@ -178,7 +148,7 @@ export default function SignUp() {
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   placeholder="correo@empresa.com"
-                  className="auth-input w-full h-11 bg-white border border-slate-300 focus:border-[#0B203E] rounded-lg pl-10 pr-3 text-xs sm:text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#0B203E]/10 transition"
+                  className="auth-input w-full h-11 bg-white border border-slate-300 focus:border-[#087568] rounded-lg pl-10 pr-3 text-xs sm:text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#087568]/10 transition"
                   style={{ backgroundColor: '#ffffff', color: '#0f172a', borderColor: '#cbd5e1' }}
                 />
               </div>
@@ -200,7 +170,7 @@ export default function SignUp() {
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   placeholder="Mínimo 6 caracteres"
-                  className="auth-input w-full h-11 bg-white border border-slate-300 focus:border-[#0B203E] rounded-lg pl-10 pr-10 text-xs sm:text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#0B203E]/10 transition"
+                  className="auth-input w-full h-11 bg-white border border-slate-300 focus:border-[#087568] rounded-lg pl-10 pr-10 text-xs sm:text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#087568]/10 transition"
                   style={{ backgroundColor: '#ffffff', color: '#0f172a', borderColor: '#cbd5e1' }}
                 />
                 <button
@@ -226,7 +196,7 @@ export default function SignUp() {
             <button
               type="submit"
               disabled={loading}
-              className="w-full h-11 bg-[#0B203E] hover:bg-[#143258] active:scale-[0.99] text-white font-bold rounded-lg text-xs sm:text-sm tracking-wider uppercase transition-all duration-150 flex items-center justify-center gap-2 shadow-md shadow-[#0B203E]/25 cursor-pointer disabled:opacity-60 mt-2"
+              className="w-full h-11 bg-[#087568] hover:bg-[#086457] active:scale-[0.99] text-white font-bold rounded-lg text-xs sm:text-sm tracking-wider uppercase transition-all duration-150 flex items-center justify-center gap-2 shadow-md shadow-[#087568]/25 cursor-pointer disabled:opacity-60 mt-2"
             >
               {loading ? (
                 <>
@@ -243,7 +213,7 @@ export default function SignUp() {
               ¿Ya tiene una cuenta?{' '}
               <Link
                 to="/login"
-                className="text-[#0B203E] hover:underline font-bold cursor-pointer"
+                className="text-[#087568] hover:underline font-bold cursor-pointer"
               >
                 Iniciar sesión
               </Link>
@@ -251,6 +221,6 @@ export default function SignUp() {
           </form>
         )}
       </div>
-    </div>
+    </AccountLayout>
   )
 }

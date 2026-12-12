@@ -1,3 +1,4 @@
+import { getAccountScope, requireCompany } from './companyContext'
 import { productsService } from '../services/productsService'
 import { inventoryMovementsService } from '../services/inventoryMovementsService'
 
@@ -55,7 +56,9 @@ const WORD_NUMS = {
 
 // Procesa una orden para añadir o reponer stock
 export async function processStockCommand(text, state = null) {
+  const owner = getAccountScope()
   const products = await productsService.list()
+  requireCompany(owner)
   let raw = text.trim()
   const norm = normalize(raw)
   if (norm === 'cancelar' || norm === 'cancel' || norm === 'salir') {

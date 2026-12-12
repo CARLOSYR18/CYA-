@@ -1,3 +1,5 @@
+import { companyKey } from '../lib/companyContext'
+import { localDay } from '../utils/dashboard'
 import { useState, useMemo, useRef } from 'react'
 import { createPortal } from 'react-dom'
 import {
@@ -11,13 +13,13 @@ const fmtMoney = (n) =>
   `S/ ${(Number(n) || 0).toLocaleString('es-PE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
 
 export default function CashClosingModal({ open, onClose, sales = [], company = null, currentUser = null }) {
-  const todayStr = useMemo(() => new Date().toISOString().slice(0, 10), [])
+  const todayStr = useMemo(() => localDay(new Date()), [])
   const [selectedDate, setSelectedDate] = useState(todayStr)
 
   // Apertura de caja (sencillo base)
   const [initialCash, setInitialCash] = useState(() => {
     try {
-      return localStorage.getItem(`cya_cash_initial_${todayStr}`) || '100.00'
+      return localStorage.getItem(companyKey('cya_cash_initial_' + todayStr)) || '100.00'
     } catch {
       return '100.00'
     }
@@ -34,7 +36,7 @@ export default function CashClosingModal({ open, onClose, sales = [], company = 
   const daySales = useMemo(() => {
     return (sales || []).filter((s) => {
       if (s.status === 'anulado') return false
-      const sDate = s.created_at ? s.created_at.slice(0, 10) : ''
+      const sDate = localDay(s.created_at)
       return sDate === selectedDate
     })
   }, [sales, selectedDate])
@@ -120,10 +122,10 @@ export default function CashClosingModal({ open, onClose, sales = [], company = 
         notes: notes.trim(),
       }
 
-      const existing = JSON.parse(localStorage.getItem('cya_cash_closings') || '[]')
+      const existing = JSON.parse(localStorage.getItem(companyKey('cya_cash_closings')) || '[]')
       existing.unshift(closingRecord)
-      localStorage.setItem('cya_cash_closings', JSON.stringify(existing.slice(0, 100)))
-      localStorage.setItem(`cya_cash_initial_${selectedDate}`, String(aperturaNum))
+      localStorage.setItem(companyKey('cya_cash_closings'), JSON.stringify(existing.slice(0, 100)))
+      localStorage.setItem(companyKey('cya_cash_initial_' + selectedDate), String(aperturaNum))
       closeShift(selectedDate, closingRecord)
 
       setSavedSuccess(true)

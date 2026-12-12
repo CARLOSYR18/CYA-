@@ -1,3 +1,4 @@
+import { companyKey } from '../lib/companyContext'
 // Servicio para gestionar el plan y suscripción del ERP CYA STORE
 const PLAN_STORAGE_KEY = 'cya_erp_active_plan'
 
@@ -139,7 +140,7 @@ export const planService = {
   // Obtener plan actual almacenado
   getActivePlan() {
     try {
-      const stored = localStorage.getItem(PLAN_STORAGE_KEY)
+      const stored = localStorage.getItem(companyKey(PLAN_STORAGE_KEY))
       if (stored && PLANS_DATA[stored]) return stored
     } catch {
       // fallback
@@ -156,7 +157,7 @@ export const planService = {
   // Cambiar el plan (simulación / activación)
   setActivePlan(planId) {
     if (!PLANS_DATA[planId]) throw new Error('Plan inválido')
-    localStorage.setItem(PLAN_STORAGE_KEY, planId)
+    localStorage.setItem(companyKey(PLAN_STORAGE_KEY), planId)
     // Disparar evento para que todos los componentes se enteren en tiempo real
     window.dispatchEvent(new CustomEvent('cya_plan_changed', { detail: { planId } }))
     return PLANS_DATA[planId]

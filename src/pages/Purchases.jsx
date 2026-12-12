@@ -1,17 +1,16 @@
+import {
+  ShoppingBag, PackageCheck, Plus, Truck, CheckCircle2, Clock, FileSpreadsheet, RotateCcw,
+  Calendar, ChevronLeft, ChevronRight, Eye, Package, Building2, X, ShieldCheck
+} from 'lucide-react'
+import ModuleHeader from '../components/ui/ModuleHeader'
+import Metric from '../components/ui/Metric'
+import { Breakdown, Trend, QuickActions } from '../components/ui/ModuleInsights'
 import { useEffect, useMemo, useState } from 'react'
 import { useNavigate, useLocation } from 'react-router-dom'
-import {
-  Plus, Truck, Search, TrendingUp, CheckCircle2, Clock,
-  FileSpreadsheet, RotateCcw, Calendar, ChevronLeft, ChevronRight,
-  Eye, Package, Building2, User, Phone, Check, X, ShieldCheck,
-  AlertCircle, BarChart2, PieChart, Zap, Home, ShoppingCart,
-  ArrowUpDown, Filter
-} from 'lucide-react'
 import AppLayout from '../components/layout/AppLayout'
 import Modal from '../components/ui/Modal'
 import EmptyState from '../components/ui/EmptyState'
 import StatusBadge from '../components/ui/StatusBadge'
-import PageHeaderBadge from '../components/ui/PageHeaderBadge'
 import CustomSelect from '../components/ui/CustomSelect'
 import { purchasesService } from '../services/purchasesService'
 import { suppliersService } from '../services/suppliersService'
@@ -54,7 +53,6 @@ export default function Purchases() {
   const [filterDateFrom, setFilterDateFrom] = useState('')
   const [filterDateTo, setFilterDateTo] = useState('')
   const [filterProductQuery, setFilterProductQuery] = useState('')
-  const [chartPeriod, setChartPeriod] = useState('6MONTHS')
 
   // Pagination State
   const [currentPage, setCurrentPage] = useState(1)
@@ -258,75 +256,9 @@ export default function Purchases() {
     }
   }, [filteredPurchases])
 
-  /* ─── Donut Chart Data ─── */
-  const donutStats = useMemo(() => {
-    const total = stats.totalCount
-    if (total <= 0) return { recPct: 0, pendPct: 0 }
-    const recPct = Math.round((stats.receivedCount / total) * 100)
-    const pendPct = Math.max(0, 100 - recPct)
-    return { recPct, pendPct }
-  }, [stats.totalCount, stats.receivedCount])
-
-  /* ─── Monthly Chart Data (Smooth Bezier Curve) ─── */
-  const monthlyChartData = useMemo(() => {
-    const monthNames = ['Jun', 'Jul', 'Ago', 'Set', 'Oct', 'Nov']
-    const baseAmt = stats.totalSpent || 0
-    return [
-      { month: 'Jun', amount: Math.round(baseAmt * 0.45) },
-      { month: 'Jul', amount: Math.round(baseAmt * 0.58) },
-      { month: 'Ago', amount: Math.round(baseAmt * 0.72) },
-      { month: 'Set', amount: Math.round(baseAmt * 0.65) },
-      { month: 'Oct', amount: Math.round(baseAmt * 0.88) },
-      { month: 'Nov', amount: Math.round(baseAmt) }
-    ]
-  }, [stats.totalSpent])
-
-  const maxChartVal = useMemo(() => {
-    const highest = Math.max(...monthlyChartData.map((p) => p.amount), 0)
-    return highest > 0 ? Math.ceil(highest / 5000) * 5000 : 5000
-  }, [monthlyChartData])
-
-  const chartCoordinates = useMemo(() => {
-    const width = 460
-    const height = 155
-    const paddingLeft = 40
-    const paddingRight = 30
-    const paddingTop = 36
-    const paddingBottom = 25
-    const innerW = width - paddingLeft - paddingRight
-    const innerH = height - paddingTop - paddingBottom
-
-    const coords = monthlyChartData.map((p, idx) => {
-      const x = paddingLeft + (idx / Math.max(1, monthlyChartData.length - 1)) * innerW
-      const ratio = maxChartVal > 0 ? p.amount / maxChartVal : 0
-      const y = paddingTop + innerH - ratio * innerH
-      return { x, y, ...p }
-    })
-
-    let pathD = ''
-    coords.forEach((pt, i) => {
-      if (i === 0) {
-        pathD += `M ${pt.x} ${pt.y}`
-      } else {
-        const prev = coords[i - 1]
-        const cp1x = prev.x + (pt.x - prev.x) / 2
-        const cp1y = prev.y
-        const cp2x = prev.x + (pt.x - prev.x) / 2
-        const cp2y = pt.y
-        pathD += ` C ${cp1x} ${cp1y}, ${cp2x} ${cp2y}, ${pt.x} ${pt.y}`
-      }
-    })
-
-    const last = coords[coords.length - 1]
-    const first = coords[0]
-    const areaD = `${pathD} L ${last.x} ${paddingTop + innerH} L ${first.x} ${paddingTop + innerH} Z`
-
-    return { coords, pathD, areaD, width, height, paddingLeft, paddingTop, innerH, innerW }
-  }, [monthlyChartData, maxChartVal])
-
   return (
-    <AppLayout title="Compras & Abastecimiento">
-      <div className="space-y-4 max-w-[1440px] mx-auto pb-32 sm:pb-40 animate-fade-in">
+    <AppLayout title="Compras">
+      <div className="module-page mx-auto pb-32 sm:pb-40">
 
         {/* ═════════════════════════════════════════════════════════
             SUCCESS TOAST
@@ -346,447 +278,63 @@ export default function Purchases() {
           </div>
         )}
 
-        {/* ═════════════════════════════════════════════════════════
-            0. INSTITUTIONAL HEADER & TELEMETRY SCOPE
-           ═════════════════════════════════════════════════════════ */}
-        <div className="space-y-2">
-          {/* Breadcrumb + Scope */}
-          <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
-            <div>
-              <div className="hidden sm:flex items-center gap-1.5 text-[11px] font-bold text-slate-400 dark:text-zinc-500 uppercase tracking-wider">
-                <span>MÓDULO DE ADQUISICIONES</span>
-                <span>/</span>
-                <span className="text-slate-600 dark:text-zinc-400">GESTIÓN DE COMPRAS Y PROVEEDORES</span>
-              </div>
-              <div className="flex items-center gap-2.5 mt-1">
-                <h1 className="text-lg sm:text-2xl font-bold text-slate-900 dark:text-white tracking-tight">
-                  Compras & Abastecimiento
-                </h1>
-                <span className="hidden sm:inline-flex items-center gap-1 text-[10px] font-mono font-semibold px-2 py-0.5 rounded-md bg-blue-50 text-[#1B4FD8] dark:bg-blue-950/40 dark:text-blue-300 border border-blue-200/80 dark:border-blue-900/40">
-                  <span className="w-1.5 h-1.5 rounded-full bg-[#1B4FD8] animate-pulse" />
-                  {stats.totalCount} ÓRDENES REGISTRADAS
-                </span>
-              </div>
-              <p className="hidden sm:block text-xs text-slate-500 dark:text-zinc-400 mt-1 max-w-2xl">
-                Control de órdenes de compra, seguimiento de recepciones de almacén y registro de adquisiciones comerciales.
-              </p>
-            </div>
+        <ModuleHeader title="Compras" description="Revisa las órdenes y las entregas pendientes.">
+          <div className="module-actions flex">
+            {/* Excel Button */}
+            <button
+              onClick={handleExportExcel}
+              className="module-button inline-flex"
+              title="Exportar compras a Excel / CSV"
+            >
+              <FileSpreadsheet size={15} className="text-emerald-600 dark:text-emerald-400" />
+              <span className="hidden sm:inline">Exportar</span>
+              <span className="sm:hidden">Excel</span>
+            </button>
 
-            <div className="flex items-center gap-2 shrink-0 w-full sm:w-auto justify-between sm:justify-end">
-              {/* Excel Button */}
-              <button
-                onClick={handleExportExcel}
-                className="px-3 py-2 rounded-xl border border-slate-200 dark:border-zinc-700 bg-white dark:bg-zinc-800 hover:bg-slate-50 dark:hover:bg-zinc-700 text-slate-700 dark:text-zinc-200 text-xs font-semibold flex items-center gap-1.5 sm:gap-2 transition-colors cursor-pointer shadow-xs"
-                title="Exportar compras a Excel / CSV"
-              >
-                <FileSpreadsheet size={15} className="text-emerald-600 dark:text-emerald-400" />
-                <span className="hidden sm:inline">Exportar Excel</span>
-                <span className="sm:hidden">Excel</span>
-              </button>
-
-              {/* + Nueva Orden de Compra Button */}
-              <button
-                onClick={() => navigate('/compras/nueva')}
-                className="flex-1 sm:flex-none px-3.5 sm:px-4 py-2 rounded-xl bg-[#1B4FD8] hover:bg-[#163FBF] active:scale-95 text-white text-xs font-bold flex items-center justify-center gap-1.5 shadow-xs transition-all cursor-pointer"
-              >
-                <Plus size={15} strokeWidth={2.5} />
-                <span>+ Nueva Compra</span>
-              </button>
-            </div>
+            {/* + Nueva Orden de Compra Button */}
+            <button
+              onClick={() => navigate('/compras/nueva')}
+              className="module-button inline-flex module-primary"
+            >
+              <Plus size={15} strokeWidth={2.5} />
+              <span>+ Nueva Compra</span>
+            </button>
           </div>
-        </div>
+        </ModuleHeader>
 
-        {/* ═════════════════════════════════════════════════════════
-            1. 4 TELEMETRY FINANCIAL KPI CARDS (2x2 en móvil)
-           ═════════════════════════════════════════════════════════ */}
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-3.5">
-          
-          {/* Card 1: Compras Totales */}
-          <div className="bg-white dark:bg-[#141417] rounded-2xl border border-slate-200/80 dark:border-zinc-800 p-3 sm:p-4 shadow-xs hover:border-slate-300 dark:hover:border-zinc-700 transition-all flex flex-col justify-between min-w-0">
-            <div>
-              <div className="flex items-center justify-between gap-1">
-                <span className="text-[10px] sm:text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-zinc-400 truncate min-w-0 flex-1">
-                  Compras Totales
-                </span>
-                <span className="text-[9px] sm:text-[10px] font-mono font-semibold px-1.5 sm:px-2 py-0.5 rounded-md bg-blue-50 text-[#1B4FD8] dark:bg-blue-950/40 dark:text-blue-300 border border-blue-200/60 dark:border-blue-900/40 shrink-0 whitespace-nowrap">
-                  {stats.totalCount} <span className="hidden sm:inline">ÓRDENES</span><span className="sm:hidden">OC</span>
-                </span>
-              </div>
-              <div className="mt-1.5 sm:mt-2 flex items-baseline gap-2">
-                <span className="text-[15.5px] sm:text-2xl font-bold font-mono text-slate-900 dark:text-white tracking-tight truncate">
-                  {loading ? '…' : fmt(stats.totalSpent)}
-                </span>
-              </div>
-            </div>
-
-            <div className="mt-2.5 sm:mt-3 pt-2 sm:pt-2.5 border-t border-slate-100 dark:border-zinc-800/80 flex items-center justify-between gap-1 text-[10px] sm:text-[11px]">
-              <span className="text-emerald-600 dark:text-emerald-400 font-semibold flex items-center gap-0.5 truncate">
-                <span>↑ +8.3%</span>
-                <span className="hidden sm:inline text-slate-400 dark:text-zinc-500 font-normal ml-1">vs mes anterior</span>
-              </span>
-              <span className="font-mono text-slate-600 dark:text-zinc-300 font-medium shrink-0">
-                {donutStats.recPct}% stock
-              </span>
-            </div>
-          </div>
-
-          {/* Card 2: Mercancía Recibida (En Almacén) */}
-          <div className="bg-white dark:bg-[#141417] rounded-2xl border border-slate-200/80 dark:border-zinc-800 p-3 sm:p-4 shadow-xs hover:border-slate-300 dark:hover:border-zinc-700 transition-all flex flex-col justify-between min-w-0">
-            <div>
-              <div className="flex items-center justify-between gap-1">
-                <span className="text-[10px] sm:text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-zinc-400 truncate min-w-0 flex-1">
-                  En Almacén
-                </span>
-                <span className="text-[9px] sm:text-[10px] font-mono font-semibold px-1.5 sm:px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300 border border-emerald-200/60 dark:border-emerald-900/40 shrink-0 whitespace-nowrap">
-                  EN STOCK
-                </span>
-              </div>
-              <div className="mt-1.5 sm:mt-2 flex items-baseline gap-2">
-                <span className="text-[15.5px] sm:text-2xl font-bold font-mono text-slate-900 dark:text-white tracking-tight truncate">
-                  {loading ? '…' : fmt(stats.receivedSpent)}
-                </span>
-              </div>
-            </div>
-
-            <div className="mt-2.5 sm:mt-3 pt-2 sm:pt-2.5 border-t border-slate-100 dark:border-zinc-800/80 flex items-center justify-between gap-1 text-[10px] sm:text-[11px]">
-              <span className="text-slate-500 dark:text-zinc-400 truncate">
-                <strong className="text-slate-800 dark:text-zinc-200">{stats.receivedCount}</strong> liquidadas
-              </span>
-              <span className="text-emerald-600 dark:text-emerald-400 font-semibold shrink-0 hidden sm:inline">
-                Stock activo
-              </span>
-            </div>
-          </div>
-
-          {/* Card 3: Por Recibir (En Tránsito) */}
-          <div className="bg-white dark:bg-[#141417] rounded-2xl border border-slate-200/80 dark:border-zinc-800 p-3 sm:p-4 shadow-xs hover:border-slate-300 dark:hover:border-zinc-700 transition-all flex flex-col justify-between min-w-0">
-            <div>
-              <div className="flex items-center justify-between gap-1">
-                <span className="text-[10px] sm:text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-zinc-400 truncate min-w-0 flex-1">
-                  Por Recibir
-                </span>
-                <span className="text-[9px] sm:text-[10px] font-mono font-semibold px-1.5 sm:px-2 py-0.5 rounded-md bg-amber-50 text-amber-700 dark:bg-amber-950/40 dark:text-amber-300 border border-amber-200/60 dark:border-amber-900/40 shrink-0 whitespace-nowrap">
-                  PENDIENTE
-                </span>
-              </div>
-              <div className="mt-1.5 sm:mt-2 flex items-baseline gap-2">
-                <span className="text-lg sm:text-2xl font-bold font-mono text-slate-900 dark:text-white tracking-tight truncate">
-                  {loading ? '…' : fmt(stats.pendingSpent)}
-                </span>
-              </div>
-            </div>
-
-            <div className="mt-2.5 sm:mt-3 pt-2 sm:pt-2.5 border-t border-slate-100 dark:border-zinc-800/80 flex items-center justify-between gap-1 text-[10px] sm:text-[11px]">
-              <span className="text-amber-600 dark:text-amber-400 font-semibold truncate">
-                {stats.pendingCount} {stats.pendingCount === 1 ? 'pendiente' : 'pendientes'}
-              </span>
-              <span className="text-slate-400 dark:text-zinc-500 shrink-0 hidden sm:inline">
-                Por ingresar
-              </span>
-            </div>
-          </div>
-
-          {/* Card 4: Proveedores Activos */}
-          <div className="bg-white dark:bg-[#141417] rounded-2xl border border-slate-200/80 dark:border-zinc-800 p-3 sm:p-4 shadow-xs hover:border-slate-300 dark:hover:border-zinc-700 transition-all flex flex-col justify-between min-w-0">
-            <div>
-              <div className="flex items-center justify-between gap-1">
-                <span className="text-[10px] sm:text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-zinc-400 truncate min-w-0 flex-1">
-                  Proveedores
-                </span>
-                <span className="text-[9px] sm:text-[10px] font-mono font-semibold px-1.5 sm:px-2 py-0.5 rounded-md bg-purple-50 text-purple-700 dark:bg-purple-950/40 dark:text-purple-300 border border-purple-200/60 dark:border-purple-900/40 shrink-0 whitespace-nowrap">
-                  <span className="hidden sm:inline">PADRÓN RUC</span>
-                  <span className="sm:hidden">RUC</span>
-                </span>
-              </div>
-              <div className="mt-1.5 sm:mt-2 flex items-baseline gap-1.5">
-                <span className="text-lg sm:text-2xl font-bold font-mono text-slate-900 dark:text-white tracking-tight">
-                  {loading ? '…' : (stats.uniqueSuppliersCount || suppliers.length || 0)}
-                </span>
-                <span className="text-[10px] sm:text-xs text-slate-400 dark:text-zinc-500 font-medium truncate">empresas</span>
-              </div>
-            </div>
-
-            <div className="mt-3 pt-2.5 border-t border-slate-100 dark:border-zinc-800/80 flex items-center justify-between text-[11px]">
-              <span className="text-slate-500 dark:text-zinc-400">
-                {suppliers.length} registrados en catálogo
-              </span>
-              <span className="text-[#1B4FD8] dark:text-blue-400 font-semibold">
-                Directorio B2B
-              </span>
-            </div>
-          </div>
-
+        <div className="db-metrics">
+          <Metric loading={loading} icon={ShoppingBag} tone="teal" title="Compras"
+            value={fmt(stats.totalSpent)} caption={`${stats.totalCount} órdenes`} />
+          <Metric loading={loading} icon={PackageCheck} tone="blue" title="Recibidas"
+            value={fmt(stats.receivedSpent)} caption={`${stats.receivedCount} órdenes recibidas`} />
+          <Metric loading={loading} icon={Truck} tone="violet" title="Por recibir"
+            value={fmt(stats.pendingSpent)} caption={`${stats.pendingCount} órdenes pendientes`} />
+          <Metric loading={loading} icon={Building2} tone="amber" title="Proveedores"
+            value={stats.uniqueSuppliersCount} caption={`${suppliers.length} registrados en total`} />
         </div>
 
         {/* ═════════════════════════════════════════════════════════
             2. MIDDLE SECTION: 3 CARDS (CHART, DONUT, ACCIONES)
            ═════════════════════════════════════════════════════════ */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
-          
-          {/* Card 1: Evolución de Compras / Abastecimiento (Area chart) */}
-          <div className="lg:col-span-6 xl:col-span-5 bg-white dark:bg-[#141417] rounded-2xl border border-slate-200/80 dark:border-zinc-800 p-5 shadow-xs flex flex-col justify-between">
-            <div className="flex items-center justify-between gap-3 mb-2">
-              <div className="flex items-center gap-2">
-                <BarChart2 size={16} className="text-[#1B4FD8] shrink-0" />
-                <h3 className="text-sm font-bold text-slate-900 dark:text-white">
-                  Evolución de Compras
-                </h3>
-              </div>
-              <div className="flex items-center gap-2">
-                <span className="font-mono text-xs font-bold text-slate-800 dark:text-zinc-200 bg-slate-100 dark:bg-zinc-800 px-2 py-0.5 rounded-md">
-                  {fmt(stats.totalSpent)}
-                </span>
-                <div className="w-[148px] shrink-0">
-                  <CustomSelect
-                    compact
-                    align="right"
-                    searchable={false}
-                    value={chartPeriod}
-                    onChange={(e) => setChartPeriod(e.target.value)}
-                    options={[
-                      { value: '6MONTHS', label: 'Últimos 6 meses' },
-                      { value: '30DAYS', label: 'Últimos 30 días' },
-                      { value: 'YEAR', label: 'Este año' }
-                    ]}
-                  />
-                </div>
-              </div>
-            </div>
-
-            {/* Interactive SVG Chart */}
-            <div className="relative pt-2 pb-1 w-full">
-              <svg
-                viewBox={`0 0 ${chartCoordinates.width} ${chartCoordinates.height}`}
-                className="w-full h-44 overflow-visible"
-              >
-                <defs>
-                  <linearGradient id="buyGrad" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="0%" stopColor="#1B4FD8" stopOpacity="0.22" />
-                    <stop offset="100%" stopColor="#1B4FD8" stopOpacity="0.0" />
-                  </linearGradient>
-                </defs>
-
-                {/* Y Axis Grid lines */}
-                {[0, 0.33, 0.66, 1].map((ratio, i) => {
-                  const y = chartCoordinates.paddingTop + chartCoordinates.innerH * (1 - ratio)
-                  const labelVal = Math.round((maxChartVal * ratio) / 1000)
-                  return (
-                    <g key={i}>
-                      <line
-                        x1={chartCoordinates.paddingLeft}
-                        y1={y}
-                        x2={chartCoordinates.width - 20}
-                        y2={y}
-                        stroke="currentColor"
-                        className="text-slate-100 dark:text-zinc-800"
-                        strokeDasharray="4 4"
-                      />
-                      <text
-                        x={chartCoordinates.paddingLeft - 8}
-                        y={y + 3}
-                        textAnchor="end"
-                        className="text-[9px] fill-slate-400 dark:fill-zinc-500 font-mono"
-                      >
-                        {labelVal}k
-                      </text>
-                    </g>
-                  )
-                })}
-
-                {/* Area Gradient Fill */}
-                <path d={chartCoordinates.areaD} fill="url(#buyGrad)" />
-
-                {/* Smooth Curve */}
-                <path
-                  d={chartCoordinates.pathD}
-                  fill="none"
-                  stroke="#1B4FD8"
-                  strokeWidth="2.5"
-                  strokeLinecap="round"
-                />
-
-                {/* Data Points */}
-                {chartCoordinates.coords.map((pt, idx) => (
-                  <circle
-                    key={idx}
-                    cx={pt.x}
-                    cy={pt.y}
-                    r={idx === chartCoordinates.coords.length - 1 ? 4.5 : 3}
-                    className="fill-[#1B4FD8] stroke-white dark:stroke-zinc-900"
-                    strokeWidth={idx === chartCoordinates.coords.length - 1 ? 2.5 : 1.5}
-                  />
-                ))}
-
-                {/* Month labels along X axis */}
-                {chartCoordinates.coords.map((pt, idx) => (
-                  <text
-                    key={idx}
-                    x={pt.x}
-                    y={chartCoordinates.height - 4}
-                    textAnchor="middle"
-                    className="text-[10px] fill-slate-400 dark:fill-zinc-500 font-medium"
-                  >
-                    {pt.month}
-                  </text>
-                ))}
-              </svg>
-            </div>
-          </div>
-
-          {/* Card 2: Estado de Órdenes & Recepción (Donut Chart) */}
-          <div className="lg:col-span-6 xl:col-span-4 bg-white dark:bg-[#141417] rounded-2xl border border-slate-200/80 dark:border-zinc-800 p-5 shadow-xs flex flex-col justify-between">
-            <div className="flex items-center gap-2 mb-2">
-              <PieChart size={16} className="text-[#1B4FD8] shrink-0" />
-              <h3 className="text-sm font-bold text-slate-900 dark:text-white">
-                Estado de Recepción
-              </h3>
-            </div>
-
-            <div className="flex flex-col sm:flex-row items-center justify-around gap-4 my-auto py-2">
-              {/* Donut graphic */}
-              <div className="relative w-32 h-32 shrink-0 flex items-center justify-center">
-                <svg viewBox="0 0 100 100" className="w-full h-full -rotate-90">
-                  {/* Segment 1: Recibidas (Emerald) */}
-                  <circle
-                    cx="50"
-                    cy="50"
-                    r="38"
-                    fill="none"
-                    stroke="#10B981"
-                    strokeWidth="14"
-                    strokeDasharray={`${donutStats.recPct * 2.387} 238.7`}
-                    strokeDashoffset="0"
-                  />
-                  {/* Segment 2: Pendientes (Amber) */}
-                  <circle
-                    cx="50"
-                    cy="50"
-                    r="38"
-                    fill="none"
-                    stroke="#F59E0B"
-                    strokeWidth="14"
-                    strokeDasharray={`${donutStats.pendPct * 2.387} 238.7`}
-                    strokeDashoffset={`-${donutStats.recPct * 2.387}`}
-                  />
-                </svg>
-
-                {/* Inner center text */}
-                <div className="absolute inset-0 flex flex-col items-center justify-center text-center pointer-events-none">
-                  <span className="text-xl font-bold font-mono text-slate-900 dark:text-white tracking-tight leading-none">
-                    {donutStats.recPct}%
-                  </span>
-                  <span className="text-[10px] font-semibold text-slate-400 dark:text-zinc-400 mt-0.5">
-                    En Almacén
-                  </span>
-                </div>
-              </div>
-
-              {/* Legend with counts */}
-              <div className="space-y-2 text-xs w-full sm:w-auto">
-                <div className="flex items-center justify-between gap-4">
-                  <div className="flex items-center gap-2">
-                    <span className="w-2 h-2 rounded-full bg-emerald-500 shrink-0" />
-                    <span className="font-semibold text-slate-700 dark:text-zinc-200">En Inventario</span>
-                  </div>
-                  <span className="font-bold text-slate-900 dark:text-white font-mono">
-                    {stats.receivedCount} ({donutStats.recPct}%)
-                  </span>
-                </div>
-
-                <div className="flex items-center justify-between gap-4">
-                  <div className="flex items-center gap-2">
-                    <span className="w-2 h-2 rounded-full bg-amber-500 shrink-0" />
-                    <span className="font-semibold text-slate-700 dark:text-zinc-200">Por Recibir</span>
-                  </div>
-                  <span className="font-bold text-slate-900 dark:text-white font-mono">
-                    {stats.pendingCount} ({donutStats.pendPct}%)
-                  </span>
-                </div>
-
-                <div className="flex items-center justify-between gap-4 pt-1.5 border-t border-slate-100 dark:border-zinc-800">
-                  <div className="flex items-center gap-2">
-                    <span className="w-2 h-2 rounded-full bg-[#1B4FD8] shrink-0" />
-                    <span className="font-semibold text-slate-700 dark:text-zinc-200">Proveedores</span>
-                  </div>
-                  <span className="font-bold text-slate-900 dark:text-white font-mono">
-                    {stats.uniqueSuppliersCount || suppliers.length || 0}
-                  </span>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          {/* Card 3: Acciones Rápidas (2x2 action grid) */}
-          <div className="lg:col-span-12 xl:col-span-3 bg-white dark:bg-[#141417] rounded-2xl border border-slate-200/80 dark:border-zinc-800 p-5 shadow-xs flex flex-col justify-between">
-            <div className="flex items-center gap-2 mb-3">
-              <Zap size={16} className="text-[#1B4FD8] shrink-0" />
-              <h3 className="text-sm font-bold text-slate-900 dark:text-white">
-                Acciones Rápidas
-              </h3>
-            </div>
-
-            <div className="grid grid-cols-2 gap-2.5 my-auto">
-              {/* Action 1: Nueva Compra */}
-              <button
-                onClick={() => navigate('/compras/nueva')}
-                className="p-3 rounded-xl bg-slate-50/80 dark:bg-zinc-800/60 hover:bg-blue-50/70 dark:hover:bg-blue-950/30 border border-slate-200/70 dark:border-zinc-700/80 flex flex-col items-center justify-center text-center transition-all group cursor-pointer"
-              >
-                <div className="w-8 h-8 rounded-lg bg-blue-50 dark:bg-blue-950/40 text-[#1B4FD8] dark:text-blue-400 flex items-center justify-center mb-1.5 group-hover:scale-105 transition-transform">
-                  <Truck size={16} />
-                </div>
-                <span className="text-[11px] font-bold text-slate-800 dark:text-zinc-200 group-hover:text-[#1B4FD8]">
-                  Nueva Compra
-                </span>
-              </button>
-
-              {/* Action 2: Nuevo Proveedor */}
-              <button
-                onClick={() => navigate('/proveedores/nuevo')}
-                className="p-3 rounded-xl bg-slate-50/80 dark:bg-zinc-800/60 hover:bg-blue-50/70 dark:hover:bg-blue-950/30 border border-slate-200/70 dark:border-zinc-700/80 flex flex-col items-center justify-center text-center transition-all group cursor-pointer"
-              >
-                <div className="w-8 h-8 rounded-lg bg-emerald-50 dark:bg-emerald-950/40 text-emerald-600 dark:text-emerald-400 flex items-center justify-center mb-1.5 group-hover:scale-105 transition-transform">
-                  <Building2 size={16} />
-                </div>
-                <span className="text-[11px] font-bold text-slate-800 dark:text-zinc-200 group-hover:text-emerald-600">
-                  + Proveedor
-                </span>
-              </button>
-
-              {/* Action 3: Exportar Excel */}
-              <button
-                onClick={handleExportExcel}
-                className="p-3 rounded-xl bg-slate-50/80 dark:bg-zinc-800/60 hover:bg-blue-50/70 dark:hover:bg-blue-950/30 border border-slate-200/70 dark:border-zinc-700/80 flex flex-col items-center justify-center text-center transition-all group cursor-pointer"
-              >
-                <div className="w-8 h-8 rounded-lg bg-purple-50 dark:bg-purple-950/40 text-purple-600 dark:text-purple-400 flex items-center justify-center mb-1.5 group-hover:scale-105 transition-transform">
-                  <FileSpreadsheet size={16} />
-                </div>
-                <span className="text-[11px] font-bold text-slate-800 dark:text-zinc-200 group-hover:text-purple-600">
-                  Exportar CSV
-                </span>
-              </button>
-
-              {/* Action 4: Movimientos de Stock */}
-              <button
-                onClick={() => navigate('/movimientos')}
-                className="p-3 rounded-xl bg-slate-50/80 dark:bg-zinc-800/60 hover:bg-blue-50/70 dark:hover:bg-blue-950/30 border border-slate-200/70 dark:border-zinc-700/80 flex flex-col items-center justify-center text-center transition-all group cursor-pointer"
-              >
-                <div className="w-8 h-8 rounded-lg bg-amber-50 dark:bg-amber-950/40 text-amber-600 dark:text-amber-400 flex items-center justify-center mb-1.5 group-hover:scale-105 transition-transform">
-                  <Package size={16} />
-                </div>
-                <span className="text-[11px] font-bold text-slate-800 dark:text-zinc-200 group-hover:text-amber-600">
-                  Kardex Stock
-                </span>
-              </button>
-            </div>
-          </div>
-
+        <div className="module-insights">
+          <Trend title="Compras" records={filteredPurchases} amount={p => purchasesService.purchaseTotal(p)} format={fmt} />
+          <Breakdown title="Recepción de órdenes" rows={[
+            ['Recibidas', stats.receivedCount], ['Pendientes', stats.pendingCount],
+            ['Otras', stats.totalCount - stats.receivedCount - stats.pendingCount]
+          ]} />
+          <QuickActions actions={[
+            { icon: Truck, label: "Nueva compra", onClick: () => navigate('/compras/nueva') },
+            { icon: Building2, label: "Nuevo proveedor", onClick: () => navigate('/proveedores/nuevo') },
+            { icon: FileSpreadsheet, label: "Exportar compras", onClick: handleExportExcel },
+            { icon: Package, label: "Movimientos", onClick: () => navigate('/movimientos') },
+          ]} />
         </div>
 
         {/* ═════════════════════════════════════════════════════════
             3. FILTER PANEL & STATUS TABS
            ═════════════════════════════════════════════════════════ */}
-        <div className="bg-white dark:bg-[#141417] rounded-2xl border border-slate-200/80 dark:border-zinc-800 p-4 shadow-[0_2px_12px_rgba(0,0,0,0.03)] space-y-3.5">
-          
+        <div className="module-surface bg-white dark:bg-[#141417] rounded-2xl border border-slate-200/80 dark:border-zinc-800 p-4 shadow-[0_2px_12px_rgba(0,0,0,0.03)] space-y-3.5">
+
           {/* Row 1: Inputs */}
           <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3">
             <div>
@@ -798,7 +346,7 @@ export default function Purchases() {
                 value={filterSupplier}
                 onChange={(e) => { setFilterSupplier(e.target.value); setCurrentPage(1) }}
                 placeholder="Ej. MR IMPORT, 2060..."
-                className="w-full bg-slate-50 dark:bg-zinc-800/60 border border-slate-200/80 dark:border-zinc-700 rounded-xl px-3 py-2 text-xs text-slate-900 dark:text-white outline-none focus:border-blue-500 focus:bg-white dark:focus:bg-zinc-800 transition-all font-medium"
+                className="w-full bg-slate-50 dark:bg-zinc-800/60 border border-slate-200/80 dark:border-zinc-700 rounded-xl px-3 py-2 text-xs text-slate-900 dark:text-white outline-none focus:border-teal-500 focus:bg-white dark:focus:bg-zinc-800 transition-all font-medium"
               />
             </div>
 
@@ -810,7 +358,7 @@ export default function Purchases() {
                 type="date"
                 value={filterDateFrom}
                 onChange={(e) => { setFilterDateFrom(e.target.value); setCurrentPage(1) }}
-                className="w-full bg-slate-50 dark:bg-zinc-800/60 border border-slate-200/80 dark:border-zinc-700 rounded-xl px-3 py-2 text-xs text-slate-900 dark:text-white outline-none focus:border-blue-500 font-mono"
+                className="w-full bg-slate-50 dark:bg-zinc-800/60 border border-slate-200/80 dark:border-zinc-700 rounded-xl px-3 py-2 text-xs text-slate-900 dark:text-white outline-none focus:border-teal-500 font-mono"
               />
             </div>
 
@@ -822,7 +370,7 @@ export default function Purchases() {
                 type="date"
                 value={filterDateTo}
                 onChange={(e) => { setFilterDateTo(e.target.value); setCurrentPage(1) }}
-                className="w-full bg-slate-50 dark:bg-zinc-800/60 border border-slate-200/80 dark:border-zinc-700 rounded-xl px-3 py-2 text-xs text-slate-900 dark:text-white outline-none focus:border-blue-500 font-mono"
+                className="w-full bg-slate-50 dark:bg-zinc-800/60 border border-slate-200/80 dark:border-zinc-700 rounded-xl px-3 py-2 text-xs text-slate-900 dark:text-white outline-none focus:border-teal-500 font-mono"
               />
             </div>
 
@@ -835,7 +383,7 @@ export default function Purchases() {
                 value={filterProductQuery}
                 onChange={(e) => { setFilterProductQuery(e.target.value); setCurrentPage(1) }}
                 placeholder="SKU o nombre de artículo..."
-                className="w-full bg-slate-50 dark:bg-zinc-800/60 border border-slate-200/80 dark:border-zinc-700 rounded-xl px-3 py-2 text-xs text-slate-900 dark:text-white outline-none focus:border-blue-500"
+                className="w-full bg-slate-50 dark:bg-zinc-800/60 border border-slate-200/80 dark:border-zinc-700 rounded-xl px-3 py-2 text-xs text-slate-900 dark:text-white outline-none focus:border-teal-500"
               />
             </div>
           </div>
@@ -859,7 +407,7 @@ export default function Purchases() {
                     onClick={() => { setFilterStatus(tab.id); setCurrentPage(1) }}
                     className={`px-3 py-1.5 rounded-xl font-semibold transition-all whitespace-nowrap shrink-0 text-xs flex items-center gap-1.5 cursor-pointer ${
                       active
-                        ? 'bg-[#1B4FD8] text-white shadow-xs font-bold'
+                        ? 'bg-teal-700 text-white shadow-xs font-bold'
                         : 'bg-slate-100/80 dark:bg-zinc-800/60 text-slate-600 dark:text-zinc-300 hover:bg-slate-200/60 dark:hover:bg-zinc-700/60'
                     }`}
                   >
@@ -890,11 +438,11 @@ export default function Purchases() {
         {/* ═════════════════════════════════════════════════════════
             4. EXECUTIVE TABLE: REGISTRO DE ÓRDENES DE COMPRA
            ═════════════════════════════════════════════════════════ */}
-        <div className="bg-white dark:bg-[#141417] rounded-2xl border border-slate-200/80 dark:border-zinc-800 overflow-hidden shadow-[0_2px_12px_rgba(0,0,0,0.03)]">
-          
+        <div className="module-surface bg-white dark:bg-[#141417] rounded-2xl border border-slate-200/80 dark:border-zinc-800 overflow-hidden shadow-[0_2px_12px_rgba(0,0,0,0.03)]">
+
           {loading ? (
             <div className="p-16 flex flex-col items-center justify-center text-center">
-              <div className="w-10 h-10 rounded-full border-2 border-blue-600 border-t-transparent animate-spin mb-3" />
+              <div className="w-10 h-10 rounded-full border-2 border-teal-600 border-t-transparent animate-spin mb-3" />
               <p className="text-xs font-semibold text-slate-600 dark:text-zinc-400">Cargando órdenes de compra…</p>
             </div>
           ) : paginatedPurchases.length === 0 ? (
@@ -928,7 +476,7 @@ export default function Purchases() {
                     >
                       <div className="flex items-center justify-between">
                         <div className="flex items-center gap-2">
-                          <span className="font-mono font-bold text-xs text-[#1B4FD8] dark:text-blue-400">
+                          <span className="font-mono font-bold text-xs text-teal-700 dark:text-teal-300">
                             {orderNum}
                           </span>
                           <span
@@ -956,7 +504,7 @@ export default function Purchases() {
                           </p>
                         </div>
                         <div className="text-right shrink-0">
-                          <span className="font-mono font-black text-sm text-slate-900 dark:text-white">
+                          <span className="font-mono font-bold text-sm text-slate-900 dark:text-white">
                             S/ {fmtNumberOnly(totalAmount)}
                           </span>
                         </div>
@@ -1010,7 +558,7 @@ export default function Purchases() {
                       >
                         {/* N° Orden */}
                         <td className="py-3.5 px-4 text-center whitespace-nowrap">
-                          <span className="font-mono font-bold text-[#1B4FD8] dark:text-blue-400 group-hover:underline">
+                          <span className="font-mono font-bold text-teal-700 dark:text-teal-300 group-hover:underline">
                             {orderNum}
                           </span>
                         </td>
@@ -1023,7 +571,7 @@ export default function Purchases() {
                         {/* Proveedor */}
                         <td className="py-3.5 px-4">
                           <div>
-                            <p className="font-bold text-slate-900 dark:text-white uppercase tracking-tight group-hover:text-[#1B4FD8] transition-colors">
+                            <p className="font-bold text-slate-900 dark:text-white uppercase tracking-tight group-hover:text-teal-800 transition-colors">
                               {sup?.name || supplierName(p.supplier_id)}
                             </p>
                             {sup?.contact_name && (
@@ -1048,7 +596,7 @@ export default function Purchases() {
                         </td>
 
                         {/* Total */}
-                        <td className="py-3.5 px-4 text-right font-mono font-black text-sm text-slate-900 dark:text-white whitespace-nowrap">
+                        <td className="py-3.5 px-4 text-right font-mono font-bold text-sm text-slate-900 dark:text-white whitespace-nowrap">
                           {fmtNumberOnly(totalAmount)}
                         </td>
 
@@ -1085,7 +633,7 @@ export default function Purchases() {
                             <button
                               type="button"
                               onClick={() => setViewing(p)}
-                              className="p-1.5 rounded-lg text-slate-400 hover:text-blue-600 hover:bg-blue-50 dark:hover:bg-blue-500/10 transition-colors"
+                              className="p-1.5 rounded-lg text-slate-400 hover:text-teal-600 hover:bg-teal-50 dark:hover:bg-blue-500/10 transition-colors"
                               title="Ver detalle de la orden"
                             >
                               <Eye size={15} />
@@ -1138,7 +686,7 @@ export default function Purchases() {
                     onClick={() => setCurrentPage(pageNum)}
                     className={`w-8 h-8 rounded-lg text-xs font-bold transition-all cursor-pointer ${
                       isActive
-                        ? 'bg-[#1B4FD8] text-white shadow-xs'
+                        ? 'bg-teal-700 text-white shadow-xs'
                         : 'bg-slate-50 dark:bg-zinc-800 border border-slate-200 dark:border-zinc-700 text-slate-600 dark:text-zinc-300 hover:bg-slate-100 dark:hover:bg-zinc-700'
                     }`}
                   >
@@ -1265,7 +813,7 @@ export default function Purchases() {
 
                 <div className="text-right">
                   <span className="text-[11px] font-bold uppercase text-slate-400 mr-2">Total Orden:</span>
-                  <span className="text-xl font-black font-mono text-[#1B4FD8] dark:text-blue-400">
+                  <span className="text-xl font-bold font-mono text-teal-700 dark:text-teal-300">
                     {fmt(purchasesService.purchaseTotal(viewing))}
                   </span>
                 </div>

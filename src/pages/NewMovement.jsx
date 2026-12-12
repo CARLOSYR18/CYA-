@@ -1,11 +1,11 @@
+import { getAccountScope, requireCompany } from '../lib/companyContext'
+import {
+  ArrowDownLeft, ArrowUpRight, ArrowLeftRight, Package, Boxes, Check, AlertCircle, RefreshCw,
+  Hash, User, Sparkles, AlertTriangle, ShieldCheck, Search, Plus, Minus, ChevronDown
+} from 'lucide-react'
+import ModuleHeader from '../components/ui/ModuleHeader'
 import { useState, useEffect, useMemo, useRef } from 'react'
 import { useNavigate, useParams, Link } from 'react-router-dom'
-import {
-  ArrowLeft, ArrowDownLeft, ArrowUpRight, ArrowLeftRight, Package,
-  Boxes, Check, AlertCircle, RefreshCw, Hash, Calendar, Clock,
-  User, FileText, CheckCircle2, Sparkles, AlertTriangle, ShieldCheck,
-  Search, Plus, Minus, Info, ChevronDown, CheckCircle, Tag, ShoppingCart, Truck
-} from 'lucide-react'
 import AppLayout from '../components/layout/AppLayout'
 import { useFormLeaveGuard } from '../hooks/useFormLeaveGuard'
 import { inventoryMovementsService } from '../services/inventoryMovementsService'
@@ -48,6 +48,7 @@ const QUICK_REASONS = {
 }
 
 export default function NewMovement() {
+  const formAccount = getAccountScope()
   const navigate = useNavigate()
   const { id } = useParams()
   const isEditing = Boolean(id)
@@ -266,8 +267,10 @@ export default function NewMovement() {
       }
 
       if (isEditing && originalMovement) {
+        requireCompany(formAccount)
         await inventoryMovementsService.update(originalMovement, payload)
       } else {
+        requireCompany(formAccount)
         await inventoryMovementsService.register(payload)
       }
 
@@ -308,51 +311,15 @@ export default function NewMovement() {
   }, [handleSubmit, isProcessing, requestLeave])
 
   return (
-    <AppLayout title={isEditing ? 'Modificar Movimiento' : 'Nuevo Movimiento de Inventario'}>
-      <div className="space-y-4 max-w-6xl mx-auto pb-8 animate-fade-in">
+    <AppLayout title={isEditing ? 'Editar movimiento' : 'Nuevo movimiento'}>
+      <div className="module-page module-form max-w-6xl mx-auto pb-8">
 
-        {/* ═════════════════════════════════════════════════════════
-            0. EXECUTIVE BREADCRUMB & HEADER (SENIOR ENTERPRISE)
-           ═════════════════════════════════════════════════════════ */}
-        <div className="bg-white dark:bg-[#141417] p-4 sm:p-5 rounded-2xl border border-slate-200/90 dark:border-zinc-800 shadow-2xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <div className="flex items-center gap-3.5">
+        <ModuleHeader title={isEditing ? 'Editar movimiento' : 'Nuevo movimiento'} description="Registra el producto, la cantidad y el motivo." onBack={() => requestLeave('/movimientos')}>
+          <div className="module-actions flex">
             <button
               type="button"
               onClick={() => requestLeave('/movimientos')}
-              className="w-10 h-10 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-zinc-800 dark:hover:bg-zinc-700 text-slate-600 dark:text-zinc-200 flex items-center justify-center transition-colors cursor-pointer active:scale-95 shrink-0"
-              title="Regresar a Movimientos [Esc]"
-            >
-              <ArrowLeft size={17} />
-            </button>
-            <div>
-              <div className="hidden sm:flex items-center gap-1.5 text-[11px] font-bold text-slate-400 dark:text-zinc-500 uppercase tracking-wider">
-                <span className="hover:text-[#1B4FD8] cursor-pointer" onClick={() => requestLeave('/movimientos')}>
-                  MÓDULO DE INVENTARIO
-                </span>
-                <span>/</span>
-                <span>AUDITORÍA DE KARDEX</span>
-                <span>/</span>
-                <span className="text-[#1B4FD8] dark:text-blue-400">
-                  {isEditing ? 'MODIFICAR OPERACIÓN' : 'ALTA DE MOVIMIENTO'}
-                </span>
-              </div>
-              <div className="flex items-center gap-2.5 mt-0.5">
-                <h1 className="text-xl sm:text-2xl font-black text-slate-900 dark:text-white tracking-tight">
-                  {isEditing ? 'Modificar Operación de Kardex' : 'Registrar Nuevo Movimiento'}
-                </h1>
-                <span className="hidden sm:inline-flex items-center gap-1 text-[10px] font-mono font-semibold px-2 py-0.5 rounded-md bg-blue-50 text-[#1B4FD8] dark:bg-blue-950/40 dark:text-blue-300 border border-blue-200/80 dark:border-blue-900/40">
-                  <span className="w-1.5 h-1.5 rounded-full bg-[#1B4FD8] animate-pulse" />
-                  KARDEX AUDITABLE
-                </span>
-              </div>
-            </div>
-          </div>
-
-          <div className="flex items-center gap-2 self-start sm:self-auto shrink-0">
-            <button
-              type="button"
-              onClick={() => requestLeave('/movimientos')}
-              className="px-4 py-2.5 rounded-xl border border-slate-200 dark:border-zinc-700 text-slate-600 dark:text-zinc-300 hover:bg-slate-50 dark:hover:bg-zinc-800 text-xs font-semibold transition-colors cursor-pointer"
+              className="module-button inline-flex"
             >
               Cancelar <span className="hidden sm:inline">[Esc]</span>
             </button>
@@ -360,14 +327,14 @@ export default function NewMovement() {
               type="button"
               onClick={handleSubmit}
               disabled={isProcessing || isInsufficientStock || !productId}
-              className="px-5 py-2.5 rounded-xl bg-[#1B4FD8] hover:bg-[#163FBF] active:scale-95 text-white text-xs font-bold flex items-center gap-2 shadow-sm shadow-blue-600/25 transition-all cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+              className="module-button inline-flex module-primary"
             >
               <Check size={16} strokeWidth={2.5} />
               <span className="sm:hidden">{isEditing ? 'Guardar' : 'Registrar'}</span>
-              <span className="hidden sm:inline">{isEditing ? 'Guardar Cambios [F2]' : 'Registrar en Kardex [F2]'}</span>
+              <span className="hidden sm:inline">{isEditing ? 'Guardar cambios [F2]' : 'Registrar en Kardex [F2]'}</span>
             </button>
           </div>
-        </div>
+        </ModuleHeader>
 
         {/* ═════════════════════════════════════════════════════════
             ERROR NOTIFICATION
@@ -389,10 +356,10 @@ export default function NewMovement() {
             <div className="lg:col-span-7 space-y-4">
 
               {/* CARD 1: TIPO DE OPERACIÓN Y DOCUMENTACIÓN */}
-              <div className="bg-white dark:bg-[#141417] rounded-2xl border border-slate-200/80 dark:border-zinc-800 p-4 sm:p-5 shadow-xs space-y-4">
+              <div className="module-surface bg-white dark:bg-[#141417] rounded-2xl border border-slate-200/80 dark:border-zinc-800 p-4 sm:p-5 shadow-xs space-y-4">
                 <div className="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-zinc-800">
                   <div className="flex items-center gap-2">
-                    <ArrowLeftRight size={16} className="text-blue-600 dark:text-blue-400" />
+                    <ArrowLeftRight size={16} className="text-teal-600 dark:text-teal-300" />
                     <h3 className="text-xs sm:text-sm font-bold text-slate-900 dark:text-zinc-100">
                       1. Naturaleza y Documentación del Movimiento
                     </h3>
@@ -498,7 +465,7 @@ export default function NewMovement() {
                     value={reason}
                     onChange={(e) => setReason(e.target.value)}
                     placeholder="Ej: Compra directa a importadora, rotura en despacho..."
-                    className="w-full text-xs sm:text-sm px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-zinc-700 bg-white dark:bg-zinc-900 text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 font-medium"
+                    className="w-full text-xs sm:text-sm px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-zinc-700 bg-white dark:bg-zinc-900 text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-teal-500/20 focus:border-teal-500 font-medium"
                     required
                   />
                 </div>
@@ -512,7 +479,7 @@ export default function NewMovement() {
                     <button
                       type="button"
                       onClick={handleRegenerateRef}
-                      className="text-[11px] font-semibold text-blue-600 dark:text-blue-400 hover:underline flex items-center gap-1 cursor-pointer"
+                      className="text-[11px] font-semibold text-teal-600 dark:text-teal-300 hover:underline flex items-center gap-1 cursor-pointer"
                     >
                       <RefreshCw size={11} /> Generar Código
                     </button>
@@ -524,17 +491,17 @@ export default function NewMovement() {
                       value={reference}
                       onChange={(e) => setReference(e.target.value)}
                       placeholder="Ej: FAC-0012, OC-9402 o #92E68B"
-                      className="w-full text-xs sm:text-sm pl-9 pr-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-zinc-700 bg-white dark:bg-zinc-900 text-slate-900 dark:text-white placeholder:text-slate-400 font-mono font-bold focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500"
+                      className="w-full text-xs sm:text-sm pl-9 pr-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-zinc-700 bg-white dark:bg-zinc-900 text-slate-900 dark:text-white placeholder:text-slate-400 font-mono font-bold focus:outline-none focus:ring-2 focus:ring-teal-500/20 focus:border-teal-500"
                     />
                   </div>
                 </div>
               </div>
 
               {/* CARD 2: SELECCIÓN DE PRODUCTO Y CANTIDADES */}
-              <div className="bg-white dark:bg-[#141417] rounded-2xl border border-slate-200/80 dark:border-zinc-800 p-4 sm:p-5 shadow-xs space-y-4">
+              <div className="module-surface bg-white dark:bg-[#141417] rounded-2xl border border-slate-200/80 dark:border-zinc-800 p-4 sm:p-5 shadow-xs space-y-4">
                 <div className="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-zinc-800">
                   <div className="flex items-center gap-2">
-                    <Package size={16} className="text-blue-600 dark:text-blue-400" />
+                    <Package size={16} className="text-teal-600 dark:text-teal-300" />
                     <h3 className="text-xs sm:text-sm font-bold text-slate-900 dark:text-zinc-100">
                       2. Producto y Variación de Stock
                     </h3>
@@ -563,7 +530,7 @@ export default function NewMovement() {
                         if (productId) setProductId('')
                       }}
                       placeholder="Buscar por nombre, SKU o categoría..."
-                      className="w-full text-xs sm:text-sm pl-9 pr-10 py-2.5 rounded-xl border border-slate-200 dark:border-zinc-700 bg-white dark:bg-zinc-900 text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 font-medium"
+                      className="w-full text-xs sm:text-sm pl-9 pr-10 py-2.5 rounded-xl border border-slate-200 dark:border-zinc-700 bg-white dark:bg-zinc-900 text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-teal-500/20 focus:border-teal-500 font-medium"
                     />
                     <ChevronDown size={15} className="absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
                   </div>
@@ -586,7 +553,7 @@ export default function NewMovement() {
                             }}
                             className={`flex items-center justify-between p-2.5 rounded-xl cursor-pointer transition-colors ${
                               productId === p.id
-                                ? 'bg-blue-50 dark:bg-blue-900/30 text-blue-700 dark:text-blue-300'
+                                ? 'bg-teal-50 dark:bg-teal-900/30 text-teal-700 dark:text-teal-300'
                                 : 'hover:bg-slate-50 dark:hover:bg-zinc-800 text-slate-800 dark:text-zinc-200'
                             }`}
                           >
@@ -662,7 +629,7 @@ export default function NewMovement() {
 
                     <div className="text-right shrink-0">
                       <p className="text-[10px] text-slate-400 uppercase font-bold tracking-wider">Stock Actual</p>
-                      <p className="text-base sm:text-lg font-black text-slate-900 dark:text-white">
+                      <p className="text-base sm:text-lg font-bold text-slate-900 dark:text-white">
                         {selectedProduct.stock} <span className="text-xs font-semibold text-slate-400">uds.</span>
                       </p>
                     </div>
@@ -689,7 +656,7 @@ export default function NewMovement() {
                       min="1"
                       value={quantity}
                       onChange={(e) => setQuantity(Math.max(1, parseInt(e.target.value) || 1))}
-                      className="flex-1 text-center font-black text-lg sm:text-xl py-2 px-3 rounded-xl border border-slate-200 dark:border-zinc-700 bg-white dark:bg-zinc-900 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 font-mono"
+                      className="flex-1 text-center font-bold text-lg sm:text-xl py-2 px-3 rounded-xl border border-slate-200 dark:border-zinc-700 bg-white dark:bg-zinc-900 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-teal-500/20 focus:border-teal-500 font-mono"
                       required
                     />
 
@@ -736,7 +703,7 @@ export default function NewMovement() {
                       <span className="font-bold flex items-center gap-1.5">
                         <Boxes size={14} /> Ecuación de Stock en Bodega:
                       </span>
-                      <span className="font-mono font-black text-xs">
+                      <span className="font-mono font-bold text-xs">
                         {currentStock} {isEntry ? '+' : '-'} {opQty} = {projectedStock} uds.
                       </span>
                     </div>
@@ -748,16 +715,16 @@ export default function NewMovement() {
                       </div>
                       <div>
                         <p className="text-[10px] text-slate-400 uppercase font-semibold">Variación</p>
-                        <p className={`text-sm font-black ${isEntry ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'}`}>
+                        <p className={`text-sm font-bold ${isEntry ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'}`}>
                           {isEntry ? `+${opQty}` : `-${opQty}`} uds.
                         </p>
                       </div>
                       <div>
                         <p className="text-[10px] text-slate-400 uppercase font-semibold">Stock Proyectado</p>
-                        <p className={`text-sm font-black ${
+                        <p className={`text-sm font-bold ${
                           projectedStock <= 0
                             ? 'text-rose-600 dark:text-rose-400'
-                            : 'text-blue-600 dark:text-blue-400'
+                            : 'text-teal-600 dark:text-teal-300'
                         }`}>
                           {projectedStock} uds.
                         </p>
@@ -777,10 +744,10 @@ export default function NewMovement() {
               </div>
 
               {/* CARD 3: AUDITORÍA Y OBSERVACIONES */}
-              <div className="bg-white dark:bg-[#141417] rounded-2xl border border-slate-200/80 dark:border-zinc-800 p-4 sm:p-5 shadow-xs space-y-3">
+              <div className="module-surface bg-white dark:bg-[#141417] rounded-2xl border border-slate-200/80 dark:border-zinc-800 p-4 sm:p-5 shadow-xs space-y-3">
                 <div className="flex items-center justify-between pb-2.5 border-b border-slate-100 dark:border-zinc-800">
                   <div className="flex items-center gap-2">
-                    <User size={16} className="text-blue-600 dark:text-blue-400" />
+                    <User size={16} className="text-teal-600 dark:text-teal-300" />
                     <h3 className="text-xs sm:text-sm font-bold text-slate-900 dark:text-zinc-100">
                       3. Responsable y Observaciones de Auditoría
                     </h3>
@@ -791,7 +758,7 @@ export default function NewMovement() {
                 {/* Responsable de sesión */}
                 <div className="flex items-center justify-between p-3 rounded-xl bg-slate-50 dark:bg-zinc-800/50 border border-slate-200/70 dark:border-zinc-800">
                   <div className="flex items-center gap-3">
-                    <div className="w-8 h-8 rounded-full bg-blue-600 text-white font-bold text-xs flex items-center justify-center shadow-xs">
+                    <div className="w-8 h-8 rounded-full bg-teal-600 text-white font-bold text-xs flex items-center justify-center shadow-xs">
                       {user?.full_name ? user.full_name.slice(0, 2).toUpperCase() : (user?.email ? user.email.slice(0, 2).toUpperCase() : 'CY')}
                     </div>
                     <div>
@@ -818,13 +785,13 @@ export default function NewMovement() {
                     value={notes}
                     onChange={(e) => setNotes(e.target.value)}
                     placeholder="Detalles sobre el transporte, lote de producción, número de guía de remisión..."
-                    className="w-full text-xs sm:text-sm p-3 rounded-xl border border-slate-200 dark:border-zinc-700 bg-white dark:bg-zinc-900 text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 resize-none font-medium"
+                    className="w-full text-xs sm:text-sm p-3 rounded-xl border border-slate-200 dark:border-zinc-700 bg-white dark:bg-zinc-900 text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-teal-500/20 focus:border-teal-500 resize-none font-medium"
                   />
                 </div>
               </div>
 
               {/* CARD 4: MAIN ACTION BUTTONS BAR (SAFELY POSITIONED ON LEFT COLUMN) */}
-              <div className="bg-white dark:bg-[#141417] rounded-xl border border-slate-200/90 dark:border-zinc-800/90 p-4 shadow-2xs flex flex-col sm:flex-row items-center justify-between gap-3">
+              <div className="module-surface bg-white dark:bg-[#141417] rounded-xl border border-slate-200/90 dark:border-zinc-800/90 p-4 shadow-xs flex flex-col sm:flex-row items-center justify-between gap-3">
                 <div className="flex items-center gap-2 text-xs text-slate-500">
                   <ShieldCheck size={16} className="text-emerald-500 shrink-0" />
                   <span className="font-medium">Kardex protegido con trazabilidad inmutable</span>
@@ -842,7 +809,7 @@ export default function NewMovement() {
                   <button
                     type="submit"
                     disabled={isProcessing || isInsufficientStock || !productId}
-                    className="w-1/2 sm:w-auto px-6 py-2.5 rounded-xl bg-[#1B4FD8] hover:bg-[#163FBF] active:scale-98 text-white font-bold text-xs sm:text-sm shadow-md shadow-blue-600/25 transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+                    className="w-1/2 sm:w-auto px-6 py-2.5 rounded-xl bg-teal-700 hover:bg-teal-800 active:scale-98 text-white font-bold text-xs sm:text-sm shadow-md shadow-teal-600/25 transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
                   >
                     {isProcessing ? (
                       <span>Sincronizando…</span>
@@ -850,7 +817,7 @@ export default function NewMovement() {
                       <>
                         <Check size={16} strokeWidth={2.5} />
                         <span>{isEditing ? 'Guardar Cambios' : 'Registrar en Kardex'}</span>
-                        <kbd className="px-1.5 py-0.5 rounded bg-blue-700/60 text-[10px] font-mono">F2</kbd>
+                        <kbd className="px-1.5 py-0.5 rounded bg-teal-700/60 text-[10px] font-mono">F2</kbd>
                       </>
                     )}
                   </button>
@@ -863,7 +830,7 @@ export default function NewMovement() {
             <div className="lg:col-span-5 space-y-4 lg:sticky lg:top-4">
 
               {/* CARD: VISTA PREVIA EN TIEMPO REAL */}
-              <div className="bg-white dark:bg-[#141417] rounded-xl border border-slate-200/90 dark:border-zinc-800/90 p-4 sm:p-5 shadow-2xs space-y-3.5">
+              <div className="module-surface bg-white dark:bg-[#141417] rounded-xl border border-slate-200/90 dark:border-zinc-800/90 p-4 sm:p-5 shadow-xs space-y-3.5">
                 <div className="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-zinc-800">
                   <div className="flex items-center gap-2">
                     <Sparkles size={16} className="text-amber-500 shrink-0" />
@@ -871,8 +838,8 @@ export default function NewMovement() {
                       Ficha de Operación en Tiempo Real
                     </h3>
                   </div>
-                  <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-md text-[10px] font-mono font-bold bg-blue-50 text-[#1B4FD8] dark:bg-blue-950/40 dark:text-blue-300 border border-blue-200/60 dark:border-blue-900/40">
-                    <span className="w-1.5 h-1.5 rounded-full bg-[#1B4FD8] animate-pulse" /> EN VIVO
+                  <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-md text-[10px] font-mono font-bold bg-teal-50 text-teal-700 dark:bg-teal-950/40 dark:text-teal-300 border border-teal-200/60 dark:border-teal-900/40">
+                    <span className="w-1.5 h-1.5 rounded-full bg-teal-700 animate-pulse" /> EN VIVO
                   </span>
                 </div>
 
@@ -882,10 +849,10 @@ export default function NewMovement() {
 
                 {/* TARJETA REPLICA KARDEX */}
                 <div className="p-4 rounded-2xl border border-slate-200/80 dark:border-zinc-800 bg-gradient-to-b from-white to-slate-50/60 dark:from-[#18181b] dark:to-[#121215] shadow-sm space-y-3.5">
-                  
+
                   {/* Header: Tipo Badge + Referencia */}
                   <div className="flex items-center justify-between">
-                    <span className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-xl text-xs font-black shadow-xs ${
+                    <span className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-xl text-xs font-bold shadow-xs ${
                       isEntry
                         ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800'
                         : 'bg-rose-50 text-rose-700 dark:bg-rose-950/40 dark:text-rose-300 border border-rose-200 dark:border-rose-800'
@@ -914,7 +881,7 @@ export default function NewMovement() {
                       )}
                     </div>
                     <div className="min-w-0">
-                      <h4 className="font-black text-slate-900 dark:text-white text-sm truncate leading-snug">
+                      <h4 className="font-bold text-slate-900 dark:text-white text-sm truncate leading-snug">
                         {selectedProduct?.name || 'Selecciona un producto'}
                       </h4>
                       <p className="font-mono text-[11px] text-slate-500 dark:text-zinc-400">
@@ -927,14 +894,14 @@ export default function NewMovement() {
                   <div className="grid grid-cols-2 gap-2 pt-2 border-t border-slate-100 dark:border-zinc-800">
                     <div className="p-2.5 rounded-xl bg-slate-50 dark:bg-zinc-800/40 border border-slate-200/50 dark:border-zinc-700/50">
                       <p className="text-[10px] text-slate-400 font-bold uppercase">Variación</p>
-                      <p className={`text-base font-black ${isEntry ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'}`}>
+                      <p className={`text-base font-bold ${isEntry ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'}`}>
                         {isEntry ? `+${opQty}` : `-${opQty}`} <span className="text-xs font-semibold">uds.</span>
                       </p>
                     </div>
 
                     <div className="p-2.5 rounded-xl bg-slate-50 dark:bg-zinc-800/40 border border-slate-200/50 dark:border-zinc-700/50">
                       <p className="text-[10px] text-slate-400 font-bold uppercase">Stock Final</p>
-                      <p className={`text-base font-black ${projectedStock <= 0 ? 'text-rose-600' : 'text-slate-900 dark:text-white'}`}>
+                      <p className={`text-base font-bold ${projectedStock <= 0 ? 'text-rose-600' : 'text-slate-900 dark:text-white'}`}>
                         {projectedStock} <span className="text-xs font-semibold text-slate-400">uds.</span>
                       </p>
                     </div>
@@ -1029,8 +996,8 @@ export default function NewMovement() {
          ═════════════════════════════════════════════════════════ */}
       {isProcessing && (
         <div className="fixed inset-0 z-50 bg-slate-950/40 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white dark:bg-[#18181b] rounded-3xl p-6 max-w-sm w-full border border-slate-200 dark:border-zinc-800 shadow-2xl space-y-4 animate-scale-up text-center">
-            <div className="w-14 h-14 rounded-2xl bg-blue-50 dark:bg-blue-900/30 text-blue-600 mx-auto flex items-center justify-center shadow-inner">
+          <div className="module-surface bg-white dark:bg-[#18181b] rounded-3xl p-6 max-w-sm w-full border border-slate-200 dark:border-zinc-800 shadow-2xl space-y-4 animate-scale-up text-center">
+            <div className="w-14 h-14 rounded-2xl bg-teal-50 dark:bg-teal-900/30 text-teal-600 mx-auto flex items-center justify-center shadow-inner">
               <RefreshCw size={26} className="animate-spin" />
             </div>
 
@@ -1048,7 +1015,7 @@ export default function NewMovement() {
             {/* Barra de progreso interactiva */}
             <div className="w-full bg-slate-100 dark:bg-zinc-800 h-2 rounded-full overflow-hidden">
               <div
-                className="bg-blue-600 h-full transition-all duration-300 rounded-full"
+                className="bg-teal-600 h-full transition-all duration-300 rounded-full"
                 style={{
                   width: processingStep === 1 ? '35%' : processingStep === 2 ? '75%' : '100%'
                 }}
@@ -1082,7 +1049,7 @@ export default function NewMovement() {
             type="button"
             disabled={isProcessing || isInsufficientStock || !productId}
             onClick={handleSubmit}
-            className="px-4 py-2 rounded-xl bg-[#1B4FD8] hover:bg-[#163FBF] text-white text-xs font-bold flex items-center gap-1.5 shadow-sm shadow-blue-600/30 cursor-pointer disabled:opacity-50"
+            className="px-4 py-2 rounded-xl bg-teal-700 hover:bg-teal-800 text-white text-xs font-bold flex items-center gap-1.5 shadow-sm shadow-teal-600/30 cursor-pointer disabled:opacity-50"
           >
             <Check size={15} strokeWidth={2.5} />
             <span>{isEditing ? 'Guardar' : 'Registrar'}</span>

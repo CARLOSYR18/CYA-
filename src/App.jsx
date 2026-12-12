@@ -4,7 +4,6 @@ import { BrowserRouter, Routes, Route } from 'react-router-dom'
 import { AuthProvider } from './context/AuthContext'
 import { ThemeProvider } from './context/ThemeContext'
 import ProtectedRoute from './components/layout/ProtectedRoute'
-import Assistant from './components/Assistant'
 
 // Core ERP pages (loaded synchronously for instant, zero-flicker transitions)
 import Login from './pages/Login'
@@ -25,24 +24,24 @@ import Clients from './pages/Clients'
 import NewClient from './pages/NewClient'
 import Suppliers from './pages/Suppliers'
 import NewSupplier from './pages/NewSupplier'
-import Users from './pages/Users'
-import NewUser from './pages/NewUser'
-import EmployeeActivity from './pages/EmployeeActivity'
-import CompanySettings from './pages/CompanySettings'
 import Notifications from './pages/Notifications'
-import Plans from './pages/Plans'
-import PlatformAdmin from './pages/PlatformAdmin'
 import Profile from './pages/Profile'
 import Onboarding from './pages/Onboarding'
 import NotFound from './pages/NotFound'
 
-// Infrequent pages loaded on demand
+// Módulos administrativos bajo demanda
+const Users = lazy(() => import('./pages/Users'))
+const NewUser = lazy(() => import('./pages/NewUser'))
+const PlatformAdmin = lazy(() => import('./pages/PlatformAdmin'))
+const EmployeeActivity = lazy(() => import('./pages/EmployeeActivity'))
+const CompanySettings = lazy(() => import('./pages/CompanySettings'))
+const Plans = lazy(() => import('./pages/Plans'))
 const SignUp = lazy(() => import('./pages/SignUp'))
 
 export default function App() {
   return (
-    <ThemeProvider>
-      <AuthProvider>
+    <AuthProvider>
+      <ThemeProvider>
         <BrowserRouter>
           <Suspense
             fallback={
@@ -91,9 +90,8 @@ export default function App() {
               <Route path="*" element={<NotFound />} />
             </Routes>
           </Suspense>
-          <Assistant />
         </BrowserRouter>
-      </AuthProvider>
-    </ThemeProvider>
+      </ThemeProvider>
+    </AuthProvider>
   )
 }

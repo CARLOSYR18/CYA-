@@ -1,64 +1,56 @@
+import { personalKey } from '../../lib/companyContext'
 import { useState, useEffect } from 'react'
 import { createPortal } from 'react-dom'
-import { NavLink, useLocation, useNavigate } from 'react-router-dom'
+import { NavLink, useLocation, matchPath } from 'react-router-dom'
 import {
   LayoutDashboard, Boxes, Tags, ArrowLeftRight, ShoppingCart,
   Truck, Users, UserCog, Warehouse, X, Settings2, Sparkles, ShieldAlert,
-  ChevronsLeft, ChevronsRight, Activity, LogOut, ChevronRight, ChevronDown,
-  ChevronUp, Headphones, Bell, FileText
+  ChevronLeft, ChevronRight, ChevronDown, Activity, LogOut, ArrowUpRight,
+  Headphones, Bell, FileText
 } from 'lucide-react'
 import { useAuth } from '../../context/AuthContext'
 import { companySettingsService } from '../../services/companySettingsService'
 
 const MODULES = [
   {
-    type: 'single',
     to: '/',
     label: 'Dashboard',
     icon: LayoutDashboard,
     end: true,
   },
   {
-    type: 'accordion',
     id: 'ventas',
     label: 'VENTAS',
     icon: ShoppingCart,
-    basePath: '/ventas',
     items: [
-      { to: '/ventas', label: 'Ventas', icon: ShoppingCart, end: true },
+      { to: '/ventas', label: 'Ventas', icon: ShoppingCart },
       { to: '/cotizaciones', label: 'Cotizaciones', icon: FileText },
       { to: '/clientes', label: 'Clientes', icon: Users },
     ],
   },
   {
-    type: 'accordion',
     id: 'compras',
     label: 'COMPRAS',
     icon: Truck,
-    basePath: '/compras',
     items: [
-      { to: '/compras', label: 'Compras', icon: Truck, end: true },
+      { to: '/compras', label: 'Compras', icon: Truck },
       { to: '/proveedores', label: 'Proveedores', icon: Warehouse },
     ],
   },
   {
-    type: 'accordion',
     id: 'inventario',
     label: 'INVENTARIO',
     icon: Boxes,
-    basePath: '/productos',
     items: [
-      { to: '/productos', label: 'Productos', icon: Boxes, end: true },
+      { to: '/productos', label: 'Productos', icon: Boxes },
       { to: '/categorias', label: 'Categorías', icon: Tags },
       { to: '/movimientos', label: 'Movimientos', icon: ArrowLeftRight },
     ],
   },
   {
-    type: 'accordion',
     id: 'administracion',
     label: 'ADMINISTRACIÓN',
     icon: Settings2,
-    basePath: '/configuracion',
     adminOnly: true,
     items: [
       { to: '/actividad-empleados', label: 'Movimientos Empleados', icon: Activity },
@@ -74,7 +66,7 @@ const STORAGE_MODULES_KEY = 'cya_sidebar_open_modules'
 
 function getSavedModules() {
   try {
-    const raw = localStorage.getItem(STORAGE_MODULES_KEY)
+    const raw = localStorage.getItem(personalKey(STORAGE_MODULES_KEY))
     if (raw) return JSON.parse(raw)
   } catch {}
   return null
@@ -82,8 +74,44 @@ function getSavedModules() {
 
 function saveModules(modules) {
   try {
-    localStorage.setItem(STORAGE_MODULES_KEY, JSON.stringify(modules))
+    localStorage.setItem(personalKey(STORAGE_MODULES_KEY), JSON.stringify(modules))
   } catch {}
+}
+
+const PLATFORM_LINKS = [
+  { to: '/admin-plataforma', label: 'Panel de Plataforma', icon: ShieldAlert },
+  { to: '/perfil', label: 'Mi Cuenta Master', icon: UserCog },
+]
+
+const navRow = 'group relative flex shrink-0 items-center gap-3 rounded-[10px] transition-colors duration-150'
+const activeRow = 'bg-emerald-300/[0.11] text-emerald-200 ring-1 ring-inset ring-emerald-300/15 before:absolute before:left-0 before:h-4 before:w-[3px] before:rounded-r-full before:bg-emerald-300'
+const idleRow = 'text-zinc-300 hover:bg-white/[0.06] hover:text-white'
+
+function SidebarLink({ item, collapsed, onClick, primary = false }) {
+  const { to, end, label, icon: Icon } = item
+  return (
+    <NavLink
+      to={to}
+      end={end}
+      onClick={onClick}
+      aria-label={label}
+      title={collapsed ? label : undefined}
+      className={({ isActive }) =>
+        `${navRow} ${collapsed ? 'justify-center' : 'px-3'} ${primary ? 'h-11 text-[14px]' : 'h-11 lg:h-9 text-[13.5px]'} ${isActive ? activeRow + ' font-semibold' : idleRow + ' font-medium'}`
+      }
+    >
+      {({ isActive }) => (
+        <>
+          <Icon
+            size={primary ? 19 : 17}
+            strokeWidth={isActive ? 2.1 : 1.8}
+            className={isActive ? 'shrink-0 text-emerald-300' : 'shrink-0 text-zinc-400 group-hover:text-zinc-100'}
+          />
+          {!collapsed && <span className="truncate">{label}</span>}
+        </>
+      )}
+    </NavLink>
+  )
 }
 
 export default function Sidebar({ isOpen, onClose, isCollapsed = false, onToggleCollapse }) {
@@ -91,66 +119,38 @@ export default function Sidebar({ isOpen, onClose, isCollapsed = false, onToggle
   const [company, setCompany] = useState(() => companySettingsService.getCached(user?.company_id))
   const [logoError, setLogoError] = useState(false)
   const location = useLocation()
-  const navigate = useNavigate()
   const [activeFlyout, setActiveFlyout] = useState(null)
+  const [openModules, setOpenModules] = useState(() => getSavedModules() || {})
+  const activeModule = MODULES.find(mod =>
+    mod.items?.some(item => matchPath({ path: item.to, end: false }, location.pathname))
+  )
+  const effectiveCollapsed = isCollapsed && !isOpen
 
-  // Close flyout on navigation
   useEffect(() => {
     setActiveFlyout(null)
-  }, [location.pathname])
+    if (activeModule) {
+      setOpenModules(prev => prev[activeModule.id] ? prev : { ...prev, [activeModule.id]: true })
+    }
+  }, [location.pathname, activeModule])
 
-  // Close flyout when clicking outside
+  useEffect(() => {
+    saveModules(openModules)
+  }, [openModules])
+
+  useEffect(() => {
+    if (!effectiveCollapsed) setActiveFlyout(null)
+  }, [effectiveCollapsed])
+
   useEffect(() => {
     if (!activeFlyout) return
     const handleClickOutside = (e) => {
-      if (!e.target.closest('#cya-flyout-container') && !e.target.closest('[data-flyout-trigger]')) {
+      if (!e.target.closest('#cya-flyout-container, [data-flyout-trigger]')) {
         setActiveFlyout(null)
       }
     }
     document.addEventListener('pointerdown', handleClickOutside)
     return () => document.removeEventListener('pointerdown', handleClickOutside)
   }, [activeFlyout])
-
-  // Track which modules are open in accordion (persisted so opened modules stay open across navigation)
-  const [openModules, setOpenModules] = useState(() => {
-    const p = window.location.pathname
-    const saved = getSavedModules()
-    return {
-      ventas: saved?.ventas ?? (p.startsWith('/ventas') || p.startsWith('/cotizaciones') || p === '/clientes'),
-      compras: saved?.compras ?? (p.startsWith('/compras') || p === '/proveedores'),
-      inventario: saved?.inventario ?? (p.startsWith('/productos') || p.startsWith('/categorias') || p.startsWith('/movimientos')),
-      administracion: saved?.administracion ?? (p === '/actividad-empleados' || p === '/usuarios' || p === '/notificaciones' || p === '/planes' || p === '/configuracion'),
-    }
-  })
-
-  // Whenever a module opens due to active route, keep it open and preserve existing open modules
-  useEffect(() => {
-    const p = location.pathname
-    setOpenModules(prev => {
-      const next = {
-        ...prev,
-        ventas: prev.ventas || p.startsWith('/ventas') || p.startsWith('/cotizaciones') || p === '/clientes',
-        compras: prev.compras || p.startsWith('/compras') || p === '/proveedores',
-        inventario: prev.inventario || p.startsWith('/productos') || p.startsWith('/categorias') || p.startsWith('/movimientos'),
-        administracion: prev.administracion || p === '/actividad-empleados' || p === '/usuarios' || p === '/notificaciones' || p === '/planes' || p === '/configuracion',
-      }
-      saveModules(next)
-      return next
-    })
-  }, [location.pathname])
-
-  const toggleModule = (id, e) => {
-    e?.stopPropagation?.()
-    setOpenModules(prev => {
-      const next = { ...prev, [id]: !prev[id] }
-      saveModules(next)
-      return next
-    })
-  }
-
-  const handleModuleHeaderClick = (mod, e) => {
-    toggleModule(mod.id, e)
-  }
 
   useEffect(() => {
     setLogoError(false)
@@ -197,44 +197,47 @@ export default function Sidebar({ isOpen, onClose, isCollapsed = false, onToggle
     ? 'Super Admin'
     : (isAdmin ? 'Administrador' : (user?.role === 'vendedor' ? 'Vendedor' : 'Colaborador'))
 
-  // En móvil (cuando el sidebar se abre como drawer), siempre mostrar versión completa
-  const effectiveCollapsed = isCollapsed && !isOpen
+  const toggleLabel = isCollapsed ? 'Expandir menú lateral' : 'Contraer menú lateral'
+  const modules = isPlatformAdmin ? PLATFORM_LINKS : MODULES.filter(mod => !mod.adminOnly || isAdmin)
 
   const sidebarNode = (
     <>
       {isOpen && (
         <div
           id="cya-sidebar-backdrop"
-          className="fixed inset-0 bg-black/50 backdrop-blur-xs z-50 lg:hidden animate-fade-in"
+          className="fixed inset-0 bg-black/50 backdrop-blur-[2px] z-50 lg:hidden animate-fade-in"
           onClick={onClose}
         />
       )}
       <aside
         id="cya-main-sidebar"
-        className={`fixed inset-y-0 top-0 bottom-0 left-0 z-50 flex flex-col shrink-0 bg-gradient-to-b from-[#1A5BE8] via-[#1342B2] to-[#0A266E] dark:bg-none dark:bg-[#121215] border-r border-blue-900/30 dark:border-[#27272a] text-white dark:text-zinc-100 shadow-xl lg:shadow-none transition-[width,transform] duration-300 ease-in-out ${
-          isOpen ? 'translate-x-0 w-[270px]' : '-translate-x-full lg:translate-x-0'
-        } ${isCollapsed ? 'lg:w-[76px]' : 'lg:w-[270px]'}`}
+        aria-label="Menú lateral"
+        onKeyDown={e => {
+          if (e.key !== 'Escape') return
+          if (activeFlyout) setActiveFlyout(null)
+          else if (isOpen) onClose?.()
+        }}
+        className={`fixed inset-y-0 left-0 z-50 flex flex-col w-[min(var(--sidebar-width),92vw)] bg-[#101113] border-r border-white/[0.08] text-zinc-100 shadow-2xl lg:shadow-none transition-[width,transform,visibility] duration-300 motion-reduce:transition-none [&_:focus-visible]:outline-2 [&_:focus-visible]:outline [&_:focus-visible]:outline-emerald-300 ${
+          isOpen ? 'translate-x-0' : 'invisible -translate-x-full lg:visible lg:translate-x-0'
+        } ${isCollapsed ? 'lg:w-[72px]' : 'lg:w-[var(--sidebar-width)]'}`}
       >
-
-        {/* Floating Circular Toggle Button on the sidebar border */}
         {onToggleCollapse && (
           <button
             type="button"
             onClick={onToggleCollapse}
-            className="hidden lg:flex absolute -right-3 top-5 z-[60] w-6 h-6 rounded-full bg-white dark:bg-[#18181b] border border-blue-200/80 dark:border-zinc-700 shadow-md items-center justify-center text-[#1342B2] dark:text-zinc-300 hover:text-[#1A5BE8] dark:hover:text-white hover:bg-blue-50 dark:hover:bg-zinc-800 hover:scale-110 transition-all cursor-pointer"
-            title={isCollapsed ? 'Expandir menú lateral' : 'Contraer menú lateral'}
-            aria-label={isCollapsed ? 'Expandir menú lateral' : 'Contraer menú lateral'}
+            className="hidden lg:flex absolute -right-3.5 top-6 z-20 w-7 h-7 rounded-full bg-zinc-800 border border-zinc-600/70 shadow-md items-center justify-center text-zinc-300 hover:text-white hover:bg-zinc-700 transition-colors"
+            title={toggleLabel}
+            aria-label={toggleLabel}
           >
-            {isCollapsed ? <ChevronsRight size={13} strokeWidth={2.5} /> : <ChevronsLeft size={13} strokeWidth={2.5} />}
+            {isCollapsed ? <ChevronRight size={16} /> : <ChevronLeft size={16} />}
           </button>
         )}
 
-        {/* Logo Header */}
-        <div className={`h-[68px] flex items-center ${effectiveCollapsed ? 'justify-center px-2' : 'justify-between px-4'} border-b border-white/15 dark:border-[#27272a] shrink-0 bg-transparent dark:bg-[#121215]/95 z-10`}>
+        <div className={`h-[76px] flex items-center gap-2 border-b border-white/[0.08] shrink-0 ${effectiveCollapsed ? 'justify-center' : 'justify-between px-4 lg:pr-6'}`}>
           <div className="flex items-center gap-3 min-w-0">
             <div
-              className={`h-10 w-10 rounded-xl overflow-hidden ring-2 ring-white/25 dark:ring-[#1A5BE8]/30 shrink-0 flex items-center justify-center border border-white/20 dark:border-white/10 shadow-sm ${
-                !isPlatformAdmin && !company ? 'bg-white/20 dark:bg-zinc-800 animate-pulse' : 'company-logo-badge bg-white p-1'
+              className={`h-10 w-10 rounded-xl overflow-hidden shrink-0 flex items-center justify-center ${
+                !isPlatformAdmin && !company ? 'bg-zinc-800 animate-pulse' : 'company-logo-badge bg-white p-0.5'
               }`}
               title={isPlatformAdmin ? 'CYA SaaS Platform' : (company?.name || '')}
             >
@@ -245,7 +248,7 @@ export default function Sidebar({ isOpen, onClose, isCollapsed = false, onToggle
                   className="max-h-full max-w-full w-auto h-auto object-contain"
                 />
               ) : !company ? (
-                <div className="w-5 h-5 rounded-md bg-white/30 dark:bg-zinc-700" />
+                <div className="w-5 h-5 rounded-md bg-zinc-700" />
               ) : company.logo_url && !logoError ? (
                 <img
                   src={company.logo_url}
@@ -254,7 +257,7 @@ export default function Sidebar({ isOpen, onClose, isCollapsed = false, onToggle
                   onError={() => setLogoError(true)}
                 />
               ) : (
-                <span className="font-display font-extrabold text-sm text-[#1342B2] tracking-tight">
+                <span className="font-display font-extrabold text-sm text-zinc-900 tracking-tight">
                   {(company.name || 'E').trim().split(/\s+/).map(w => w[0]).slice(0, 2).join('').toUpperCase()}
                 </span>
               )}
@@ -268,10 +271,10 @@ export default function Sidebar({ isOpen, onClose, isCollapsed = false, onToggle
                   </div>
                 ) : (
                   <>
-                    <p className="font-display font-bold text-white dark:text-zinc-100 text-[14.5px] leading-tight truncate">
+                    <p className="font-display font-bold text-zinc-50 text-[14.5px] leading-tight truncate">
                       {isPlatformAdmin ? 'CYA PLATFORM' : (company?.name || 'Mi Empresa')}
                     </p>
-                    <p className="text-[10.5px] text-blue-200 dark:text-blue-400 font-semibold uppercase tracking-wider mt-0.5 truncate">
+                    <p className="text-[11px] text-zinc-400 font-medium tracking-wide tabular-nums mt-1 truncate">
                       {isPlatformAdmin ? 'SUPER ADMIN GLOBAL' : (company?.ruc ? `RUC: ${company.ruc}` : 'ERP')}
                     </p>
                   </>
@@ -280,384 +283,155 @@ export default function Sidebar({ isOpen, onClose, isCollapsed = false, onToggle
             )}
           </div>
 
-          <button onClick={onClose} className="lg:hidden p-1.5 rounded-lg text-white/80 hover:text-white hover:bg-white/15 dark:text-zinc-400 dark:hover:text-zinc-100 dark:hover:bg-zinc-800 transition-colors cursor-pointer">
-            <X size={16} />
+          <button type="button" aria-label="Cerrar menú" onClick={onClose} className="lg:hidden shrink-0 p-2 rounded-lg text-zinc-400 hover:text-white hover:bg-white/10 transition-colors">
+            <X size={20} />
           </button>
         </div>
 
-        {/* Navigation list with hidden native scrollbar */}
-        <nav className={`flex-1 min-h-0 ${effectiveCollapsed ? 'overflow-visible' : 'overflow-y-auto'} px-2 py-3 space-y-1.5 no-scrollbar overscroll-contain z-10`}>
-          {/* Navegación Exclusiva para Super Administrador de la Plataforma */}
-          {isPlatformAdmin ? (
-            <div className="space-y-1.5 animate-fade-in">
-              <NavLink
-                to="/admin-plataforma"
-                onClick={onClose}
-                title={effectiveCollapsed ? "Panel Super Admin" : undefined}
-                className={({ isActive }) =>
-                  `group relative flex items-center transition-all duration-150 ${
-                    effectiveCollapsed
-                      ? 'justify-center mx-1 px-0 py-2.5 rounded-2xl'
-                      : 'gap-3 mx-1 px-3.5 py-2.5 rounded-full text-[13.5px]'
-                  } font-bold ${
-                    isActive
-                      ? 'bg-[#ffffff] text-[#1342B2] dark:!bg-[#1A5BE8] dark:!text-white shadow-md font-bold'
-                      : 'text-white/85 dark:text-zinc-400 hover:text-white dark:hover:text-zinc-100 hover:bg-white/10 dark:hover:bg-zinc-800/60 active:scale-[0.98]'
-                  }`
-                }
-              >
-                {({ isActive }) => (
-                  <>
-                    <ShieldAlert
-                      size={18}
-                      strokeWidth={isActive ? 2.4 : 2}
-                      className={`shrink-0 ${isActive ? 'text-[#1342B2] dark:text-white' : 'text-amber-300 dark:text-amber-400 group-hover:text-white'}`}
-                    />
-                    {!effectiveCollapsed && <span className="truncate flex-1">Panel de Plataforma</span>}
-                  </>
-                )}
-              </NavLink>
-
-              <NavLink
-                to="/perfil"
-                onClick={onClose}
-                title={effectiveCollapsed ? "Mi Perfil Master" : undefined}
-                className={({ isActive }) =>
-                  `group relative flex items-center transition-all duration-150 ${
-                    effectiveCollapsed
-                      ? 'justify-center mx-1 px-0 py-2.5 rounded-2xl'
-                      : 'gap-3 mx-1 px-3.5 py-2.5 rounded-full text-[13.5px]'
-                  } font-semibold ${
-                    isActive
-                      ? 'bg-[#ffffff] text-[#1342B2] dark:!bg-[#1A5BE8] dark:!text-white shadow-md font-bold'
-                      : 'text-white/85 dark:text-zinc-400 hover:text-white dark:hover:text-zinc-100 hover:bg-white/10 dark:hover:bg-zinc-800/60 active:scale-[0.98]'
-                  }`
-                }
-              >
-                {({ isActive }) => (
-                  <>
-                    <UserCog
-                      size={18}
-                      strokeWidth={isActive ? 2.4 : 2}
-                      className={`shrink-0 ${isActive ? 'text-[#1342B2] dark:text-white' : 'text-white/75 dark:text-zinc-400 group-hover:text-white'}`}
-                    />
-                    {!effectiveCollapsed && <span className="truncate flex-1">Mi Cuenta Master</span>}
-                  </>
-                )}
-              </NavLink>
-            </div>
-          ) : (
-            MODULES.map((mod) => {
-              if (mod.adminOnly && !isAdmin) return null
-
-              // Single item (Dashboard)
-              if (mod.type === 'single') {
-                return (
-                  <NavLink
-                    key={mod.to}
-                    to={mod.to}
-                    end={mod.end}
-                    onClick={onClose}
-                    title={effectiveCollapsed ? mod.label : undefined}
-                    className={({ isActive }) =>
-                      `group relative flex items-center transition-all duration-150 ${
-                        effectiveCollapsed
-                          ? 'justify-center mx-1 px-0 py-2.5 rounded-2xl'
-                          : 'gap-3 mx-1 px-3.5 py-2.5 rounded-full text-[13.5px]'
-                      } font-semibold ${
-                        isActive
-                          ? 'bg-[#ffffff] text-[#1342B2] dark:!bg-[#1A5BE8] dark:!text-white shadow-md font-bold'
-                          : 'text-white/85 dark:text-zinc-400 hover:text-white dark:hover:text-zinc-100 hover:bg-white/10 dark:hover:bg-zinc-800/60 active:scale-[0.98]'
-                      }`
-                    }
-                  >
-                    {({ isActive }) => {
-                      const Icon = mod.icon
-                      return (
-                        <>
-                          <Icon
-                            size={18}
-                            strokeWidth={isActive ? 2.4 : 2}
-                            className={`shrink-0 ${isActive ? 'text-[#1342B2] dark:text-white' : 'text-white/80 dark:text-zinc-400 group-hover:text-white dark:group-hover:text-zinc-100'}`}
-                          />
-                          {!effectiveCollapsed && <span className="truncate flex-1">{mod.label}</span>}
-                        </>
-                      )
-                    }}
-                  </NavLink>
-                )
-              }
-
-              // Accordion module (VENTAS, COMPRAS, INVENTARIO, ADMINISTRACIÓN)
-              const isOpenModule = !!openModules[mod.id]
-              const isChildActive = mod.items.some(it => location.pathname === it.to || location.pathname.startsWith(it.to + '/'))
-
-              if (effectiveCollapsed) {
-                const Icon = mod.icon
-                const isOpenFlyout = activeFlyout === mod.id
-                const isNearBottom = mod.id === 'administracion'
-
-                return (
-                  <div
-                    key={mod.id}
-                    className="relative"
-                    onMouseEnter={() => setActiveFlyout(mod.id)}
-                    onMouseLeave={() => setActiveFlyout((curr) => (curr === mod.id ? null : curr))}
-                  >
-                    <button
-                      type="button"
-                      data-flyout-trigger={mod.id}
-                      onClick={(e) => {
-                        e.stopPropagation()
-                        setActiveFlyout((curr) => (curr === mod.id ? null : mod.id))
-                      }}
-                      className={`w-full flex items-center justify-center py-2.5 rounded-2xl transition-all cursor-pointer ${
-                        isChildActive
-                          ? 'bg-[#ffffff] text-[#1342B2] dark:!bg-[#1A5BE8] dark:!text-white shadow-md font-bold'
-                          : isOpenFlyout
-                          ? 'bg-white/20 text-white dark:bg-zinc-800 dark:text-white ring-2 ring-white/40 dark:ring-blue-500/50'
-                          : 'text-white/80 dark:text-zinc-400 hover:text-white hover:bg-white/10 dark:hover:bg-zinc-800/60'
-                      }`}
-                      title={!isOpenFlyout ? mod.label : undefined}
-                      aria-expanded={isOpenFlyout}
-                      aria-haspopup="true"
-                    >
-                      <Icon size={18} strokeWidth={isChildActive || isOpenFlyout ? 2.3 : 1.9} />
-                    </button>
-
-                    {/* Flyout Popover with the module's sections */}
-                    {isOpenFlyout && (
-                      <div
-                        id="cya-flyout-container"
-                        onClick={(e) => e.stopPropagation()}
-                        className={`absolute left-full ${
-                          isNearBottom ? 'bottom-0' : 'top-0'
-                        } ml-3 w-56 bg-white dark:bg-[#18181b] border border-slate-200 dark:border-[#27272a] rounded-2xl shadow-2xl shadow-slate-900/10 dark:shadow-black/80 p-2 z-[999] animate-fade-in backdrop-blur-xl`}
-                        style={{ filter: 'drop-shadow(0 12px 28px rgba(0, 0, 0, 0.15))' }}
-                      >
-                        {/* Invisible bridge to prevent cursor gap drop */}
-                        <div className="absolute -left-3 top-0 bottom-0 w-3" />
-
-                        {/* Triangular pointer arrow */}
-                        <div
-                          className={`absolute -left-1.5 ${
-                            isNearBottom ? 'bottom-4' : 'top-4'
-                          } w-3 h-3 bg-white dark:bg-[#18181b] border-l border-b border-slate-200 dark:border-[#27272a] rotate-45 transform`}
-                        />
-
-                        {/* Module Header */}
-                        <div className="px-3 py-1.5 border-b border-slate-100 dark:border-zinc-800/80 mb-1 flex items-center justify-between">
-                          <span className="text-[11px] font-extrabold uppercase tracking-wider text-slate-700 dark:text-zinc-300">
-                            {mod.label}
-                          </span>
-                          <span className="text-[10px] text-slate-400 dark:text-zinc-500 font-mono">
-                            {mod.items.length} {mod.items.length === 1 ? 'sección' : 'secciones'}
-                          </span>
-                        </div>
-
-                        {/* List of sections */}
-                        <div className="space-y-0.5">
-                          {mod.items.map((sub) => {
-                            const SubIcon = sub.icon
-                            const isSubActive =
-                              location.pathname === sub.to ||
-                              location.pathname.startsWith(sub.to + '/')
-
-                            return (
-                              <NavLink
-                                key={sub.to}
-                                to={sub.to}
-                                end={sub.end}
-                                onClick={() => {
-                                  setActiveFlyout(null)
-                                  onClose?.()
-                                }}
-                                className={`flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-semibold transition-all ${
-                                  isSubActive
-                                    ? 'bg-slate-900 text-white dark:bg-white dark:text-slate-900 font-bold shadow-xs'
-                                    : 'text-slate-700 dark:text-zinc-300 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-zinc-800'
-                                }`}
-                              >
-                                <SubIcon
-                                  size={15}
-                                  strokeWidth={isSubActive ? 2.3 : 1.9}
-                                  className={`shrink-0 ${
-                                    isSubActive ? 'text-white' : 'text-blue-600 dark:text-blue-400'
-                                  }`}
-                                />
-                                <span className="truncate flex-1">{sub.label}</span>
-                                {isSubActive && (
-                                  <span className="w-1.5 h-1.5 rounded-full bg-white shrink-0" />
-                                )}
-                              </NavLink>
-                            )
-                          })}
-                        </div>
-                      </div>
-                    )}
-                  </div>
-                )
-              }
-
-              const Icon = mod.icon
+        <nav
+          aria-label="Navegación principal"
+          className={`flex-1 min-h-0 flex flex-col py-3 overscroll-contain ${effectiveCollapsed ? 'overflow-visible gap-2 px-3' : 'overflow-y-auto gap-3 px-4'}`}
+        >
+          {modules.map(mod => {
+            if (!mod.items) {
               return (
-                <div key={mod.id} className="space-y-0.5">
-                  {/* Category Header Row */}
+                <SidebarLink
+                  key={mod.to}
+                  item={mod}
+                  primary
+                  collapsed={effectiveCollapsed}
+                  onClick={onClose}
+                />
+              )
+            }
+
+            const Icon = mod.icon
+            const isActive = activeModule === mod
+            const expanded = effectiveCollapsed ? activeFlyout === mod.id : !!openModules[mod.id]
+            const sectionLabel = (
+              <span className="text-[10.5px] uppercase tracking-[0.14em] font-bold">
+                {mod.label}
+              </span>
+            )
+            const links = mod.items.map(item => (
+              <SidebarLink
+                key={item.to}
+                item={item}
+                onClick={() => {
+                  setActiveFlyout(null)
+                  onClose?.()
+                }}
+              />
+            ))
+
+            if (effectiveCollapsed) {
+              return (
+                <div
+                  key={mod.id}
+                  className="relative"
+                  onPointerEnter={e => {
+                    if (e.pointerType === 'mouse') setActiveFlyout(mod.id)
+                  }}
+                  onPointerLeave={e => {
+                    if (e.pointerType === 'mouse' && !e.currentTarget.matches(':focus-within')) setActiveFlyout(null)
+                  }}
+                  onBlur={e => {
+                    if (!e.currentTarget.contains(e.relatedTarget)) setActiveFlyout(null)
+                  }}
+                >
                   <button
                     type="button"
-                    onClick={() => toggleModule(mod.id)}
-                    className={`w-full group flex items-center justify-between mx-1 px-3 py-2 rounded-xl text-left transition-all duration-150 select-none cursor-pointer ${
-                      isChildActive
-                        ? 'text-white dark:text-blue-400 font-extrabold bg-white/10 dark:bg-zinc-800/60'
-                        : 'text-white/80 dark:text-zinc-400 hover:text-white dark:hover:text-zinc-100 hover:bg-white/10 dark:hover:bg-zinc-800/40'
-                    }`}
+                    data-flyout-trigger={mod.id}
+                    onClick={() => setActiveFlyout(mod.id)}
+                    className={`${navRow} justify-center w-full h-11 ${isActive ? activeRow : expanded ? 'bg-white/10 text-white' : idleRow}`}
+                    aria-label={mod.label}
+                    aria-expanded={expanded}
                   >
-                    <div className="flex items-center gap-2.5 min-w-0">
-                      <Icon
-                        size={16}
-                        strokeWidth={2.2}
-                        className={`shrink-0 transition-colors ${
-                          isChildActive
-                            ? 'text-white dark:text-blue-400'
-                            : 'text-white/75 dark:text-zinc-400 group-hover:text-white dark:group-hover:text-zinc-100'
-                        }`}
-                      />
-                      <span className="text-[11.5px] font-bold uppercase tracking-wider truncate">
-                        {mod.label}
-                      </span>
-                    </div>
-
-                    {/* Chevron indicator: Up when open, Down when closed */}
-                    <span className="p-0.5 text-white/70 dark:text-zinc-500 group-hover:text-white dark:group-hover:text-zinc-200 transition-colors shrink-0">
-                      {isOpenModule ? (
-                        <ChevronUp size={14} strokeWidth={2.5} />
-                      ) : (
-                        <ChevronDown size={14} strokeWidth={2.5} />
-                      )}
-                    </span>
+                    <Icon size={19} />
                   </button>
-
-                  {/* Submenu items with vertical hierarchy tree branch line */}
-                  {isOpenModule && (
-                    <div className="relative ml-5 pl-3.5 my-1 space-y-1 border-l border-white/20 dark:border-zinc-800 animate-fade-in">
-                      {mod.items.map((sub) => {
-                        const SubIcon = sub.icon
-                        return (
-                          <NavLink
-                            key={sub.to}
-                            to={sub.to}
-                            end={sub.end}
-                            onClick={onClose}
-                            className={({ isActive }) =>
-                              `group flex items-center gap-2.5 px-3.5 py-2 rounded-full text-[13px] font-medium transition-all ${
-                                isActive
-                                  ? 'bg-[#ffffff] text-[#1342B2] dark:!bg-[#1A5BE8] dark:!text-white font-bold shadow-md'
-                                  : 'text-white/85 dark:text-zinc-300 hover:text-white hover:bg-white/10 dark:hover:bg-zinc-800/60'
-                              }`
-                            }
-                          >
-                            {({ isActive }) => (
-                              <>
-                                <SubIcon
-                                  size={16}
-                                  strokeWidth={isActive ? 2.3 : 1.9}
-                                  className={`shrink-0 transition-colors ${
-                                    isActive
-                                      ? 'text-[#1342B2] dark:text-white'
-                                      : 'text-white/75 dark:text-zinc-400 group-hover:text-white'
-                                  }`}
-                                />
-                                <span className="truncate flex-1">{sub.label}</span>
-                              </>
-                            )}
-                          </NavLink>
-                        )
-                      })}
+                  {expanded && (
+                    <div
+                      id="cya-flyout-container"
+                      className={`absolute left-full pl-5 z-20 animate-fade-in ${mod.id === 'administracion' ? 'bottom-0' : 'top-0'}`}
+                    >
+                      <div className="w-60 p-2 rounded-2xl bg-[#191a1d] border border-white/10 shadow-2xl">
+                        <div className="px-3 py-1.5 mb-1 text-zinc-400">{sectionLabel}</div>
+                        {links}
+                      </div>
                     </div>
                   )}
                 </div>
               )
-            })
-          )}
+            }
 
-          {/* Help Support Card */}
-          {!effectiveCollapsed && (
-            <div className="mx-2 mt-4 mb-2 p-3.5 rounded-2xl bg-white/10 dark:bg-zinc-900/90 backdrop-blur-md border border-white/15 dark:border-zinc-800 text-center relative overflow-hidden shadow-lg dark:shadow-black/40 z-10">
-              <div className="w-11 h-11 mx-auto rounded-full bg-white/15 dark:bg-[#1A5BE8] flex items-center justify-center text-white shadow-sm ring-4 ring-white/10 dark:ring-blue-500/20">
-                <Headphones size={20} strokeWidth={2.3} />
+            return (
+              <div key={mod.id} className="shrink-0">
+                <button
+                  type="button"
+                  aria-expanded={expanded}
+                  onClick={() => setOpenModules(prev => ({ ...prev, [mod.id]: !prev[mod.id] }))}
+                  className={`flex items-center gap-3 w-full px-3 h-10 lg:h-8 rounded-lg transition-colors hover:bg-white/[0.04] hover:text-white ${
+                    isActive ? 'text-emerald-300' : 'text-zinc-400'
+                  }`}
+                >
+                  {sectionLabel}
+                  <span className="h-px flex-1 bg-white/[0.08]" />
+                  <ChevronDown size={14} className={`transition-transform ${expanded ? '' : '-rotate-90'}`} />
+                </button>
+                {expanded && <div className="animate-fade-in">{links}</div>}
               </div>
-              <p className="text-[13px] font-bold text-white dark:text-zinc-100 mt-2 leading-tight">¿Necesitas ayuda?</p>
-              <p className="text-[11px] text-blue-100/85 dark:text-zinc-400 mt-0.5">Contáctanos en soporte</p>
-              <a
-                href="https://wa.me/51940557521?text=Hola,%20necesito%20soporte%20con%20el%20sistema%20ERP"
-                target="_blank"
-                rel="noreferrer"
-                className="mt-3 w-full py-2.5 px-4 rounded-xl bg-[#ffffff] hover:bg-blue-50 dark:!bg-[#1A5BE8] dark:hover:!bg-[#1650D1] active:scale-[0.98] text-[#1342B2] dark:!text-white font-bold text-xs flex items-center justify-center gap-1.5 shadow-md transition-all cursor-pointer"
-              >
-                <span>Soporte en línea</span>
-                <span className="text-sm">→</span>
-              </a>
-            </div>
-          )}
+            )
+          })}
+
+          <div className="mt-auto pt-2">
+            <a
+              href="https://wa.me/51940557521?text=Hola,%20necesito%20soporte%20con%20el%20sistema%20ERP"
+              target="_blank"
+              rel="noreferrer"
+              title="Soporte en línea"
+              aria-label="Soporte en línea"
+              className={`${navRow} ${idleRow} h-11 text-sm font-medium ${effectiveCollapsed ? 'justify-center' : 'px-3'}`}
+            >
+              <Headphones size={18} className="text-zinc-400 group-hover:text-emerald-300" />
+              {!effectiveCollapsed && (
+                <>
+                  Soporte en línea
+                  <ArrowUpRight size={15} className="ml-auto text-zinc-400" />
+                </>
+              )}
+            </a>
+          </div>
         </nav>
 
-        {/* Footer - User Profile */}
-        <div className={`border-t border-white/15 dark:border-[#27272a] shrink-0 ${effectiveCollapsed ? 'p-2 flex flex-col items-center gap-2' : 'p-3'} bg-black/15 dark:bg-[#121215] backdrop-blur-sm z-10`}>
-          {effectiveCollapsed ? (
-            <>
-              <NavLink
-                to="/perfil"
-                onClick={onClose}
-                className="relative w-10 h-10 rounded-full flex items-center justify-center bg-white/20 dark:bg-[#1A5BE8] border border-white/25 dark:border-blue-500/30 text-white font-bold text-xs shadow-xs hover:scale-105 transition-transform"
-                title={`${displayName} (${user?.email || ''})`}
-              >
-                <span className="text-white font-bold text-xs">{userInitials}</span>
-                <span className="absolute bottom-0 right-0 w-2.5 h-2.5 rounded-full bg-emerald-400 ring-2 ring-[#0A266E] dark:ring-[#121215]" />
-              </NavLink>
-
-              <button
-                type="button"
-                onClick={handleLogout}
-                title="Cerrar sesión"
-                className="w-10 h-10 rounded-xl bg-white/10 hover:bg-red-500/25 text-white/85 hover:text-white border border-white/15 dark:border-transparent dark:bg-zinc-800/70 dark:hover:bg-red-500/20 dark:text-zinc-400 dark:hover:text-red-400 flex items-center justify-center transition-all cursor-pointer"
-              >
-                <LogOut size={16} />
-              </button>
-            </>
-          ) : (
-            <div className="flex items-center gap-2.5">
-              <NavLink
-                to="/perfil"
-                onClick={onClose}
-                className="flex items-center gap-2.5 min-w-0 flex-1 group cursor-pointer"
-                title="Ver Mi Perfil"
-              >
-                <div className="relative w-9 h-9 rounded-full flex items-center justify-center bg-white/20 dark:bg-[#1A5BE8] border border-white/25 dark:border-blue-500/30 text-white font-bold text-xs shrink-0 shadow-xs">
-                  <span className="text-white font-bold text-xs">{userInitials}</span>
-                  <span className="absolute bottom-0 right-0 w-2.5 h-2.5 rounded-full bg-emerald-400 ring-2 ring-[#0A266E] dark:ring-[#121215]" />
-                </div>
-                <div className="min-w-0 flex-1">
-                  <p className="text-xs font-bold text-white dark:text-zinc-100 truncate group-hover:text-blue-200 dark:group-hover:text-blue-400 transition-colors">
-                    {displayName}
-                  </p>
-                  <p className="text-[11px] text-blue-200/85 dark:text-zinc-400 truncate">
-                    {userRole}
-                  </p>
-                </div>
-              </NavLink>
-
-              <button
-                type="button"
-                onClick={handleLogout}
-                title="Cerrar sesión"
-                className="p-2 rounded-xl text-white/85 hover:text-white bg-white/10 hover:bg-red-500/25 border border-white/15 dark:border-transparent dark:bg-zinc-800/70 dark:text-zinc-400 dark:hover:text-red-400 dark:hover:bg-red-500/20 active:scale-95 transition-all cursor-pointer shrink-0"
-              >
-                <LogOut size={15} strokeWidth={2.2} />
-              </button>
-            </div>
-          )}
+        <div className={`flex shrink-0 items-center gap-2 border-t border-white/[0.08] bg-black/20 p-3 ${effectiveCollapsed ? 'flex-col' : ''}`}>
+          <NavLink
+            to="/perfil"
+            onClick={onClose}
+            aria-label={`Ver perfil de ${displayName}`}
+            title={effectiveCollapsed ? displayName : 'Ver mi perfil'}
+            className={`flex items-center gap-3 min-w-0 p-1 rounded-xl hover:bg-white/[0.06] transition-colors ${effectiveCollapsed ? '' : 'flex-1'}`}
+          >
+            <span className="relative w-9 h-9 rounded-full flex items-center justify-center shrink-0 bg-emerald-100 text-emerald-950 font-bold text-xs">
+              {userInitials}
+              <span className="absolute bottom-0 right-0 w-2.5 h-2.5 rounded-full bg-emerald-400 ring-2 ring-[#101113]" />
+            </span>
+            {!effectiveCollapsed && (
+              <div className="min-w-0">
+                <p className="text-sm font-semibold text-zinc-100 truncate">{displayName}</p>
+                <p className="text-xs text-zinc-400 truncate">{userRole}</p>
+              </div>
+            )}
+          </NavLink>
+          <button
+            type="button"
+            onClick={handleLogout}
+            title="Cerrar sesión"
+            aria-label="Cerrar sesión"
+            className="shrink-0 p-2.5 rounded-lg text-zinc-400 hover:bg-red-400/10 hover:text-red-300 transition-colors"
+          >
+            <LogOut size={17} />
+          </button>
         </div>
-
       </aside>
     </>
   )

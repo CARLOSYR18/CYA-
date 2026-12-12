@@ -1,0 +1,224 @@
+/* Shared workspace layout. Size the content independently of the collapsible navigation. */
+.erp-main {
+  max-width: 1650px;
+  padding: 24px clamp(14px, 2.2vw, 36px) 0;
+  margin-inline: auto;
+}
+.erp-topbar {
+  background: var(--surface);
+  color: var(--muted);
+  border-color: var(--line);
+  padding-inline: clamp(12px, 2.2vw, 36px);
+}
+.erp-topbar [aria-current] { font-weight: 600; color: var(--text) }
+.erp-topbar nav a { max-width: 18vw }
+.erp-topbar > div:last-child > button,
+.erp-topbar > div:last-child > div > button {
+  background: transparent;
+  border-color: transparent;
+  border-radius: 8px;
+  padding: 7px;
+}
+.erp-topbar > div:last-child button:hover { background-color: var(--soft) }
+.erp-topbar button > div.h-8 { border-radius: 50% }
+.erp-topbar button > div.h-8 + div, .erp-topbar button > div.h-8 ~ svg { display: none }
+.module-page { container: dashboard / inline-size }
+.module-page > :not(.fixed, .absolute, .hidden, [hidden], style) ~ :not(.fixed, .absolute, [hidden], style) { margin-top: 18px }
+.module-form > :not(.fixed) ~ :not(.fixed) { margin-top: 16px }
+.module-heading, .module-intro, .module-row, .module-back, .module-shortcuts button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.module-heading, .module-row { justify-content: space-between; flex-wrap: wrap }
+.module-heading { gap: 16px; padding-bottom: 3px }
+.module-intro { gap: 14px; min-width: 0 }
+.module-intro h1 {
+  font-size: 26px;
+  font-weight: 650;
+  line-height: 1.25;
+  letter-spacing: -.04em;
+  overflow-wrap: anywhere;
+}
+.module-intro p { color: var(--muted); font-size: 13px; margin-top: 5px }
+.module-actions { flex-wrap: wrap; gap: 8px; align-items: center; max-width: 100% }
+.module-back, .module-button, .module-row select {
+  justify-content: center;
+  align-items: center;
+  gap: 7px;
+  padding: 0 13px;
+  min-height: 38px;
+  font-size: 13px;
+  font-weight: 550;
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  box-shadow: 0 1px 2px #112a3709;
+  transition: background .16s, border-color .16s, color .16s;
+}
+.module-button svg { height: 16px; width: 16px }
+.module-back { padding: 0; width: 38px; flex-shrink: 0 }
+.module-button:enabled:hover, .module-back:hover { border-color: var(--curve); color: var(--accent) }
+.module-button:disabled, .module-shortcuts button:disabled { opacity: .55; cursor: not-allowed }
+.module-button.module-primary { color: white; background: #08796b; border-color: #086f62 }
+.module-button.module-primary:enabled:hover { color: white; background: #086457 }
+.module-primary kbd { background: #ffffff20 }
+.module-period { padding-top: 0 }
+.module-period > div:first-child { border-radius: 11px; box-shadow: none; background: #161d22 }
+.module-period button { border-radius: 8px }
+.module-page .db-metric strong.metric-long { font-size: clamp(15px, 9cqw, 21px); line-height: 1.35; letter-spacing: -.025em }
+.module-insights { display: grid; grid-template-columns: minmax(0, 1.45fr) minmax(0, 1.18fr) minmax(216px, .87fr); gap: 16px }
+.module-panel, .module-page .module-surface {
+  min-width: 0;
+  background-color: var(--surface);
+  border: 1px solid var(--line);
+  box-shadow: 0 2px 4px #1b293a08;
+  border-radius: 14px;
+}
+.module-panel { padding: var(--space); display: flex; flex-direction: column }
+.module-panel h2, .module-surface :is(h2, h3).uppercase {
+  font-size: 15px;
+  font-weight: 650;
+  letter-spacing: -.02em;
+  line-height: 1.35;
+  text-transform: none;
+  color: var(--text);
+}
+.module-row select { min-height: 32px; padding: 0 8px; font-size: 12px; cursor: pointer; max-width: 100% }
+.module-trend strong { font-size: 21px; font-weight: 650; margin: 8px 0; letter-spacing: -.03em; overflow-wrap: anywhere }
+.module-chart { min-width: 0; margin-top: auto }
+.module-empty { margin: auto; padding-block: 28px; text-align: center; color: var(--muted) }
+.module-bar { display: flex; height: 10px; background: var(--soft); border-radius: 4px; overflow: hidden; margin: 22px 0 14px }
+.module-breakdown li {
+  display: grid;
+  grid-template-columns: 9px minmax(0, 1fr) minmax(0, auto) 35px;
+  gap: 8px;
+  align-items: center;
+  padding-block: 7px;
+  font-size: 12px;
+}
+.module-breakdown li i { height: 9px; border-radius: 3px }
+.module-breakdown li span { overflow-wrap: anywhere }
+.module-breakdown li b { font-weight: 600; text-align: right; overflow-wrap: anywhere }
+.module-breakdown li small { font-size: 11.5px; color: var(--muted); text-align: right }
+.module-shortcuts > div { margin-top: 12px }
+.module-shortcuts button {
+  width: 100%;
+  color: var(--text);
+  padding: 13px 2px;
+  border-bottom: 1px solid var(--line);
+  font-weight: 500;
+  text-align: left;
+}
+.module-shortcuts button:last-child { border: none }
+.module-shortcuts svg { color: var(--muted); flex-shrink: 0 }
+.module-shortcuts button:enabled:hover, .module-shortcuts button:hover svg { color: var(--accent) }
+.module-page :is(input:not([type]), input:is([type=text], [type=search], [type=email], [type=number], [type=date], [type=tel], [type=password]), textarea, select):not(.border-0):is(.border, .field) {
+  border-radius: 8px;
+  font-size: 13px;
+  box-shadow: none;
+}
+.module-page :is(input, textarea, select):focus, .module-page button:focus-visible {
+  outline: 2px solid var(--curve);
+  outline-offset: 1px;
+}
+.module-form label:not([class*=cursor]) {
+  font-size: 12px;
+  letter-spacing: normal;
+  font-weight: 550;
+  text-transform: none;
+}
+.module-form .module-surface > div:first-child:has(> h2, > h3) { margin-bottom: 14px }
+.module-page .module-surface table { font-variant-numeric: tabular-nums }
+.module-page table thead th {
+  font-size: 12px;
+  font-weight: 550;
+  letter-spacing: 0;
+  text-transform: none;
+  padding-block: 12px;
+  background: var(--soft);
+  color: var(--muted);
+}
+.module-page table tbody td { font-size: 13px; padding-block: 13px; border-color: var(--line) }
+.module-page table tbody tr:hover { background: var(--soft) }
+.module-page table .font-mono:not(code, kbd) { font-family: inherit; font-variant-numeric: tabular-nums }
+.module-page table td :is(.font-mono, .font-semibold).truncate { white-space: normal; overflow-wrap: anywhere }
+.module-page .module-surface :is(input, textarea)::placeholder { color: var(--muted); opacity: .84 }
+.module-page .module-surface button.rounded-xl { border-radius: 8px }
+.module-form .module-surface :is(input.w-full.border, select.w-full.border) { min-height: 38px }
+
+@container dashboard (max-width: 1020px) {
+  .module-insights { grid-template-columns: repeat(2, minmax(0, 1fr)) }
+  .module-shortcuts { grid-column: 1/-1 }
+  .module-shortcuts > div { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px 16px }
+  .module-shortcuts button { border: 0; padding: 9px; background: var(--soft); border-radius: 8px }
+}
+@container dashboard (max-width: 920px) {
+  .module-intro h1 { font-size: 23px }
+  .module-page:not(.module-form) > .grid.lg\:grid-cols-12 { grid-template-columns: minmax(0, 1fr) }
+  .module-page:not(.module-form) > .grid.lg\:grid-cols-12 > div { grid-column: 1/-1 }
+}
+@container dashboard (max-width: 660px) {
+  .module-insights { grid-template-columns: minmax(0, 1fr); gap: 12px }
+  .module-heading { gap: 12px }
+  .module-intro p { font-size: 12px }
+  .module-actions { width: 100%; gap: 6px }
+  .module-actions .module-button { padding: 0 10px; font-size: 12px; min-height: 40px }
+  .module-actions .module-primary { flex: 1 0 auto }
+  .module-shortcuts > div { gap: 7px }
+  .module-shortcuts button { font-size: 12px; gap: 6px }
+  .module-shortcuts button svg:last-child { display: none }
+  .module-page .module-surface { border-radius: 12px }
+  .module-form .module-intro p { display: none }
+}
+@media (max-width: 639px) {
+  .erp-main { padding-top: 17px }
+  .erp-topbar > div:last-child { gap: 1px }
+  .erp-topbar > div:last-child > .w-px { display: none }
+}
+
+.account-layout {
+  min-height: 100vh;
+  min-height: 100dvh;
+  display: grid;
+  grid-template-columns: minmax(0, 43%) minmax(0, 1fr);
+  background: #fff;
+}
+.account-brand {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: clamp(36px, 5vw, 88px);
+  gap: 64px;
+  color: white;
+  background: linear-gradient(180deg, #0e1c22ab, #11232c33 38%, #091716f5), url('/login-bg.jpg') center / cover #101113;
+}
+.account-logo { display: flex; align-items: center; gap: 12px; font-size: 21px; font-weight: 700; letter-spacing: -.04em }
+.account-logo img { border-radius: 12px; background: #fff }
+.account-logo strong, .account-copy p { color: #7ce9cb }
+.account-copy { max-width: 490px }
+.account-copy p { font-size: 13px; font-weight: 600; margin-bottom: 14px }
+.account-copy h2 { font-size: clamp(30px, 3vw, 54px); font-weight: 600; line-height: 1.13; letter-spacing: -.04em }
+.account-main {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 40px 24px;
+  gap: 22px;
+}
+.account-form { width: min(100%, 410px) }
+.account-form h1 { font: 650 27px/1.25 Inter, sans-serif; letter-spacing: -.04em }
+.account-form :is(label, button, input, a) { font-size: 13px; letter-spacing: normal }
+.account-form input:not([type=checkbox], [type=file]) { border-radius: 9px; height: 44px }
+.account-form button.h-11 { box-shadow: 0 1px 2px #10111315; font-weight: 600; font-size: 14px }
+.account-demo { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 6px; padding-top: 16px; border-top: 1px solid #e1e6eb; width: min(100%, 410px) }
+@media (max-width: 800px) {
+  .account-layout { grid-template-columns: 1fr; grid-template-rows: auto 1fr }
+  .account-brand { padding: 16px 24px; background: #101113 }
+  .account-logo { font-size: 18px }
+  .account-logo img { width: 36px; height: 36px }
+  .account-copy { display: none }
+  .account-main { padding: 30px 20px }
+}

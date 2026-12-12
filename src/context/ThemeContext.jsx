@@ -1,17 +1,23 @@
 import { createContext, useContext, useEffect, useState } from 'react'
+import { useAuth } from './AuthContext'
 
 const ThemeContext = createContext()
 
 export function ThemeProvider({ children }) {
-  const [theme, setTheme] = useState(() => {
+  const { user } = useAuth()
+  const key = user ? 'theme:' + user.id : 'theme'
+  const [choice, setChoice] = useState(null)
+  function readTheme() {
     try {
-      const saved = localStorage.getItem('theme')
+      const saved = localStorage.getItem(key)
       if (saved === 'dark' || saved === 'light') return saved
       return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'
     } catch {
       return 'light'
     }
-  })
+  }
+  const theme = choice?.key === key ? choice.theme : readTheme()
+  const setTheme = value => setChoice({ key, theme: typeof value === 'function' ? value(theme) : value })
 
   useEffect(() => {
     const root = document.documentElement
@@ -21,11 +27,11 @@ export function ThemeProvider({ children }) {
       root.classList.remove('dark')
     }
     try {
-      localStorage.setItem('theme', theme)
+      localStorage.setItem(key, theme)
     } catch (e) {
       console.warn('No se pudo guardar tema en localStorage:', e)
     }
-  }, [theme])
+  }, [key, theme])
 
   const toggleTheme = () => {
     setTheme(prev => (prev === 'dark' ? 'light' : 'dark'))

@@ -1,12 +1,12 @@
+import { getAccountScope, requireCompany } from '../lib/companyContext'
+import {
+  Building2, User, Phone, Mail, MapPin, FileText, Check, AlertCircle, DollarSign, ShieldCheck,
+  CreditCard, Clock, Tag, CheckCircle
+} from 'lucide-react'
+import { readContactNotes, saveContact } from '../utils/contactDetails'
+import ModuleHeader from '../components/ui/ModuleHeader'
 import { useState, useEffect, useMemo, useCallback } from 'react'
 import { useNavigate, useParams, Link } from 'react-router-dom'
-import {
-  ArrowLeft, Building2, User, Phone, Mail, MapPin, FileText,
-  Check, AlertCircle, ShoppingBag, DollarSign,
-  ShieldCheck, Eye, MessageCircle, Copy, ExternalLink,
-  CreditCard, Truck, Clock, CheckCircle2, Home, X,
-  Search, Tag, CheckCircle, HelpCircle, Briefcase
-} from 'lucide-react'
 import AppLayout from '../components/layout/AppLayout'
 import CustomSelect from '../components/ui/CustomSelect'
 import { useFormLeaveGuard } from '../hooks/useFormLeaveGuard'
@@ -18,12 +18,12 @@ const fmt = (n) =>
   `S/ ${(Number(n) || 0).toLocaleString('es-PE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
 
 const AVATAR_PALETTES = [
-  { bg: 'from-blue-600 to-indigo-700', text: 'text-white' },
+  { bg: 'from-teal-600 to-teal-700', text: 'text-white' },
   { bg: 'from-emerald-600 to-teal-700', text: 'text-white' },
   { bg: 'from-violet-600 to-purple-700', text: 'text-white' },
   { bg: 'from-amber-500 to-orange-600', text: 'text-white' },
   { bg: 'from-rose-500 to-pink-600', text: 'text-white' },
-  { bg: 'from-cyan-600 to-blue-600', text: 'text-white' },
+  { bg: 'from-cyan-600 to-teal-600', text: 'text-white' },
 ]
 
 const getInitials = (name = '') => {
@@ -36,6 +36,7 @@ const getInitials = (name = '') => {
 const cleanPhone = (phone = '') => phone.replace(/\D/g, '')
 
 export default function NewSupplier() {
+  const formAccount = getAccountScope()
   const navigate = useNavigate()
   const { id } = useParams()
   const isEditing = Boolean(id)
@@ -125,7 +126,12 @@ export default function NewSupplier() {
           setEmail(current.email || '')
           setPhone(current.phone || '')
           setAddress(current.address || '')
-          setNotes(current.notes || '')
+          const details = readContactNotes(current.notes)
+          setNotes(details.notes)
+          setSupplierType(details.fields.Tipo || 'DISTRIBUIDOR')
+          setCurrency(details.fields.Moneda || 'PEN')
+          setCreditTerms((details.fields.Condición || 'CONTADO').replace(' ', '_'))
+          setCreditLimit(details.limit)
 
           if (current.ruc && current.ruc.length === 11) {
             setSunatStatus('valid')
@@ -207,11 +213,8 @@ export default function NewSupplier() {
         notes: finalNotes || null
       }
 
-      if (isEditing) {
-        await suppliersService.update(id, payload)
-      } else {
-        await suppliersService.create(payload)
-      }
+      requireCompany(formAccount)
+      await saveContact(suppliersService, id, payload, message => window.confirm(message))
 
       setProcessingStep(3) // 100%
       await new Promise((r) => setTimeout(r, 450))
@@ -247,53 +250,15 @@ export default function NewSupplier() {
   }, [handleSubmit, isProcessing, requestLeave])
 
   return (
-    <AppLayout title={isEditing ? 'Editar Proveedor' : 'Nuevo Proveedor'}>
-      <div className="max-w-[1440px] mx-auto space-y-4 pb-32 sm:pb-40 animate-fade-in">
+    <AppLayout title={isEditing ? 'Editar proveedor' : 'Nuevo proveedor'}>
+      <div className="module-page module-form mx-auto pb-32 sm:pb-40">
 
-        {/* ═════════════════════════════════════════════════════════
-            0. TOP BAR (COMPACT EXECUTIVE HEADER & BREADCRUMB)
-           ═════════════════════════════════════════════════════════ */}
-        <div className="bg-white dark:bg-[#141417] rounded-xl border border-slate-200/90 dark:border-zinc-800/90 p-3.5 sm:p-4 shadow-2xs flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div className="flex items-center gap-3">
+        <ModuleHeader title={isEditing ? 'Editar proveedor' : 'Nuevo proveedor'} description="Datos comerciales y de contacto." onBack={() => requestLeave('/proveedores')}>
+          <div className="module-actions flex">
             <button
               type="button"
               onClick={() => requestLeave('/proveedores')}
-              className="w-9 h-9 rounded-xl bg-slate-50 hover:bg-slate-100 dark:bg-zinc-800 dark:hover:bg-zinc-700 border border-slate-200/80 dark:border-zinc-700 text-slate-600 dark:text-zinc-200 flex items-center justify-center transition-colors cursor-pointer shrink-0 shadow-2xs"
-              title="Volver a Directorio de Proveedores"
-            >
-              <ArrowLeft size={16} />
-            </button>
-            <div>
-              <div className="hidden sm:flex items-center gap-1.5 text-[11px] font-bold text-slate-400 dark:text-zinc-500 uppercase tracking-wider">
-                <span className="hover:text-[#1B4FD8] cursor-pointer" onClick={() => requestLeave('/proveedores')}>
-                  MÓDULO DE ADQUISICIONES
-                </span>
-                <span>/</span>
-                <span className="hover:text-[#1B4FD8] cursor-pointer" onClick={() => requestLeave('/proveedores')}>
-                  GESTIÓN DE PROVEEDORES
-                </span>
-                <span>/</span>
-                <span className="text-[#1B4FD8] dark:text-blue-400">
-                  {isEditing ? 'MODIFICACIÓN DE EXPEDIENTE' : 'ALTA DE PROVEEDOR'}
-                </span>
-              </div>
-              <div className="flex items-center gap-2.5 mt-0.5">
-                <h1 className="text-xl font-bold text-slate-900 dark:text-white tracking-tight leading-none">
-                  {isEditing ? 'Editar Expediente de Proveedor' : 'Registrar Nuevo Proveedor Comercial'}
-                </h1>
-                <span className="hidden sm:inline-flex items-center gap-1 text-[10px] font-mono font-semibold px-2 py-0.5 rounded-md bg-blue-50 text-[#1B4FD8] dark:bg-blue-950/40 dark:text-blue-300 border border-blue-200/80 dark:border-blue-900/40">
-                  <span className="w-1.5 h-1.5 rounded-full bg-[#1B4FD8]" />
-                  EXPEDIENTE B2B
-                </span>
-              </div>
-            </div>
-          </div>
-
-          <div className="flex items-center gap-2 self-start sm:self-auto">
-            <button
-              type="button"
-              onClick={() => requestLeave('/proveedores')}
-              className="px-3.5 py-2 rounded-xl border border-slate-200 dark:border-zinc-700 text-slate-600 dark:text-zinc-300 hover:bg-slate-50 dark:hover:bg-zinc-800 text-xs font-semibold transition-colors cursor-pointer"
+              className="module-button inline-flex"
             >
               Cancelar <span className="hidden sm:inline">[Esc]</span>
             </button>
@@ -301,22 +266,22 @@ export default function NewSupplier() {
               type="button"
               onClick={handleSubmit}
               disabled={isProcessing}
-              className="px-4 py-2 rounded-xl bg-[#1B4FD8] hover:bg-[#163FBF] active:scale-95 text-white text-xs font-bold flex items-center gap-1.5 shadow-sm shadow-blue-600/25 transition-all cursor-pointer disabled:opacity-60"
+              className="module-button inline-flex module-primary"
             >
               <Check size={15} strokeWidth={2.5} />
               <span className="sm:hidden">{isEditing ? 'Guardar' : 'Registrar'}</span>
-              <span className="hidden sm:inline">{isEditing ? 'Guardar Cambios' : 'Guardar y Registrar Proveedor'}</span>
-              <kbd className="hidden sm:inline px-1 py-0.5 rounded bg-blue-700/60 text-[10px] font-mono">F2</kbd>
+              <span className="hidden sm:inline">{isEditing ? 'Guardar cambios' : 'Guardar y Registrar Proveedor'}</span>
+              <kbd className="hidden sm:inline px-1 py-0.5 rounded bg-teal-700/60 text-[10px] font-mono">F2</kbd>
             </button>
           </div>
-        </div>
+        </ModuleHeader>
 
         {/* ═════════════════════════════════════════════════════════
             1. MAIN FORM GRID: LEFT FORM (7 COLS) + RIGHT PREVIEW (5 COLS)
            ═════════════════════════════════════════════════════════ */}
         {loadingInitial ? (
           <div className="bg-white dark:bg-[#141417] rounded-xl border border-slate-200/90 dark:border-zinc-800/90 p-16 flex flex-col items-center justify-center text-center">
-            <div className="w-10 h-10 rounded-full border-3 border-[#1B4FD8] border-t-transparent animate-spin mb-3" />
+            <div className="w-10 h-10 rounded-full border-3 border-teal-700 border-t-transparent animate-spin mb-3" />
             <p className="text-xs text-slate-500">Cargando expediente del proveedor…</p>
           </div>
         ) : (
@@ -326,9 +291,9 @@ export default function NewSupplier() {
             <div className="lg:col-span-7 space-y-4">
 
               {/* CARD 1: IDENTIFICACIÓN FISCAL & COMERCIAL */}
-              <div className="bg-white dark:bg-[#141417] rounded-xl border border-slate-200/90 dark:border-zinc-800/90 p-4 shadow-2xs space-y-3.5">
+              <div className="module-surface bg-white dark:bg-[#141417] rounded-xl border border-slate-200/90 dark:border-zinc-800/90 p-4 shadow-xs space-y-3.5">
                 <div className="flex items-center gap-2 pb-2.5 border-b border-slate-100 dark:border-zinc-800">
-                  <div className="w-7 h-7 rounded-lg bg-blue-50 dark:bg-blue-950/50 text-[#1B4FD8] dark:text-blue-400 flex items-center justify-center shrink-0">
+                  <div className="w-7 h-7 rounded-lg bg-teal-50 dark:bg-teal-950/50 text-teal-700 dark:text-teal-300 flex items-center justify-center shrink-0">
                     <Building2 size={15} />
                   </div>
                   <div>
@@ -352,7 +317,7 @@ export default function NewSupplier() {
                         value={name}
                         onChange={(e) => setName(e.target.value)}
                         placeholder="Ej. DISTRIBUIDORA INDUSTRIAL TECNOLÓGICA S.A.C."
-                        className="w-full bg-slate-50 dark:bg-zinc-800/80 border border-slate-200/80 dark:border-zinc-700 rounded-xl pl-9 pr-3 py-2 text-xs sm:text-sm text-slate-900 dark:text-white outline-none focus:border-[#1B4FD8] focus:ring-2 focus:ring-[#1B4FD8]/10 font-medium"
+                        className="w-full bg-slate-50 dark:bg-zinc-800/80 border border-slate-200/80 dark:border-zinc-700 rounded-xl pl-9 pr-3 py-2 text-xs sm:text-sm text-slate-900 dark:text-white outline-none focus:border-teal-700 focus:ring-2 focus:ring-teal-700/10 font-medium"
                       />
                     </div>
                   </div>
@@ -387,13 +352,13 @@ export default function NewSupplier() {
                           }}
                           placeholder="20601234567"
                           maxLength={11}
-                          className="w-full bg-slate-50 dark:bg-zinc-800/80 border border-slate-200/80 dark:border-zinc-700 rounded-xl pl-9 pr-20 py-2 text-xs sm:text-sm text-slate-900 dark:text-white outline-none focus:border-[#1B4FD8] font-mono"
+                          className="w-full bg-slate-50 dark:bg-zinc-800/80 border border-slate-200/80 dark:border-zinc-700 rounded-xl pl-9 pr-20 py-2 text-xs sm:text-sm text-slate-900 dark:text-white outline-none focus:border-teal-700 font-mono"
                         />
                         <button
                           type="button"
                           onClick={handleValidateRuc}
                           disabled={validatingDoc || !ruc}
-                          className="absolute right-1 px-2.5 py-1 rounded-lg bg-blue-50 hover:bg-blue-100 dark:bg-blue-950/60 dark:hover:bg-blue-900/60 text-[#1B4FD8] dark:text-blue-300 text-[10.5px] font-bold transition-colors cursor-pointer disabled:opacity-40"
+                          className="absolute right-1 px-2.5 py-1 rounded-lg bg-teal-50 hover:bg-teal-100 dark:bg-teal-950/60 dark:hover:bg-teal-900/60 text-teal-700 dark:text-teal-300 text-[10.5px] font-bold transition-colors cursor-pointer disabled:opacity-40"
                           title="Validar RUC con el padrón SUNAT"
                         >
                           {validatingDoc ? '...' : 'SUNAT'}
@@ -432,7 +397,7 @@ export default function NewSupplier() {
                           value={contactName}
                           onChange={(e) => setContactName(e.target.value)}
                           placeholder="Ej. Ing. Carlos Mendoza"
-                          className="w-full bg-slate-50 dark:bg-zinc-800/80 border border-slate-200/80 dark:border-zinc-700 rounded-xl pl-9 pr-3 py-2 text-xs sm:text-sm text-slate-900 dark:text-white outline-none focus:border-[#1B4FD8] font-medium"
+                          className="w-full bg-slate-50 dark:bg-zinc-800/80 border border-slate-200/80 dark:border-zinc-700 rounded-xl pl-9 pr-3 py-2 text-xs sm:text-sm text-slate-900 dark:text-white outline-none focus:border-teal-700 font-medium"
                         />
                       </div>
                     </div>
@@ -448,7 +413,7 @@ export default function NewSupplier() {
                           value={phone}
                           onChange={(e) => setPhone(e.target.value)}
                           placeholder="Ej. 987 654 321"
-                          className="w-full bg-slate-50 dark:bg-zinc-800/80 border border-slate-200/80 dark:border-zinc-700 rounded-xl pl-9 pr-3 py-2 text-xs sm:text-sm text-slate-900 dark:text-white outline-none focus:border-[#1B4FD8] font-mono"
+                          className="w-full bg-slate-50 dark:bg-zinc-800/80 border border-slate-200/80 dark:border-zinc-700 rounded-xl pl-9 pr-3 py-2 text-xs sm:text-sm text-slate-900 dark:text-white outline-none focus:border-teal-700 font-mono"
                         />
                       </div>
                     </div>
@@ -457,7 +422,7 @@ export default function NewSupplier() {
               </div>
 
               {/* CARD 2: CANALES DE CONTACTO & UBICACIÓN */}
-              <div className="bg-white dark:bg-[#141417] rounded-xl border border-slate-200/90 dark:border-zinc-800/90 p-4 shadow-2xs space-y-3.5">
+              <div className="module-surface bg-white dark:bg-[#141417] rounded-xl border border-slate-200/90 dark:border-zinc-800/90 p-4 shadow-xs space-y-3.5">
                 <div className="flex items-center gap-2 pb-2.5 border-b border-slate-100 dark:border-zinc-800">
                   <div className="w-7 h-7 rounded-lg bg-emerald-50 dark:bg-emerald-950/50 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0">
                     <Mail size={15} />
@@ -481,7 +446,7 @@ export default function NewSupplier() {
                         value={email}
                         onChange={(e) => setEmail(e.target.value)}
                         placeholder="ventas@proveedor.com"
-                        className="w-full bg-slate-50 dark:bg-zinc-800/80 border border-slate-200/80 dark:border-zinc-700 rounded-xl pl-9 pr-3 py-2 text-xs sm:text-sm text-slate-900 dark:text-white outline-none focus:border-[#1B4FD8] font-medium"
+                        className="w-full bg-slate-50 dark:bg-zinc-800/80 border border-slate-200/80 dark:border-zinc-700 rounded-xl pl-9 pr-3 py-2 text-xs sm:text-sm text-slate-900 dark:text-white outline-none focus:border-teal-700 font-medium"
                       />
                     </div>
                   </div>
@@ -497,7 +462,7 @@ export default function NewSupplier() {
                         value={address}
                         onChange={(e) => setAddress(e.target.value)}
                         placeholder="Ej. Av. Argentina 1450, Cercado de Lima"
-                        className="w-full bg-slate-50 dark:bg-zinc-800/80 border border-slate-200/80 dark:border-zinc-700 rounded-xl pl-9 pr-3 py-2 text-xs sm:text-sm text-slate-900 dark:text-white outline-none focus:border-[#1B4FD8] font-medium"
+                        className="w-full bg-slate-50 dark:bg-zinc-800/80 border border-slate-200/80 dark:border-zinc-700 rounded-xl pl-9 pr-3 py-2 text-xs sm:text-sm text-slate-900 dark:text-white outline-none focus:border-teal-700 font-medium"
                       />
                     </div>
                   </div>
@@ -505,7 +470,7 @@ export default function NewSupplier() {
               </div>
 
               {/* CARD 3: TÉRMINOS COMERCIALES & POLÍTICAS DE PAGO */}
-              <div className="bg-white dark:bg-[#141417] rounded-xl border border-slate-200/90 dark:border-zinc-800/90 p-4 shadow-2xs space-y-3.5">
+              <div className="module-surface bg-white dark:bg-[#141417] rounded-xl border border-slate-200/90 dark:border-zinc-800/90 p-4 shadow-xs space-y-3.5">
                 <div className="flex items-center gap-2 pb-2.5 border-b border-slate-100 dark:border-zinc-800">
                   <div className="w-7 h-7 rounded-lg bg-purple-50 dark:bg-purple-950/50 text-purple-600 dark:text-purple-400 flex items-center justify-center shrink-0">
                     <CreditCard size={15} />
@@ -563,7 +528,7 @@ export default function NewSupplier() {
                         value={creditLimit}
                         onChange={(e) => setCreditLimit(e.target.value)}
                         placeholder="Ej. 10000.00"
-                        className="w-full bg-slate-50 dark:bg-zinc-800/80 border border-slate-200/80 dark:border-zinc-700 rounded-xl px-3 py-2 text-xs sm:text-sm text-slate-900 dark:text-white outline-none focus:border-[#1B4FD8] font-mono"
+                        className="w-full bg-slate-50 dark:bg-zinc-800/80 border border-slate-200/80 dark:border-zinc-700 rounded-xl px-3 py-2 text-xs sm:text-sm text-slate-900 dark:text-white outline-none focus:border-teal-700 font-mono"
                       />
                     </div>
                   </div>
@@ -577,14 +542,14 @@ export default function NewSupplier() {
                       value={notes}
                       onChange={(e) => setNotes(e.target.value)}
                       placeholder="Ej. Descuento del 5% por pronto pago o compras por volumen mayor a 50 unidades."
-                      className="w-full bg-slate-50 dark:bg-zinc-800/80 border border-slate-200/80 dark:border-zinc-700 rounded-xl px-3 py-2 text-xs sm:text-sm text-slate-900 dark:text-white outline-none focus:border-[#1B4FD8] font-medium"
+                      className="w-full bg-slate-50 dark:bg-zinc-800/80 border border-slate-200/80 dark:border-zinc-700 rounded-xl px-3 py-2 text-xs sm:text-sm text-slate-900 dark:text-white outline-none focus:border-teal-700 font-medium"
                     />
                   </div>
                 </div>
               </div>
 
               {/* Main Actions Bar (Positioned safely on the left column, zero overlap with floating assistant) */}
-              <div className="bg-white dark:bg-[#141417] rounded-xl border border-slate-200/90 dark:border-zinc-800/90 p-4 shadow-2xs flex flex-col sm:flex-row items-center justify-between gap-3">
+              <div className="module-surface bg-white dark:bg-[#141417] rounded-xl border border-slate-200/90 dark:border-zinc-800/90 p-4 shadow-xs flex flex-col sm:flex-row items-center justify-between gap-3">
                 <div className="flex items-center gap-2 text-xs text-slate-500">
                   <ShieldCheck size={16} className="text-emerald-500 shrink-0" />
                   <span className="font-medium">Expediente comercial auditado en Kardex</span>
@@ -603,7 +568,7 @@ export default function NewSupplier() {
                     type="button"
                     disabled={isProcessing}
                     onClick={handleSubmit}
-                    className="w-1/2 sm:w-auto px-6 py-2.5 rounded-xl bg-[#1B4FD8] hover:bg-[#163FBF] active:scale-98 text-white font-bold text-xs sm:text-sm shadow-md shadow-blue-600/25 transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60"
+                    className="w-1/2 sm:w-auto px-6 py-2.5 rounded-xl bg-teal-700 hover:bg-teal-800 active:scale-98 text-white font-bold text-xs sm:text-sm shadow-md shadow-teal-600/25 transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60"
                   >
                     {isProcessing ? (
                       <span>Guardando…</span>
@@ -611,7 +576,7 @@ export default function NewSupplier() {
                       <>
                         <Check size={16} strokeWidth={2.5} />
                         <span>{isEditing ? 'Guardar Cambios' : 'Registrar Proveedor'}</span>
-                        <kbd className="px-1.5 py-0.5 rounded bg-blue-700/60 text-[10px] font-mono">F2</kbd>
+                        <kbd className="px-1.5 py-0.5 rounded bg-teal-700/60 text-[10px] font-mono">F2</kbd>
                       </>
                     )}
                   </button>
@@ -624,13 +589,13 @@ export default function NewSupplier() {
             <div className="lg:col-span-5 space-y-4">
 
               {/* CARD PREVIEW IN REAL TIME */}
-              <div className="bg-white dark:bg-[#141417] rounded-xl border border-slate-200/90 dark:border-zinc-800/90 p-4 shadow-2xs space-y-3.5">
+              <div className="module-surface bg-white dark:bg-[#141417] rounded-xl border border-slate-200/90 dark:border-zinc-800/90 p-4 shadow-xs space-y-3.5">
                 <div className="flex items-center justify-between pb-2 border-b border-slate-100 dark:border-zinc-800">
                   <span className="text-xs font-bold text-slate-700 dark:text-zinc-300 uppercase tracking-wider flex items-center gap-1.5">
-                    <Building2 size={14} className="text-[#1B4FD8]" />
+                    <Building2 size={14} className="text-teal-700" />
                     Expediente de Proveedor
                   </span>
-                  <span className="px-2 py-0.5 rounded-md text-[10px] font-mono font-bold bg-blue-50 text-[#1B4FD8] dark:bg-blue-950/40 dark:text-blue-300 border border-blue-200/60 dark:border-blue-900/40">
+                  <span className="px-2 py-0.5 rounded-md text-[10px] font-mono font-bold bg-teal-50 text-teal-700 dark:bg-teal-950/40 dark:text-teal-300 border border-teal-200/60 dark:border-teal-900/40">
                     EN TIEMPO REAL
                   </span>
                 </div>
@@ -639,7 +604,7 @@ export default function NewSupplier() {
                 <div className="bg-slate-50/70 dark:bg-zinc-800/40 rounded-xl border border-slate-200/80 dark:border-zinc-700 p-4 space-y-3">
                   <div className="flex items-start gap-3">
                     <div
-                      className={`w-11 h-11 rounded-xl bg-gradient-to-br ${avatarStyle.bg} flex items-center justify-center font-bold text-sm text-white shrink-0 shadow-2xs`}
+                      className={`w-11 h-11 rounded-xl bg-gradient-to-br ${avatarStyle.bg} flex items-center justify-center font-bold text-sm text-white shrink-0 shadow-xs`}
                     >
                       {getInitials(name)}
                     </div>
@@ -651,7 +616,7 @@ export default function NewSupplier() {
                         <span className="inline-block px-2 py-0.5 rounded-md font-mono text-[10.5px] font-bold bg-white dark:bg-zinc-800 text-slate-600 dark:text-zinc-300 border border-slate-200 dark:border-zinc-700">
                           {ruc ? `RUC ${ruc}` : 'RUC Pendiente'}
                         </span>
-                        <span className="inline-block px-2 py-0.5 rounded-md text-[10px] font-bold bg-blue-50 text-[#1B4FD8] dark:bg-blue-950/40 dark:text-blue-300">
+                        <span className="inline-block px-2 py-0.5 rounded-md text-[10px] font-bold bg-teal-50 text-teal-700 dark:bg-teal-950/40 dark:text-teal-300">
                           {supplierType}
                         </span>
                       </div>
@@ -700,7 +665,7 @@ export default function NewSupplier() {
 
                     <div className="bg-white dark:bg-zinc-800 p-2 rounded-lg border border-slate-200/80 dark:border-zinc-700">
                       <p className="text-[9.5px] uppercase font-bold text-slate-400">Total Invertido</p>
-                      <p className="font-mono font-bold text-[#1B4FD8] dark:text-blue-400">
+                      <p className="font-mono font-bold text-teal-700 dark:text-teal-300">
                         {isEditing ? fmt(editingMetrics.totalSpent) : 'S/ 0.00'}
                       </p>
                     </div>
@@ -743,7 +708,7 @@ export default function NewSupplier() {
                 {error && (
                   <div className="p-2.5 rounded-xl bg-red-50 text-red-600 text-xs flex items-center gap-1.5 animate-shake">
                     <AlertCircle size={15} className="shrink-0" />
-                    <span className="truncate">{error}</span>
+                    <span className="break-words">{error}</span>
                   </div>
                 )}
 
@@ -763,9 +728,9 @@ export default function NewSupplier() {
            ═════════════════════════════════════════════════════════ */}
         {isProcessing && (
           <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/70 backdrop-blur-xs p-4 animate-fade-in">
-            <div className="bg-white dark:bg-[#18181b] rounded-2xl border border-slate-200 dark:border-zinc-700 p-6 max-w-sm w-full text-center shadow-2xl space-y-4 animate-slide-up">
-              <div className="w-14 h-14 rounded-full border-3 border-[#1B4FD8] border-t-transparent animate-spin mx-auto flex items-center justify-center">
-                <Building2 size={22} className="text-[#1B4FD8] animate-pulse" />
+            <div className="module-surface bg-white dark:bg-[#18181b] rounded-2xl border border-slate-200 dark:border-zinc-700 p-6 max-w-sm w-full text-center shadow-2xl space-y-4 animate-slide-up">
+              <div className="w-14 h-14 rounded-full border-3 border-teal-700 border-t-transparent animate-spin mx-auto flex items-center justify-center">
+                <Building2 size={22} className="text-teal-700 animate-pulse" />
               </div>
 
               <div>
@@ -781,7 +746,7 @@ export default function NewSupplier() {
 
               <div className="w-full bg-slate-100 dark:bg-zinc-800 h-1.5 rounded-full overflow-hidden">
                 <div
-                  className="bg-[#1B4FD8] h-full transition-all duration-300"
+                  className="bg-teal-700 h-full transition-all duration-300"
                   style={{
                     width: processingStep === 1 ? '35%' : processingStep === 2 ? '75%' : '100%'
                   }}
@@ -816,7 +781,7 @@ export default function NewSupplier() {
               type="button"
               disabled={isProcessing}
               onClick={handleSubmit}
-              className="px-4 py-2 rounded-xl bg-[#1B4FD8] hover:bg-[#163FBF] text-white text-xs font-bold flex items-center gap-1.5 shadow-sm shadow-blue-600/30 cursor-pointer disabled:opacity-60"
+              className="px-4 py-2 rounded-xl bg-teal-700 hover:bg-teal-800 text-white text-xs font-bold flex items-center gap-1.5 shadow-sm shadow-teal-600/30 cursor-pointer disabled:opacity-60"
             >
               <Check size={15} strokeWidth={2.5} />
               <span>{isEditing ? 'Guardar' : 'Registrar'}</span>

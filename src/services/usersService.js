@@ -1,216 +1,29 @@
 import { createCrudService } from './crudFactory'
 import { supabase, isSupabaseConfigured } from '../lib/supabaseClient'
 import { createClient } from '@supabase/supabase-js'
-import { getCurrentCompanyId } from '../lib/companyContext'
+import { getAccountScope, requireCompany } from '../lib/companyContext'
 import { localDb } from '../lib/localDb'
-import { isPlatformAdminEmail, purgeSuperAdminFromLocalCollaborators } from '../lib/superAdmin'
+import { isPlatformAdminEmail } from '../lib/superAdmin'
 
 const baseService = createCrudService('profiles', { orderBy: 'full_name', ascending: true })
 
-const COLLAB_STORAGE_KEY = 'cya_registered_collaborators_v1'
-
-function getLocalCollaborators() {
-  try {
-    const raw = localStorage.getItem(COLLAB_STORAGE_KEY)
-    const list = raw ? JSON.parse(raw) : []
-    if (!Array.isArray(list)) return []
-    // Blindaje de seguridad: ningún Super Admin puede figurar como colaborador de empresa
-    return list.filter(u => !isPlatformAdminEmail(u?.email))
-  } catch {
-    return []
-  }
-}
-
-let cachedUsers = null
-let cachedUsersTime = 0
-let inFlightUsers = null
-
-function invalidateUsersCache() {
-  cachedUsers = null
-  cachedUsersTime = 0
-  baseService.invalidate()
-}
-
-function saveLocalCollaborator(user) {
-  if (!user) return
-  // Blindaje de seguridad: jamás guardar al Super Admin como colaborador de una empresa
-  if (isPlatformAdminEmail(user?.email)) {
-    console.warn('PROTECCIÓN SUPER ADMIN: Intento bloqueado de registrar cuenta de Super Admin como colaborador.')
-    return
-  }
-  try {
-    const list = getLocalCollaborators()
-    const targetEmail = (user.email || '').toLowerCase().trim()
-    const idx = list.findIndex(u => 
-      (targetEmail && u.email && u.email.toLowerCase().trim() === targetEmail) || 
-      (user.id && u.id && u.id === user.id)
-    )
-    if (idx >= 0) {
-      list[idx] = { ...list[idx], ...user }
-    } else {
-      list.push(user)
-    }
-    localStorage.setItem(COLLAB_STORAGE_KEY, JSON.stringify(list))
-    invalidateUsersCache()
-  } catch (e) {
-    console.error('Error guardando colaborador en almacenamiento local:', e)
-  }
-}
-
-function removeLocalCollaborator(idOrEmail) {
-  try {
-    const target = (idOrEmail || '').toLowerCase().trim()
-    const list = getLocalCollaborators().filter(u => 
-      u.id !== idOrEmail && u.email?.toLowerCase().trim() !== target
-    )
-    localStorage.setItem(COLLAB_STORAGE_KEY, JSON.stringify(list))
-    invalidateUsersCache()
-  } catch (e) {
-    console.error('Error eliminando colaborador local:', e)
-  }
+function directory(rows) {
+  if (!rows) return null
+  return rows.filter(u => !u.is_platform_admin && !isPlatformAdminEmail(u.email)).map(u => {
+    const { password, ...profile } = u
+    return profile
+  })
 }
 
 export const usersService = {
   ...baseService,
 
   getCached() {
-    return cachedUsers
+    return directory(baseService.getCached())
   },
-
-  hasCache() {
-    return cachedUsers !== null
-  },
-
-  invalidate: invalidateUsersCache,
 
   async list(options = {}) {
-    const forceRefresh = options?.forceRefresh === true
-    const now = Date.now()
-
-    if (cachedUsers && !forceRefresh) {
-      if (now - cachedUsersTime < 60000) {
-        return cachedUsers
-      }
-      this._fetchUsers().then(res => { cachedUsers = res; cachedUsersTime = Date.now() }).catch(() => {})
-      return cachedUsers
-    }
-
-    if (inFlightUsers) return inFlightUsers
-
-    inFlightUsers = this._fetchUsers()
-      .then(res => {
-        cachedUsers = res
-        cachedUsersTime = Date.now()
-        return res
-      })
-      .finally(() => {
-        inFlightUsers = null
-      })
-
-    return inFlightUsers
-  },
-
-  /**
-   * Obtiene la lista de colaboradores de la empresa activa.
-   * Filtra estrictamente por company_id para garantizar aislamiento total entre empresas.
-   */
-  async _fetchUsers() {
-    // Saneamiento proactivo de datos residuales
-    purgeSuperAdminFromLocalCollaborators()
-
-    let remoteUsers = []
-    const companyId = await getCurrentCompanyId().catch(() => null)
-    const authData = (isSupabaseConfigured && supabase?.auth)
-      ? await supabase.auth.getUser().catch(() => ({ data: {} }))
-      : { data: {} }
-    const currentAuthEmail = authData?.data?.user?.email?.toLowerCase().trim()
-    const currentAuthId = authData?.data?.user?.id
-
-    if (isSupabaseConfigured && supabase) {
-      try {
-        // Si tenemos la empresa actual, asegurar que el usuario autenticado quede vinculado a ella si aún no lo estaba
-        // (NUNCA vincular a Super Admin a ninguna empresa)
-        if (companyId && currentAuthId && !isPlatformAdminEmail(currentAuthEmail)) {
-          supabase
-            .from('profiles')
-            .update({ company_id: companyId })
-            .eq('id', currentAuthId)
-            .is('company_id', null)
-            .then(() => {})
-            .catch(() => {})
-        }
-
-        let query = supabase.from('profiles').select('*').order('full_name', { ascending: true })
-        
-        // AISLAMIENTO MULTI-EMPRESA ESTRICTO:
-        // Solo colaboradores que pertenezcan a la empresa del administrador actual
-        if (companyId) {
-          query = query.eq('company_id', companyId)
-        }
-        
-        const { data, error } = await query
-        if (!error && Array.isArray(data) && data.length > 0) {
-          remoteUsers = data.filter(u => !isPlatformAdminEmail(u?.email))
-        } else if (error) {
-          console.warn('Aviso al filtrar perfiles por empresa:', error)
-        }
-      } catch (err) {
-        console.warn('Aviso al consultar perfiles remotos:', err)
-      }
-    }
-
-    // Obtener colaboradores guardados en almacenamiento local solo en modo offline
-    let localUsers = isSupabaseConfigured
-      ? []
-      : getLocalCollaborators()
-          .filter(u => !isPlatformAdminEmail(u?.email))
-          .filter(u => !companyId || !u.company_id || u.company_id === companyId)
-
-    // Solo en modo local offline (sin Supabase conectado), poblar con perfiles de demostración
-    if (!isSupabaseConfigured && remoteUsers.length === 0 && localUsers.length === 0) {
-      const seedProfiles = (localDb.getTable('profiles') || []).filter(u => !isPlatformAdminEmail(u?.email))
-      localUsers = seedProfiles
-    }
-
-    // Fusionar evitando duplicados
-    const map = new Map()
-
-    for (const u of remoteUsers) {
-      const key = (u.email || u.id || '').toLowerCase().trim()
-      if (key && !isPlatformAdminEmail(key)) map.set(key, u)
-    }
-
-    for (const u of localUsers) {
-      const key = (u.email || u.id || '').toLowerCase().trim()
-      if (key && !isPlatformAdminEmail(key)) {
-        if (!map.has(key)) {
-          map.set(key, u)
-        } else {
-          const existing = map.get(key)
-          if ((!existing.full_name || existing.full_name === existing.email) && u.full_name) {
-            map.set(key, { ...existing, full_name: u.full_name })
-          }
-        }
-      }
-    }
-
-    // Siempre garantizar que la cuenta del administrador actual de la empresa esté presente
-    // (Excepto si es el Super Admin de la plataforma)
-    if (currentAuthEmail && !isPlatformAdminEmail(currentAuthEmail) && !map.has(currentAuthEmail)) {
-      map.set(currentAuthEmail, {
-        id: currentAuthId,
-        email: currentAuthEmail,
-        full_name: authData?.user?.user_metadata?.full_name || currentAuthEmail,
-        role: authData?.user?.role || 'superadmin',
-        active: true,
-        company_id: companyId,
-      })
-    }
-
-    const merged = Array.from(map.values()).filter(u => !isPlatformAdminEmail(u?.email))
-    return merged.sort((a, b) => 
-      (a.full_name || a.email || '').localeCompare(b.full_name || b.email || '')
-    )
+    return directory(await baseService.list(options))
   },
 
   async checkEmailAvailability(email, excludeUserId = null) {
@@ -227,7 +40,7 @@ export const usersService = {
 
     if (!isSupabaseConfigured) {
       const existingLocalProfiles = localDb.getTable('profiles') || []
-      const matchLocal = [...existingLocalProfiles, ...getLocalCollaborators()].find(
+      const matchLocal = existingLocalProfiles.find(
         (p) => p?.email && p.email.toLowerCase().trim() === cleanEmail && (!excludeUserId || String(p.id) !== String(excludeUserId))
       )
       if (matchLocal) {
@@ -285,6 +98,7 @@ export const usersService = {
     const { data: existingProfile } = await supabase
       .from('profiles')
       .select('id, email, is_platform_admin')
+      .eq('company_id', requireCompany())
       .eq('email', cleanEmail)
       .maybeSingle()
 
@@ -313,6 +127,7 @@ export const usersService = {
       .trim()
       .replace(/[\u200B-\u200D\uFEFF\u00A0\r\n\t]/g, '')
     const cleanName = full_name.trim()
+    const owner = getAccountScope()
 
     // 0. VALIDACIÓN GLOBAL ESTRICTA: Bloquear Super Admin y cualquier cuenta ya creada
     const availability = await this.checkEmailAvailability(cleanEmail)
@@ -325,7 +140,7 @@ export const usersService = {
         throw new Error('La contraseña debe tener al menos 6 caracteres.')
       }
 
-      const companyId = await getCurrentCompanyId().catch(() => null)
+      const companyId = requireCompany(owner)
 
       const url = import.meta.env.VITE_SUPABASE_URL
       const anonKey = import.meta.env.VITE_SUPABASE_ANON_KEY
@@ -376,17 +191,9 @@ export const usersService = {
         throw new Error(`Error de autenticación: ${raw}`)
       }
 
-      const newUserId = authData?.user?.id || `usr_${Date.now()}`
-
-      const localRecord = {
-        id: newUserId,
-        email: cleanEmail,
-        full_name: cleanName,
-        role,
-        active,
-        created_at: new Date().toISOString(),
-        ...(companyId ? { company_id: companyId } : {})
-      }
+      requireCompany(owner)
+      const newUserId = authData?.user?.id
+      if (!newUserId) throw new Error('No se confirmó el registro del colaborador.')
 
       // A6: Vincular al colaborador a la empresa mediante RPC segura en Postgres
       // La RPC valida que el perfil haya sido creado recientemente (< 15 min) y no sea Super Admin ni de otra empresa
@@ -402,30 +209,23 @@ export const usersService = {
         throw new Error(rpcErr.message || 'No se pudo vincular el colaborador a la empresa.')
       }
 
-      if (rpcProfile) {
-        saveLocalCollaborator(rpcProfile)
-        invalidateUsersCache()
-        return rpcProfile
-      }
-
-      saveLocalCollaborator(localRecord)
-      invalidateUsersCache()
-      return localRecord
+      requireCompany(owner)
+      if (rpcProfile?.company_id !== companyId) throw new Error('No se confirmó la vinculación a tu empresa.')
+      baseService.invalidate()
+      return rpcProfile
     }
 
     // Modo local / demo
     if (isPlatformAdminEmail(cleanEmail)) {
       throw new Error(`PROTECCIÓN DE SEGURIDAD: El correo "${cleanEmail}" pertenece al Super Admin y no puede registrarse como colaborador.`)
     }
-    const createdLocal = baseService.create({
+    const createdLocal = await baseService.create({
       email: cleanEmail,
       password,
       full_name: cleanName,
       role,
       active,
     })
-    saveLocalCollaborator(createdLocal)
-    invalidateUsersCache()
     return createdLocal
   },
 
@@ -434,69 +234,22 @@ export const usersService = {
       throw new Error('PROTECCIÓN DE SEGURIDAD: No se puede asignar el correo del Super Admin a un usuario.')
     }
     if (isSupabaseConfigured) {
-      const { data, error } = await supabase
-        .from('profiles')
-        .update(patch)
-        .eq('id', id)
-        .select()
-        .maybeSingle()
-      if (error) {
-        throw new Error(error.message || 'No se pudo actualizar el colaborador en Supabase.')
-      }
-      if (data) {
-        saveLocalCollaborator(data)
-        invalidateUsersCache()
-        return data
-      }
+      const { full_name, role, active } = patch
+      return baseService.update(id, { full_name, role, active })
     }
-    saveLocalCollaborator({ id, ...patch })
     return baseService.update(id, patch)
   },
 
   async remove(id) {
     if (isSupabaseConfigured) {
-      const { data: rpcData, error: rpcErr } = await supabase.rpc('remove_user_from_my_company', {
-        p_user_id: id
-      })
-
-      if (!rpcErr) {
-        removeLocalCollaborator(id)
-        invalidateUsersCache()
-        baseService.invalidate()
-        return rpcData
-      }
-
-      const errMsg = (rpcErr.message || '').toLowerCase()
-      const rpcMissing =
-        rpcErr.code === 'PGRST202' ||
-        rpcErr.code === '42883' ||
-        errMsg.includes('could not find the function') ||
-        errMsg.includes('does not exist')
-
-      if (!rpcMissing) {
-        throw new Error(rpcErr.message || 'No se pudo desvincular al usuario de tu empresa.')
-      }
-
-      // Fallback si la RPC aún no fue ejecutada en Supabase
-      const { data: deletedRows, error: delErr } = await supabase
-        .from('profiles')
-        .delete()
-        .eq('id', id)
-        .select('id')
-
-      if (delErr || !deletedRows || deletedRows.length === 0) {
-        throw new Error(
-          'Supabase bloqueó quitar este usuario por las políticas de seguridad (RLS). Ejecuta la migración "supabase/migrations/20261111_users_unlink_and_email_check.sql" en el SQL Editor de Supabase y vuelve a intentarlo.'
-        )
-      }
-
-      removeLocalCollaborator(id)
-      invalidateUsersCache()
+      const owner = getAccountScope()
+      requireCompany(owner)
+      const { data, error } = await supabase.rpc('remove_user_from_my_company', { p_user_id: id })
+      requireCompany(owner)
+      if (error) throw new Error(error.message || 'No se pudo desvincular al colaborador.')
       baseService.invalidate()
-      return deletedRows[0]
+      return data
     }
-
-    removeLocalCollaborator(id)
     return baseService.remove(id)
   },
 }

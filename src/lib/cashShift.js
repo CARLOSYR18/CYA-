@@ -1,3 +1,5 @@
+import { companyKey } from './companyContext'
+import { localDay } from '../utils/dashboard'
 /**
  * Gestión del estado de Turno / Caja diaria (Abierto vs Cerrado).
  * Persiste por fecha (YYYY-MM-DD) en localStorage y notifica a las vistas
@@ -7,16 +9,12 @@
 const SHIFT_KEY_PREFIX = 'cya_cash_shift_closed_'
 
 export function getTodayDateStr() {
-  const now = new Date()
-  const y = now.getFullYear()
-  const m = String(now.getMonth() + 1).padStart(2, '0')
-  const d = String(now.getDate()).padStart(2, '0')
-  return `${y}-${m}-${d}`
+  return localDay(new Date())
 }
 
 export function getShiftStatus(dateStr = getTodayDateStr()) {
   try {
-    const raw = localStorage.getItem(`${SHIFT_KEY_PREFIX}${dateStr}`)
+    const raw = localStorage.getItem(companyKey(SHIFT_KEY_PREFIX + dateStr))
     if (!raw) return { isClosed: false, date: dateStr }
     const parsed = JSON.parse(raw)
     return {
@@ -40,7 +38,7 @@ export function closeShift(dateStr = getTodayDateStr(), closingRecord = null) {
       cashierName: closingRecord?.cashier_name || '',
       closingId: closingRecord?.id || null,
     }
-    localStorage.setItem(`${SHIFT_KEY_PREFIX}${dateStr}`, JSON.stringify(payload))
+    localStorage.setItem(companyKey(SHIFT_KEY_PREFIX + dateStr), JSON.stringify(payload))
     window.dispatchEvent(new CustomEvent('cya_shift_changed', { detail: payload }))
     return payload
   } catch {
@@ -50,7 +48,7 @@ export function closeShift(dateStr = getTodayDateStr(), closingRecord = null) {
 
 export function reopenShift(dateStr = getTodayDateStr()) {
   try {
-    localStorage.removeItem(`${SHIFT_KEY_PREFIX}${dateStr}`)
+    localStorage.removeItem(companyKey(SHIFT_KEY_PREFIX + dateStr))
     const payload = { isClosed: false, date: dateStr }
     window.dispatchEvent(new CustomEvent('cya_shift_changed', { detail: payload }))
     return payload

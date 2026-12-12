@@ -59,6 +59,13 @@ describe('PostgreSQL 17 real (2 conexiones TCP) — migraciones desde cero', () 
 
     conn2 = new Client(cfg)
     await conn2.connect()
+    // Nunca aplicar las migraciones a otra instancia que ocupe el puerto de pruebas.
+    for (const conn of [conn1, conn2]) {
+      const { rows } = await conn.query('show data_directory')
+      if (fs.realpathSync(rows[0].data_directory) !== fs.realpathSync(dataDir)) {
+        throw new Error('El puerto de pruebas pertenece a otra base de datos. No se aplicaron migraciones.')
+      }
+    }
 
     // Bootstrap mínimo de Supabase auth.* y roles en PostgreSQL 17 real
     await conn1.query(`
@@ -271,5 +278,20 @@ describe('PostgreSQL 17 real (2 conexiones TCP) — migraciones desde cero', () 
     await conn1.query(`select public.delete_movement_atomic($1::uuid)`, [movId])
     const stockRes = await conn1.query(`select stock from public.products where id = $1`, [PROD_OTHER])
     expect(Number(stockRes.rows[0].stock)).toBe(15)
+  })
+
+  it('registra una sola empresa si el fundador confirma dos veces al mismo tiempo', async () => {
+    const founder = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa5'
+    await conn1.query('insert into auth.users (id, email) values ($1, $2)', [founder, 'registro@demo.test'])
+    const connections = [conn1, conn2]
+    await Promise.all(connections.map(conn => setAuthUser(conn, founder)))
+    const attempts = await Promise.allSettled(connections.map(conn =>
+      conn.query("select public.create_company('Empresa de prueba') as company")))
+    expect(attempts.filter(a => a.status === 'fulfilled')).toHaveLength(1)
+    expect(attempts.find(a => a.status === 'rejected').reason.message).toMatch(/ya tienes una empresa/i)
+    const { rows } = await conn1.query('select id from public.companies where created_by = $1', [founder])
+    expect(rows).toHaveLength(1)
+    const profile = await conn2.query('select company_id, role from public.profiles where id = $1', [founder])
+    expect(profile.rows).toEqual([{ company_id: rows[0].id, role: 'admin' }])
   })
 })

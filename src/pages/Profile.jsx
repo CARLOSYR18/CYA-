@@ -1,9 +1,9 @@
-import { useState, useRef, useEffect } from 'react'
 import {
-  User, Mail, ShieldCheck, Camera, Trash2, KeyRound, Check,
-  AlertCircle, Building2, Eye, EyeOff, Save, CheckCircle2,
-  Lock, Sparkles, UserCheck, Shield, Key
+  User, ShieldCheck, Camera, Trash2, KeyRound, Check, AlertCircle, Building2, Eye, EyeOff,
+  Save, CheckCircle2, Lock, UserCheck, Shield
 } from 'lucide-react'
+import ModuleHeader from '../components/ui/ModuleHeader'
+import { useState, useRef, useEffect } from 'react'
 import AppLayout from '../components/layout/AppLayout'
 import { useAuth } from '../context/AuthContext'
 import { companySettingsService } from '../services/companySettingsService'
@@ -203,67 +203,34 @@ export default function Profile() {
   }
 
   return (
-    <AppLayout title="Mi Perfil y Cuenta">
-      <div className="max-w-6xl mx-auto space-y-5 pb-16 animate-fade-in">
-        
-        {/* ═════════════════════════════════════════════════════════
-            0. EXECUTIVE TOP HEADER BAR (SENIOR ENTERPRISE)
-           ═════════════════════════════════════════════════════════ */}
-        <div className="bg-white dark:bg-[#141417] p-4 sm:p-5 rounded-xl border border-slate-200/90 dark:border-zinc-800/90 shadow-2xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <div className="min-w-0">
-            <div className="hidden sm:flex items-center gap-1.5 text-[11px] font-bold text-slate-400 dark:text-zinc-500 uppercase tracking-wider mb-1">
-              <span>MI CUENTA</span>
-              <span>/</span>
-              <span>PERFIL DE USUARIO</span>
-              <span>/</span>
-              <span className="text-[#1B4FD8] dark:text-blue-400">SEGURIDAD & PREFERENCIAS</span>
-            </div>
-            <div className="flex items-center gap-2 sm:gap-2.5 flex-wrap">
-              <h1 className="text-lg sm:text-2xl font-bold text-slate-900 dark:text-white tracking-tight leading-none">
-                Mi Perfil y Credenciales
-              </h1>
-              <span className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-md text-[10px] font-mono font-bold border ${
-                isAdmin
-                  ? 'bg-blue-50 text-[#1B4FD8] border-blue-200 dark:bg-blue-950/40 dark:text-blue-300 dark:border-blue-900/60'
-                  : 'bg-purple-50 text-purple-700 border-purple-200 dark:bg-purple-950/40 dark:text-purple-300 dark:border-purple-900/60'
-              }`}>
-                {isAdmin ? <ShieldCheck size={11} /> : <UserCheck size={11} />}
-                <span>{isAdmin ? 'Administrador del Sistema' : 'Colaborador / Vendedor'}</span>
-              </span>
-              <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md text-[10px] font-mono font-bold text-emerald-700 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200 dark:border-emerald-800/50">
-                <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
-                Sesión Activa
-              </span>
-            </div>
-            <p className="text-xs sm:text-sm text-slate-500 dark:text-zinc-400 mt-1">
-              Administra tu información personal, avatar comercial y actualiza tus credenciales de acceso seguro.
-            </p>
-          </div>
+    <AppLayout title="Mi perfil">
+      <div className="module-page max-w-6xl mx-auto pb-16">
 
-          <div className="flex items-center gap-2 self-start sm:self-auto shrink-0">
+        <ModuleHeader title="Mi perfil" description={isAdmin ? 'Administrador · Datos personales y seguridad' : 'Colaborador · Datos personales y seguridad'}>
+          <div className="module-actions flex">
             <button
               type="button"
               onClick={handleSaveProfile}
               disabled={savingProfile || !fullName.trim()}
-              className="px-4 py-2 rounded-xl bg-[#1B4FD8] hover:bg-[#163FBF] active:scale-95 text-white text-xs font-bold flex items-center gap-1.5 shadow-sm shadow-blue-600/25 transition-all cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+              className="module-button inline-flex module-primary"
             >
               <Save size={15} />
               <span>{savingProfile ? 'Guardando…' : 'Guardar Perfil'}</span>
-              <kbd className="hidden sm:inline px-1 py-0.5 rounded bg-blue-700/60 text-[10px] font-mono">F2</kbd>
+              <kbd className="hidden sm:inline px-1 py-0.5 rounded bg-teal-700/60 text-[10px] font-mono">F2</kbd>
             </button>
           </div>
-        </div>
+        </ModuleHeader>
 
         {/* ═════════════════════════════════════════════════════════
             1. EXECUTIVE IDENTITY HERO CARD
            ═════════════════════════════════════════════════════════ */}
-        <div className="bg-white dark:bg-[#141417] rounded-xl border border-slate-200/90 dark:border-zinc-800/90 p-4 sm:p-5 shadow-2xs relative overflow-hidden">
+        <div className="module-surface bg-white dark:bg-[#141417] rounded-xl border border-slate-200/90 dark:border-zinc-800/90 p-4 sm:p-5 shadow-xs relative overflow-hidden">
           <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 sm:gap-5 relative z-10">
             <div className="flex items-center gap-3.5 sm:gap-5 min-w-0 w-full sm:w-auto">
               {/* Avatar con botón de cámara */}
               <div className="relative group shrink-0">
                 <div
-                  className="w-16 h-16 sm:w-20 sm:h-20 rounded-xl overflow-hidden flex items-center justify-center text-white text-xl sm:text-2xl font-bold font-display shadow-2xs border border-slate-200 dark:border-zinc-700 select-none bg-slate-100 dark:bg-zinc-800"
+                  className="w-16 h-16 sm:w-20 sm:h-20 rounded-xl overflow-hidden flex items-center justify-center text-white text-xl sm:text-2xl font-bold font-display shadow-xs border border-slate-200 dark:border-zinc-700 select-none bg-slate-100 dark:bg-zinc-800"
                   style={!avatarUrl ? { background: color } : undefined}
                 >
                   {avatarUrl ? (
@@ -281,7 +248,7 @@ export default function Profile() {
                 <button
                   type="button"
                   onClick={() => fileInputRef.current?.click()}
-                  className="absolute -bottom-1 -right-1 w-7 h-7 rounded-lg bg-[#1B4FD8] text-white flex items-center justify-center shadow-md hover:bg-[#163FBF] hover:scale-105 active:scale-95 transition-all cursor-pointer border-2 border-white dark:border-[#141417]"
+                  className="absolute -bottom-1 -right-1 w-7 h-7 rounded-lg bg-teal-700 text-white flex items-center justify-center shadow-md hover:bg-teal-800 hover:scale-105 active:scale-95 transition-all cursor-pointer border-2 border-white dark:border-[#141417]"
                   title="Subir o cambiar foto de perfil"
                 >
                   <Camera size={13} />
@@ -304,7 +271,7 @@ export default function Profile() {
                     isPlatformAdmin
                       ? 'bg-amber-50 text-amber-700 border-amber-200 dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-900/60'
                       : isAdmin
-                      ? 'bg-blue-50 text-[#1B4FD8] border-blue-200 dark:bg-blue-950/40 dark:text-blue-300 dark:border-blue-900/60'
+                      ? 'bg-teal-50 text-teal-700 border-teal-200 dark:bg-teal-950/40 dark:text-teal-300 dark:border-teal-900/60'
                       : 'bg-purple-50 text-purple-700 border-purple-200 dark:bg-purple-950/40 dark:text-purple-300 dark:border-purple-900/60'
                   }`}>
                     {isPlatformAdmin || isAdmin ? <ShieldCheck size={11} /> : <UserCheck size={11} />}
@@ -318,7 +285,7 @@ export default function Profile() {
 
                 {!isPlatformAdmin && company?.name && (
                   <div className="flex items-center gap-1.5 text-xs text-slate-500 dark:text-zinc-400 mt-1.5 font-medium min-w-0">
-                    <Building2 size={13} className="text-[#1B4FD8] dark:text-blue-400 shrink-0" />
+                    <Building2 size={13} className="text-teal-700 dark:text-teal-300 shrink-0" />
                     <span className="truncate">Empresa activa: <strong className="text-slate-800 dark:text-zinc-200">{company.name}</strong></span>
                   </div>
                 )}
@@ -351,13 +318,13 @@ export default function Profile() {
             2. DOS COLUMNAS: DATOS PERSONALES & SEGURIDAD
            ═════════════════════════════════════════════════════════ */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
-          
+
           {/* ─── COLUMNA IZQUIERDA: INFORMACIÓN PERSONAL (7 COLS) ─── */}
           <div className="lg:col-span-7 space-y-4">
-            <div className="bg-white dark:bg-[#141417] rounded-xl border border-slate-200/90 dark:border-zinc-800/90 p-4 sm:p-5 shadow-2xs space-y-4">
+            <div className="module-surface bg-white dark:bg-[#141417] rounded-xl border border-slate-200/90 dark:border-zinc-800/90 p-4 sm:p-5 shadow-xs space-y-4">
               <div className="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-zinc-800">
                 <div className="flex items-center gap-2.5">
-                  <div className="w-8 h-8 rounded-lg bg-blue-50 dark:bg-blue-950/40 text-[#1B4FD8] dark:text-blue-400 flex items-center justify-center shrink-0">
+                  <div className="w-8 h-8 rounded-lg bg-teal-50 dark:bg-teal-950/40 text-teal-700 dark:text-teal-300 flex items-center justify-center shrink-0">
                     <User size={16} />
                   </div>
                   <div>
@@ -373,14 +340,14 @@ export default function Profile() {
               </div>
 
               {profileSuccess && (
-                <div className="p-3.5 rounded-xl bg-emerald-50 dark:bg-emerald-500/10 border border-emerald-200 dark:border-emerald-500/20 text-emerald-800 dark:text-emerald-300 text-xs font-semibold flex items-center gap-2.5 shadow-2xs animate-slide-up">
+                <div className="p-3.5 rounded-xl bg-emerald-50 dark:bg-emerald-500/10 border border-emerald-200 dark:border-emerald-500/20 text-emerald-800 dark:text-emerald-300 text-xs font-semibold flex items-center gap-2.5 shadow-xs animate-slide-up">
                   <CheckCircle2 size={16} className="text-emerald-600 dark:text-emerald-400 shrink-0" />
                   <span>{profileSuccess}</span>
                 </div>
               )}
 
               {profileError && (
-                <div className="p-3.5 rounded-xl bg-rose-50 dark:bg-rose-500/10 border border-rose-200 dark:border-rose-500/20 text-rose-800 dark:text-rose-300 text-xs font-semibold flex items-center gap-2.5 shadow-2xs animate-slide-up">
+                <div className="p-3.5 rounded-xl bg-rose-50 dark:bg-rose-500/10 border border-rose-200 dark:border-rose-500/20 text-rose-800 dark:text-rose-300 text-xs font-semibold flex items-center gap-2.5 shadow-xs animate-slide-up">
                   <AlertCircle size={16} className="text-rose-600 dark:text-rose-400 shrink-0" />
                   <span>{profileError}</span>
                 </div>
@@ -396,7 +363,7 @@ export default function Profile() {
                     value={fullName}
                     onChange={(e) => setFullName(e.target.value)}
                     placeholder="Tu nombre completo"
-                    className="w-full px-4 py-2.5 rounded-xl border border-slate-200 dark:border-zinc-700 bg-slate-50 dark:bg-zinc-800/80 text-slate-900 dark:text-zinc-100 text-xs sm:text-sm font-bold focus:ring-2 focus:ring-blue-500/10 focus:border-[#1B4FD8] focus:bg-white dark:focus:bg-zinc-900 transition-all outline-none"
+                    className="w-full px-4 py-2.5 rounded-xl border border-slate-200 dark:border-zinc-700 bg-slate-50 dark:bg-zinc-800/80 text-slate-900 dark:text-zinc-100 text-xs sm:text-sm font-bold focus:ring-2 focus:ring-teal-500/10 focus:border-teal-700 focus:bg-white dark:focus:bg-zinc-900 transition-all outline-none"
                     required
                   />
                   <p className="text-[11px] text-slate-400 dark:text-zinc-500 mt-1">
@@ -431,7 +398,7 @@ export default function Profile() {
                 <div className="p-4 rounded-xl bg-slate-50/80 dark:bg-zinc-800/40 border border-slate-200 dark:border-zinc-700/80 space-y-2.5">
                   <div className="flex items-center justify-between">
                     <p className="text-xs font-bold text-slate-800 dark:text-zinc-200 flex items-center gap-1.5 uppercase tracking-wider">
-                      <Shield size={14} className="text-[#1B4FD8] dark:text-blue-400" />
+                      <Shield size={14} className="text-teal-700 dark:text-teal-300" />
                       Permisos asignados: {isAdmin ? 'Control Total (Administrador)' : 'Punto de Venta y Caja (Empleado)'}
                     </p>
                     <span className="text-[10px] font-mono font-bold text-emerald-600 dark:text-emerald-400">
@@ -474,11 +441,11 @@ export default function Profile() {
                   <button
                     type="submit"
                     disabled={savingProfile || !fullName.trim()}
-                    className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#1B4FD8] hover:bg-[#163FBF] active:scale-95 text-white font-bold text-xs shadow-sm shadow-blue-600/25 transition-all cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+                    className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-teal-700 hover:bg-teal-800 active:scale-95 text-white font-bold text-xs shadow-sm shadow-teal-600/25 transition-all cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
                   >
                     <Save size={14} />
                     <span>{savingProfile ? 'Guardando…' : 'Guardar Información'}</span>
-                    <kbd className="hidden sm:inline px-1 py-0.5 rounded bg-blue-700/60 text-[10px] font-mono">F2</kbd>
+                    <kbd className="hidden sm:inline px-1 py-0.5 rounded bg-teal-700/60 text-[10px] font-mono">F2</kbd>
                   </button>
                 </div>
               </form>
@@ -487,7 +454,7 @@ export default function Profile() {
 
           {/* ─── COLUMNA DERECHA: CAMBIO DE CONTRASEÑA & SEGURIDAD (5 COLS) ─── */}
           <div className="lg:col-span-5 space-y-4 lg:sticky lg:top-6">
-            <div className="bg-white dark:bg-[#141417] rounded-xl border border-slate-200/90 dark:border-zinc-800/90 p-4 sm:p-5 shadow-2xs space-y-4">
+            <div className="module-surface bg-white dark:bg-[#141417] rounded-xl border border-slate-200/90 dark:border-zinc-800/90 p-4 sm:p-5 shadow-xs space-y-4">
               <div className="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-zinc-800">
                 <div className="flex items-center gap-2.5">
                   <div className="w-8 h-8 rounded-lg bg-amber-50 dark:bg-amber-950/40 text-amber-600 dark:text-amber-400 flex items-center justify-center shrink-0">
@@ -505,14 +472,14 @@ export default function Profile() {
               </div>
 
               {passwordSuccess && (
-                <div className="p-3.5 rounded-xl bg-emerald-50 dark:bg-emerald-500/10 border border-emerald-200 dark:border-emerald-500/20 text-emerald-800 dark:text-emerald-300 text-xs font-semibold flex items-center gap-2.5 shadow-2xs animate-slide-up">
+                <div className="p-3.5 rounded-xl bg-emerald-50 dark:bg-emerald-500/10 border border-emerald-200 dark:border-emerald-500/20 text-emerald-800 dark:text-emerald-300 text-xs font-semibold flex items-center gap-2.5 shadow-xs animate-slide-up">
                   <CheckCircle2 size={16} className="text-emerald-600 dark:text-emerald-400 shrink-0" />
                   <span>{passwordSuccess}</span>
                 </div>
               )}
 
               {passwordError && (
-                <div className="p-3.5 rounded-xl bg-rose-50 dark:bg-rose-500/10 border border-rose-200 dark:border-rose-500/20 text-rose-800 dark:text-rose-300 text-xs font-semibold flex items-center gap-2.5 shadow-2xs animate-slide-up">
+                <div className="p-3.5 rounded-xl bg-rose-50 dark:bg-rose-500/10 border border-rose-200 dark:border-rose-500/20 text-rose-800 dark:text-rose-300 text-xs font-semibold flex items-center gap-2.5 shadow-xs animate-slide-up">
                   <AlertCircle size={16} className="text-rose-600 dark:text-rose-400 shrink-0" />
                   <span>{passwordError}</span>
                 </div>
@@ -560,7 +527,7 @@ export default function Profile() {
                       value={newPassword}
                       onChange={(e) => setNewPassword(e.target.value)}
                       placeholder="Mínimo 6 caracteres"
-                      className="w-full pl-4 pr-10 py-2.5 rounded-xl border border-slate-200 dark:border-zinc-700 bg-slate-50 dark:bg-zinc-800/80 text-slate-900 dark:text-zinc-100 text-xs sm:text-sm font-mono font-bold focus:ring-2 focus:ring-blue-500/10 focus:border-[#1B4FD8] focus:bg-white dark:focus:bg-zinc-900 transition-all outline-none placeholder:font-sans placeholder:font-normal placeholder:text-slate-400"
+                      className="w-full pl-4 pr-10 py-2.5 rounded-xl border border-slate-200 dark:border-zinc-700 bg-slate-50 dark:bg-zinc-800/80 text-slate-900 dark:text-zinc-100 text-xs sm:text-sm font-mono font-bold focus:ring-2 focus:ring-teal-500/10 focus:border-teal-700 focus:bg-white dark:focus:bg-zinc-900 transition-all outline-none placeholder:font-sans placeholder:font-normal placeholder:text-slate-400"
                       required
                     />
                     <button
@@ -582,7 +549,7 @@ export default function Profile() {
                     value={confirmPassword}
                     onChange={(e) => setConfirmPassword(e.target.value)}
                     placeholder="Repite tu nueva contraseña"
-                    className="w-full px-4 py-2.5 rounded-xl border border-slate-200 dark:border-zinc-700 bg-slate-50 dark:bg-zinc-800/80 text-slate-900 dark:text-zinc-100 text-xs sm:text-sm font-mono font-bold focus:ring-2 focus:ring-blue-500/10 focus:border-[#1B4FD8] focus:bg-white dark:focus:bg-zinc-900 transition-all outline-none placeholder:font-sans placeholder:font-normal placeholder:text-slate-400"
+                    className="w-full px-4 py-2.5 rounded-xl border border-slate-200 dark:border-zinc-700 bg-slate-50 dark:bg-zinc-800/80 text-slate-900 dark:text-zinc-100 text-xs sm:text-sm font-mono font-bold focus:ring-2 focus:ring-teal-500/10 focus:border-teal-700 focus:bg-white dark:focus:bg-zinc-900 transition-all outline-none placeholder:font-sans placeholder:font-normal placeholder:text-slate-400"
                     required
                   />
                   {confirmPassword && newPassword !== confirmPassword && (
@@ -645,9 +612,9 @@ export default function Profile() {
             </div>
 
             {/* Ficha de Seguridad y Auditoría */}
-            <div className="bg-white dark:bg-[#141417] rounded-xl border border-slate-200/90 dark:border-zinc-800/90 p-4 shadow-2xs space-y-2.5">
+            <div className="bg-white dark:bg-[#141417] rounded-xl border border-slate-200/90 dark:border-zinc-800/90 p-4 shadow-xs space-y-2.5">
               <div className="flex items-center gap-2">
-                <ShieldCheck size={14} className="text-[#1B4FD8] dark:text-blue-400" />
+                <ShieldCheck size={14} className="text-teal-700 dark:text-teal-300" />
                 <h3 className="text-xs font-bold text-slate-800 dark:text-zinc-200 uppercase tracking-wider">
                   Seguridad de Acceso
                 </h3>

@@ -29,30 +29,48 @@ o hacer una demo antes de conectar Supabase.
 ## 2. Conectar Supabase (cuando estés listo)
 
 1. Crea un proyecto en [supabase.com](https://supabase.com).
-2. Ve a **SQL Editor** y ejecuta todo el contenido de
-   [`supabase/schema.sql`](./supabase/schema.sql). Esto crea todas las
-   tablas (`products`, `categories`, `clients`, `suppliers`, `sales`,
-   `purchases`, `inventory_movements`, `profiles`), los índices y las
-   políticas de seguridad (RLS).
+2. Para una instalación nueva, ejecuta en **SQL Editor** los archivos SQL de
+   [supabase/migrations](./supabase/migrations) en orden por nombre de archivo
+   (primero el sufijo con guion bajo y luego el sufijo b del mismo día).
+   Sigue la lista de [supabase/schema.sql](./supabase/schema.sql). En una base ya
+   instalada aplica únicamente las migraciones pendientes.
 3. Ve a **Authentication → Providers** y confirma que "Email" esté
    habilitado.
-4. Ve a **Authentication → Users → Add user** y crea el primer usuario
-   (el que usarás como administrador).
-5. Vuelve al **SQL Editor** y ejecútalo para convertirlo en admin:
-   ```sql
-   update public.profiles set role = 'admin' where email = 'tu-correo@empresa.com';
-   ```
-6. Copia tu **Project URL** y **anon public key** desde
+4. Copia tu **Project URL** y **anon public key** desde
    **Settings → API**.
-7. Crea un archivo `.env` en la raíz del proyecto (puedes copiar
+5. Crea un archivo `.env` en la raíz del proyecto (puedes copiar
    `.env.example`) y pega tus credenciales:
    ```
    VITE_SUPABASE_URL=https://tuproyecto.supabase.co
    VITE_SUPABASE_ANON_KEY=tu-anon-key
    ```
-8. Reinicia `npm run dev`. El aviso de "modo demo" desaparecerá y la app
+6. Reinicia `npm run dev`. El aviso de "modo demo" desaparecerá y la app
    empezará a leer/escribir directamente en tu base de datos de Supabase,
-   con login real (Supabase Auth) en vez del login de prueba.
+   con inicio de sesión en Supabase Auth.
+7. Regístrate desde el ERP y completa la ficha de tu empresa. El fundador recibe
+   el rol de administrador de esa empresa. Para compartir su catálogo y operaciones
+   con un colaborador, créalo desde **Usuarios** dentro de la empresa correspondiente.
+
+### Actualización de empresas existentes
+
+Antes de publicar, verifica el historial de migraciones y conserva una copia de la base.
+Si ya aplicaste las migraciones hasta el 3 de diciembre de 2026, ejecuta en orden
+[notas de contactos](./supabase/migrations/20261212_01_contact_notes.sql) y
+[pertenencia y correo de empresa](./supabase/migrations/20261212_02_company_membership.sql).
+La migración de asignación automática del 22 de noviembre se retiró.
+
+Usa el [informe de revisión de empresas](./supabase/check_company_data.sql) en el SQL
+Editor con visibilidad de todas las empresas. La primera consulta lista los perfiles y
+sus empresas. Contrástala con el padrón autorizado, incluidos administradores y
+colaboradores. La segunda lista referencias comerciales inconsistentes. Si el editor
+solo muestra el último resultado, ejecuta cada consulta por separado. El informe
+es de solo lectura. Las asociaciones históricas requieren confirmación del negocio
+y la migración las conserva.
+
+En esta versión los cierres de caja siguen siendo locales al navegador y a la empresa.
+Los cierres antiguos sin identificador permanecen en el almacenamiento original.
+Antes de retomar caja, confirma el último cierre de cada empresa. Revisa también los
+QR de cobro en Configuración porque se dejaron de utilizar las claves compartidas.
 
 No necesitas tocar ningún componente ni página: todos los módulos usan
 `src/services/*.js`, que detectan automáticamente si Supabase está
@@ -72,7 +90,7 @@ src/
     layout/                 # Sidebar, Topbar, AppLayout, ProtectedRoute
     ui/                     # Modal, badges, estados vacíos
   pages/                    # una página por módulo del menú
-supabase/schema.sql         # SQL para crear todo en Supabase
+supabase/schema.sql         # Orden de instalación de las migraciones
 ```
 
 ## 4. Módulos incluidos

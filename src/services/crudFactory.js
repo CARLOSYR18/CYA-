@@ -1,93 +1,31 @@
 import { supabase, isSupabaseConfigured } from '../lib/supabaseClient'
 import { localDb } from '../lib/localDb'
-import { getCurrentCompanyId } from '../lib/companyContext'
+import { getAccountScope, requireCompany } from '../lib/companyContext'
 
 // Cache ultra-rápido en memoria (0ms / sub-milisegundo)
 const memoryCache = new Map() // key -> { data: Array, timestamp: number }
 const inFlightRequests = new Map() // key -> Promise
-const tableSupportsCompanyId = new Map() // table -> boolean
-
-const unsupportedColumnsByTable = new Map() // table -> Set<string>
-
-// 60 segundos de frescura total en memoria
 const CACHE_TTL_MS = 60 * 1000
+const PAGE_SIZE = 1000
 
-/**
- * Extrae el nombre de la columna cuando Postgres o PostgREST reporta
- * que una columna no existe en la tabla o en la caché de esquema.
- */
-function extractMissingColumnName(err) {
-  const msg = err?.message || ''
-  const postgrestMatch = msg.match(/could not find the '([^']+)' column/i)
-  if (postgrestMatch) return postgrestMatch[1]
-  const pgMatch = msg.match(/column (?:"?[a-z0-9_]+"?\.)?"([^"]+)"(?: of relation "[^"]+")? does not exist/i)
-  if (pgMatch) return pgMatch[1]
-  return null
-}
-
-/**
- * Detecta exclusivamente si un error de Postgres/PostgREST indica que la tabla
- * no posee la columna `company_id`, evitando confundir otros errores de esquema o RLS.
- */
-function isMissingCompanyIdError(err) {
-  return extractMissingColumnName(err) === 'company_id'
-}
-
-function markUnsupportedColumn(table, column) {
-  if (!column) return
-  let set = unsupportedColumnsByTable.get(table)
-  if (!set) {
-    set = new Set()
-    unsupportedColumnsByTable.set(table, set)
+async function confirmedWrite(query, table) {
+  const account = getAccountScope()
+  const { data, error } = await query.abortSignal(AbortSignal.timeout(10000)).single()
+  requireCompany(account)
+  if (error) {
+    const failure = new Error(error.message || 'No se pudo guardar en ' + table)
+    failure.code = error.code
+    throw failure
   }
-  set.add(column)
+  if (!data?.id) throw new Error('El servidor no confirmó el cambio en ' + table)
+  return data
 }
 
-function stripUnsupportedColumns(table, obj) {
-  if (!obj || typeof obj !== 'object') return obj
-  const unsupported = unsupportedColumnsByTable.get(table)
-  if (!unsupported || unsupported.size === 0) return obj
-  const cleaned = {}
-  for (const [k, v] of Object.entries(obj)) {
-    if (!unsupported.has(k)) cleaned[k] = v
-  }
-  return cleaned
+function getStorageKey(table, account) {
+  return `cya_cache_${table}_${account.companyId}_${account.userId}`
 }
 
-async function executeWriteWithSchemaFallback(table, initialData, execFn, allowEmpty = false) {
-  let currentData = stripUnsupportedColumns(table, initialData)
-  if (allowEmpty && (!currentData || Object.keys(currentData).length === 0)) {
-    return { data: null, skipped: true }
-  }
-
-  let res = await execFn(currentData)
-  for (let attempt = 0; attempt < 8 && res.error; attempt++) {
-    const missingCol = extractMissingColumnName(res.error)
-    if (!missingCol || !Object.prototype.hasOwnProperty.call(currentData, missingCol)) {
-      break
-    }
-    if (missingCol === 'company_id') {
-      tableSupportsCompanyId.set(table, false)
-    } else {
-      markUnsupportedColumn(table, missingCol)
-    }
-    const next = { ...currentData }
-    delete next[missingCol]
-    currentData = next
-    if (allowEmpty && Object.keys(currentData).length === 0) {
-      return { data: null, skipped: true }
-    }
-    res = await execFn(currentData)
-  }
-  if (res.error) throw res.error
-  return { data: res.data, skipped: false }
-}
-
-function getStorageKey(table, companyId) {
-  return `cya_cache_${table}_${companyId || 'global'}`
-}
-
-export function invalidateCache(table) {
+export function invalidateCache(table, { silent = false } = {}) {
   if (!table) {
     memoryCache.clear()
     inFlightRequests.clear()
@@ -101,7 +39,7 @@ export function invalidateCache(table) {
         }
       }
     } catch {}
-    if (typeof window !== 'undefined') {
+    if (!silent && typeof window !== 'undefined') {
       window.dispatchEvent(new CustomEvent('cya_cache_invalidated', { detail: { table: null } }))
     }
     return
@@ -150,20 +88,16 @@ export function createCrudService(table, { orderBy = 'created_at', ascending = f
      * ya sea de memoria RAM o de sessionStorage.
      */
     getCached(companyId = null) {
-      const cId = companyId || (() => {
-        try {
-          return sessionStorage.getItem('cya_cached_company_id') || localStorage.getItem('cya_cached_company_id') || null
-        } catch { return null }
-      })()
-
-      const cacheKey = `${table}_${cId || 'global'}`
+      const account = getAccountScope()
+      if (isSupabaseConfigured && (!account.companyId || (companyId && companyId !== account.companyId))) return null
+      const cacheKey = table + '_' + account.companyId + '_' + account.userId
 
       const mem = memoryCache.get(cacheKey)
       if (mem && Array.isArray(mem.data) && mem.data.length > 0) return mem.data
 
       try {
         if (typeof sessionStorage !== 'undefined') {
-          const raw = sessionStorage.getItem(getStorageKey(table, cId))
+          const raw = sessionStorage.getItem(getStorageKey(table, account))
           if (raw) {
             const parsed = JSON.parse(raw)
             if (parsed && Array.isArray(parsed.data) && parsed.data.length > 0) {
@@ -201,13 +135,15 @@ export function createCrudService(table, { orderBy = 'created_at', ascending = f
       if (!isSupabaseConfigured || !supabase) {
         const rows = localDb.getTable(table)
         return [...rows].sort((a, b) =>
-          ascending ? new Date(a[orderBy]) - new Date(b[orderBy]) : new Date(b[orderBy]) - new Date(a[orderBy])
+          (ascending ? 1 : -1) * String(a[orderBy] ?? '').localeCompare(String(b[orderBy] ?? ''))
         )
       }
 
-      const company_id = await getCurrentCompanyId().catch(() => null)
-      const cacheKey = `${table}_${company_id || 'global'}`
-      const storageKey = getStorageKey(table, company_id)
+      const account = getAccountScope()
+      const company_id = requireCompany(account)
+      if (options?.companyId && options.companyId !== company_id) throw new Error('La empresa activa cambió.')
+      const cacheKey = table + '_' + company_id + '_' + account.userId
+      const storageKey = getStorageKey(table, account)
       const now = Date.now()
 
       // 1. Revisar caché en memoria o almacenamiento de sesión
@@ -227,213 +163,98 @@ export function createCrudService(table, { orderBy = 'created_at', ascending = f
         } catch {}
       }
 
-      // Si tenemos datos en caché y no se solicitó forzar actualización
-      if (cached && !forceRefresh) {
-        const age = now - cached.timestamp
-        // Si está dentro del tiempo de vida fresco (< CACHE_TTL_MS), retorno inmediato (0ms)
-        if (age < CACHE_TTL_MS) {
-          return cached.data
-        }
+      if (cached && !forceRefresh && now - cached.timestamp < CACHE_TTL_MS) return cached.data
+      if (inFlightRequests.has(cacheKey)) return inFlightRequests.get(cacheKey)
 
-        // Si expiró ligeramente, retorno INMEDIATO para no bloquear la pantalla (0ms)
-        // y revalidación asíncrona silenciosa en segundo plano (SWR)
-        this._fetchRemote(company_id, cacheKey, storageKey).catch(() => {})
-        return cached.data
-      }
-
-      // 2. Deduplicación de peticiones: si ya hay una petición en curso a Supabase para esta tabla, reutilizarla
-      if (inFlightRequests.has(cacheKey)) {
-        return inFlightRequests.get(cacheKey)
-      }
-
-      // 3. Petición remota a Supabase
-      const fetchPromise = this._fetchRemote(company_id, cacheKey, storageKey)
-      inFlightRequests.set(cacheKey, fetchPromise)
-
-      try {
-        return await fetchPromise
-      } finally {
-        inFlightRequests.delete(cacheKey)
-      }
-    },
-
-    async _fetchRemote(company_id, cacheKey, storageKey) {
-      if (!supabase) {
-        const local = localDb.getTable(table)
-        return local || []
-      }
-
-      const hasCompId = tableSupportsCompanyId.get(table)
-
-      const executeQuery = async () => {
-        let query = supabase.from(table).select('*').order(orderBy, { ascending })
-        if (company_id && hasCompId !== false) {
-          query = query.eq('company_id', company_id)
-        }
-
-        const { data, error } = await query
-        if (error) {
-          if (company_id && hasCompId !== false && isMissingCompanyIdError(error)) {
-            tableSupportsCompanyId.set(table, false)
-            const { data: fallbackData, error: fallbackErr } = await supabase
-              .from(table)
-              .select('*')
-              .order(orderBy, { ascending })
-            if (fallbackErr) {
-              console.warn(`Aviso consulta remota ${table}:`, fallbackErr.message)
-              return null
-            }
-            return fallbackData || []
-          }
-          console.warn(`Aviso consulta remota ${table}:`, error.message)
-          return null
-        }
-
-        if (hasCompId === undefined && company_id) {
-          tableSupportsCompanyId.set(table, true)
-        }
-        return data || []
-      }
-
-      let data = null
-      try {
-        // Timeout de 8 segundos para conexiones móviles y celulares
-        data = await Promise.race([
-          executeQuery(),
-          new Promise((resolve) => setTimeout(() => resolve(null), 8000))
-        ])
-      } catch (err) {
-        console.warn(`Error en consulta remota ${table}:`, err)
-      }
-
-      // Si la consulta remota falló o agotó el tiempo de espera (data === null), usar caché de la empresa;
-      // si devolvió [] (empresa nueva/vacía), respetar el [] real sin inyectar datos demo de seed.js.
-      if (!Array.isArray(data)) {
-        const cached = memoryCache.get(cacheKey)
-        if (cached?.data) return cached.data
-        return []
-      }
-
-      // Solo persistir en caché si data trae registros reales (> 0)
-      // Un resultado vacío NUNCA debe envenenar la caché persistente
-      if (Array.isArray(data) && data.length > 0) {
+      // No publicar una respuesta anterior a la última invalidación de esta tabla.
+      const request = this._fetchRemote(account).then(data => {
+        requireCompany(account)
+        if (inFlightRequests.get(cacheKey) !== request) return data
         const payload = { data, timestamp: Date.now() }
-        memoryCache.set(cacheKey, payload)
+        if (data.length) memoryCache.set(cacheKey, payload)
+        else memoryCache.delete(cacheKey)
         try {
           if (typeof sessionStorage !== 'undefined') {
-            sessionStorage.setItem(storageKey, JSON.stringify(payload))
+            sessionStorage.removeItem(storageKey)
+            if (data.length) sessionStorage.setItem(storageKey, JSON.stringify(payload))
           }
         } catch {}
-      }
+        return data
+      }).finally(() => {
+        if (inFlightRequests.get(cacheKey) === request) inFlightRequests.delete(cacheKey)
+      })
+      inFlightRequests.set(cacheKey, request)
+      return request
+    },
 
-      return data || []
+    async _fetchRemote(account) {
+      // El límite de filas de la API puede ser menor que el tamaño de página.
+      // El segundo criterio estabiliza el orden si hay nombres o fechas iguales.
+      const rows = []
+      let count = null
+      do {
+        let query = supabase.from(table)
+          .select('*', rows.length ? {} : { count: 'exact' })
+          .order(orderBy, { ascending }).order('id', { ascending: true })
+        query = query.eq('company_id', requireCompany(account))
+        const result = await query.range(rows.length, rows.length + PAGE_SIZE - 1)
+          .abortSignal(AbortSignal.timeout(10000))
+        if (result.error || !Array.isArray(result.data)) {
+          throw new Error(result.error?.message || 'No se pudo cargar ' + table)
+        }
+        if (result.count != null) count = result.count
+        if (!result.data.length) break
+        rows.push(...result.data)
+        if (count == null && result.data.length < PAGE_SIZE) break
+      } while (count == null || rows.length < count)
+      return rows
+    },
+
+    async get(id) {
+      if (!isSupabaseConfigured || !supabase) {
+        return localDb.getTable(table).find(row => row.id === id) || null
+      }
+      const account = getAccountScope()
+      const companyId = requireCompany(account)
+      let query = supabase.from(table).select('*').eq('id', id)
+      if (companyId) query = query.eq('company_id', companyId)
+      const { data, error } = await query.abortSignal(AbortSignal.timeout(10000)).maybeSingle()
+      requireCompany(account)
+      if (error) throw new Error(error.message)
+      return data
     },
 
     async create(payload) {
-      // 1. Guardar de inmediato en localDb para respuesta instantánea (0ms) y que jamás se congele
-      let localCreated = null
-      try {
-        localCreated = localDb.insert(table, payload)
-      } catch (err) {
-        console.warn(`Aviso localDb.insert ${table}:`, err)
-      }
-
+      let created
       if (isSupabaseConfigured && supabase) {
-        try {
-          const company_id = await getCurrentCompanyId().catch(() => null)
-          const initialData = (company_id && tableSupportsCompanyId.get(table) !== false)
-            ? { ...payload, company_id }
-            : payload
-
-          const timeoutPromise = new Promise((_, reject) =>
-            setTimeout(() => reject(new Error('Tiempo de espera agotado al guardar en el servidor.')), 8000)
-          )
-          const insertPromise = executeWriteWithSchemaFallback(
-            table,
-            initialData,
-            (row) => supabase.from(table).insert(row).select().single()
-          )
-          const { data, error } = await Promise.race([insertPromise, timeoutPromise])
-          if (error) throw new Error(error.message || `Error al guardar en ${table}`)
-          if (data) {
-            if (localCreated?.id && data?.id && localCreated.id !== data.id) {
-              try { localDb.update(table, localCreated.id, { id: data.id }) } catch {}
-            }
-            invalidateRelated(table)
-            return data
-          }
-          throw new Error(`No se recibió confirmación del servidor al guardar en ${table}.`)
-        } catch (err) {
-          if (localCreated?.id) {
-            try { localDb.remove(table, localCreated.id) } catch {}
-          }
-          invalidateRelated(table)
-          throw err instanceof Error ? err : new Error(String(err?.message || err || `Error al guardar en ${table}`))
-        }
+        const companyId = requireCompany()
+        created = await confirmedWrite(supabase.from(table).insert({ ...payload, company_id: companyId }).select(), table)
+      } else {
+        created = localDb.insert(table, payload)
       }
-
       invalidateRelated(table)
-      return localCreated || payload
+      return created
     },
 
     async update(id, patch) {
-      // 1. Actualizar de inmediato en localDb
-      let localUpdated = null
-      try {
-        localUpdated = localDb.update(table, id, patch)
-      } catch (err) {
-        console.warn(`Aviso localDb.update ${table}:`, err)
-      }
-
+      let updated
+      if (Object.hasOwn(patch, 'company_id')) throw new Error('No se puede cambiar la empresa de un registro.')
       if (isSupabaseConfigured && supabase) {
-        // Solo intentar en Supabase si el ID es un UUID válido (evita error Postgres 22P02 con IDs como 'p-1')
-        const isUuid = typeof id === 'string' && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)
-        if (isUuid) {
-          const timeoutPromise = new Promise((_, reject) =>
-            setTimeout(() => reject(new Error('Tiempo de espera agotado al actualizar en el servidor.')), 8000)
-          )
-          const updatePromise = executeWriteWithSchemaFallback(
-            table,
-            patch,
-            (row) => supabase.from(table).update(row).eq('id', id).select().single(),
-            true
-          )
-          const { data, error, skipped } = await Promise.race([updatePromise, timeoutPromise])
-          if (error) {
-            throw new Error(error.message || `Error al actualizar en ${table}`)
-          }
-          if (!skipped && data) {
-            invalidateRelated(table)
-            return data
-          }
-          if (!skipped && !data) {
-            throw new Error(`No se pudo confirmar la actualización en ${table}.`)
-          }
-        }
+        updated = await confirmedWrite(supabase.from(table).update(patch).eq('id', id).eq('company_id', requireCompany()).select(), table)
+      } else {
+        updated = localDb.update(table, id, patch)
+        if (!updated) throw new Error('No se encontró el registro para actualizar en ' + table)
       }
-
       invalidateRelated(table)
-      return localUpdated || { id, ...patch }
+      return updated
     },
 
     async remove(id) {
-      try {
-        localDb.remove(table, id)
-      } catch {}
-
       if (isSupabaseConfigured && supabase) {
-        const isUuid = typeof id === 'string' && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)
-        if (isUuid) {
-          const { error } = await Promise.race([
-            supabase.from(table).delete().eq('id', id),
-            new Promise((_, reject) => setTimeout(() => reject(new Error('Tiempo de espera agotado al eliminar en el servidor.')), 8000))
-          ])
-          if (error) {
-            throw new Error(error.message || `Error al eliminar en ${table}`)
-          }
-        }
+        await confirmedWrite(supabase.from(table).delete().eq('id', id).eq('company_id', requireCompany()).select('id'), table)
+      } else {
+        localDb.remove(table, id)
       }
-
       invalidateRelated(table)
     },
   }

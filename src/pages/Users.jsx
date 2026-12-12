@@ -1,13 +1,14 @@
+import {
+  ContactRound, UserRound, UserCheck, UserCog, Plus, Pencil, Trash2, Search, X, ShieldCheck,
+  User, ToggleLeft, ToggleRight, Check, FileSpreadsheet, ArrowUpDown, LayoutGrid, List,
+  AlertCircle, CheckCircle2, Sparkles, Crown, ArrowRight, ShieldAlert, Key, TrendingUp, Shield,
+  RefreshCw, Copy, CheckCircle, XCircle, Eye
+} from 'lucide-react'
+import ModuleHeader from '../components/ui/ModuleHeader'
+import Metric from '../components/ui/Metric'
+import { Breakdown } from '../components/ui/ModuleInsights'
 import { useEffect, useMemo, useState } from 'react'
 import { useNavigate, useLocation, Link } from 'react-router-dom'
-import {
-  UserCog, Plus, Pencil, Trash2, Search, X, ShieldCheck, User,
-  Mail, Lock, ToggleLeft, ToggleRight, Check, FileSpreadsheet,
-  ArrowUpDown, LayoutGrid, List, AlertCircle, CheckCircle2,
-  Sparkles, Crown, ArrowRight, ShieldAlert, Key, Home, TrendingUp,
-  BarChart2, PieChart, Shield, RefreshCw, Copy, Award, CheckCircle, Users as UsersIcon,
-  FileText, CheckSquare, XCircle, Eye
-} from 'lucide-react'
 import AppLayout from '../components/layout/AppLayout'
 import Modal from '../components/ui/Modal'
 import EmptyState from '../components/ui/EmptyState'
@@ -19,12 +20,12 @@ import { useAuth } from '../context/AuthContext'
 import { getDisplayUserName } from '../lib/userDisplay'
 
 const AVATAR_PALETTES = [
-  { bg: 'from-blue-600 to-indigo-700', text: 'text-white' },
+  { bg: 'from-teal-600 to-teal-700', text: 'text-white' },
   { bg: 'from-emerald-600 to-teal-700', text: 'text-white' },
   { bg: 'from-violet-600 to-purple-700', text: 'text-white' },
   { bg: 'from-amber-500 to-orange-600', text: 'text-white' },
   { bg: 'from-rose-500 to-pink-600', text: 'text-white' },
-  { bg: 'from-cyan-600 to-blue-600', text: 'text-white' },
+  { bg: 'from-cyan-600 to-teal-600', text: 'text-white' },
 ]
 
 const RBAC_MODULES = [
@@ -184,33 +185,6 @@ export default function Users() {
     }
   }, [users, company])
 
-  /* ─── Donut Chart Calculations ─── */
-  const donutData = useMemo(() => {
-    const total = stats.totalUsers || 1
-    const pctSuperAdmin = Math.round((stats.superAdminCount / total) * 100)
-    const pctAdmin = Math.round((stats.adminCount / total) * 100)
-    const pctEmployee = Math.round((stats.employeeCount / total) * 100)
-    const pctInactive = Math.max(0, 100 - pctSuperAdmin - pctAdmin - pctEmployee)
-
-    const C = 2 * Math.PI * 40 // ~251.32
-    const superStroke = (pctSuperAdmin / 100) * C
-    const adminStroke = (pctAdmin / 100) * C
-    const empStroke = (pctEmployee / 100) * C
-    const inactStroke = (pctInactive / 100) * C
-
-    return {
-      pctSuperAdmin,
-      pctAdmin,
-      pctEmployee,
-      pctInactive,
-      C,
-      superStroke,
-      adminStroke,
-      empStroke,
-      inactStroke
-    }
-  }, [stats])
-
   /* ─── Copy Email with Feedback ─── */
   const handleCopyEmail = (email, e) => {
     e?.stopPropagation()
@@ -332,8 +306,8 @@ export default function Users() {
   }
 
   return (
-    <AppLayout title="Usuarios y Roles">
-      <div className="space-y-6 max-w-[1440px] mx-auto pb-16 animate-fade-in">
+    <AppLayout title="Usuarios y roles">
+      <div className="module-page mx-auto pb-16">
 
         {/* ═════════════════════════════════════════════════════════
             SUCCESS TOAST NOTIFICATION
@@ -368,335 +342,74 @@ export default function Users() {
           </div>
         )}
 
-        {/* ═════════════════════════════════════════════════════════
-            0. TOP EXECUTIVE HEADER TOOLBAR & BREADCRUMB
-           ═════════════════════════════════════════════════════════ */}
-        <div className="space-y-3">
-          {/* Breadcrumb */}
-          <div className="hidden sm:flex items-center gap-1.5 text-[11px] font-bold text-slate-400 dark:text-zinc-500 uppercase tracking-wider">
-            <Home size={12} className="text-slate-400" />
-            <span>/</span>
-            <span>MÓDULO DE ADMINISTRACIÓN</span>
-            <span>/</span>
-            <span>CONTROL DE ACCESO</span>
-            <span>/</span>
-            <span className="text-[#1B4FD8] dark:text-blue-400">EQUIPO & USUARIOS</span>
+        <ModuleHeader title="Usuarios y roles" description="Administra los accesos y permisos del equipo.">
+          <div className="module-actions flex">
+            {/* Toggle KPI Metrics */}
+            <button
+              onClick={() => setShowMetrics((prev) => !prev)}
+              className="module-button inline-flex"
+              title="Mostrar u ocultar métricas clave"
+            >
+              <TrendingUp size={15} className="text-slate-400 dark:text-zinc-400" />
+              <span>{showMetrics ? 'Ocultar resumen' : 'Ver resumen'}</span>
+            </button>
+
+            {/* Refresh Button */}
+            <button
+              onClick={loadAll}
+              className="module-button inline-flex"
+              title="Actualizar colaboradores"
+            >
+              <RefreshCw size={15} className={loading ? 'animate-spin' : ''} />
+            </button>
+
+            {/* Export Excel */}
+            <button
+              onClick={handleExportExcel}
+              className="module-button hidden sm:inline-flex"
+              title="Descargar directorio de usuarios en Excel / CSV"
+            >
+              <FileSpreadsheet size={16} className="text-emerald-600 dark:text-emerald-400" />
+              <span>Exportar</span>
+            </button>
+
+            {/* Primary New User Button */}
+            <button
+              onClick={handleOpenCreate}
+              className="module-button inline-flex module-primary"
+            >
+              <Plus size={15} strokeWidth={2.5} />
+              <span>+ Nuevo Usuario</span>
+            </button>
           </div>
+        </ModuleHeader>
 
-          {/* Title & Actions Row */}
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4">
-            <div>
-              <div className="flex items-center gap-2.5 flex-wrap">
-                <h1 className="text-xl sm:text-[26px] font-black text-slate-900 dark:text-white tracking-tight">
-                  Equipo y Permisos
-                </h1>
-                <span className="hidden sm:inline-flex items-center gap-1.5 text-[11px] font-mono font-bold px-2.5 py-0.5 rounded-full bg-blue-50 text-[#1B4FD8] dark:bg-blue-950/40 dark:text-blue-300 border border-blue-200/80 dark:border-blue-900/40">
-                  <span className="w-1.5 h-1.5 rounded-full bg-[#1B4FD8] animate-pulse" />
-                  {users.length} CUENTAS
-                </span>
-              </div>
-              <p className="hidden sm:block text-xs sm:text-sm text-slate-500 dark:text-zinc-400 mt-0.5">
-                Controla los colaboradores de tu empresa, asigna roles de administración o ventas y audita cuentas activas.
-              </p>
-            </div>
-
-            <div className="flex items-center gap-2 shrink-0 flex-wrap sm:flex-nowrap w-full sm:w-auto justify-between sm:justify-end">
-              {/* Toggle KPI Metrics */}
-              <button
-                onClick={() => setShowMetrics((prev) => !prev)}
-                className="px-2.5 sm:px-3.5 py-2 sm:py-2.5 rounded-xl border border-slate-200 dark:border-zinc-700 bg-white dark:bg-zinc-800 hover:bg-slate-50 dark:hover:bg-zinc-700 text-slate-700 dark:text-zinc-200 text-xs sm:text-sm font-semibold flex items-center gap-1.5 transition-colors cursor-pointer shadow-xs"
-                title="Mostrar u ocultar métricas clave"
-              >
-                <TrendingUp size={15} className="text-slate-400 dark:text-zinc-400" />
-                <span>{showMetrics ? 'KPIs' : 'Ver KPIs'}</span>
-              </button>
-
-              {/* Refresh Button */}
-              <button
-                onClick={loadAll}
-                className="p-2 sm:p-2.5 rounded-xl border border-slate-200 dark:border-zinc-700 bg-white dark:bg-zinc-800 hover:bg-slate-50 dark:hover:bg-zinc-700 text-slate-600 dark:text-zinc-300 transition-colors cursor-pointer shadow-xs"
-                title="Actualizar colaboradores"
-              >
-                <RefreshCw size={15} className={loading ? 'animate-spin' : ''} />
-              </button>
-
-              {/* Export Excel */}
-              <button
-                onClick={handleExportExcel}
-                className="hidden sm:flex px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-zinc-700 bg-white dark:bg-zinc-800 hover:bg-slate-50 dark:hover:bg-zinc-700 text-slate-700 dark:text-zinc-200 text-xs sm:text-sm font-semibold items-center gap-2 transition-colors cursor-pointer shadow-xs"
-                title="Descargar directorio de usuarios en Excel / CSV"
-              >
-                <FileSpreadsheet size={16} className="text-emerald-600 dark:text-emerald-400" />
-                <span>Exportar Excel</span>
-              </button>
-
-              {/* Primary New User Button */}
-              <button
-                onClick={handleOpenCreate}
-                className="flex-1 sm:flex-none px-3.5 sm:px-4 py-2 sm:py-2.5 rounded-xl bg-[#1B4FD8] hover:bg-[#163FBF] active:scale-95 text-white text-xs sm:text-sm font-bold flex items-center justify-center gap-1.5 shadow-md shadow-blue-500/25 transition-all cursor-pointer"
-              >
-                <Plus size={15} strokeWidth={2.5} />
-                <span>+ Nuevo Usuario</span>
-              </button>
-            </div>
-          </div>
-        </div>
-
-        {/* ═════════════════════════════════════════════════════════
-            1. 4 EXECUTIVE KPIS (2x2 en móvil)
-           ═════════════════════════════════════════════════════════ */}
         {showMetrics && (
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-4 animate-fade-in">
-
-            {/* Card 1: Colaboradores Registrados */}
-            <div className="bg-white dark:bg-[#141417] rounded-xl border border-slate-200/90 dark:border-zinc-800/90 p-3 sm:p-4 shadow-2xs hover:border-slate-300 dark:hover:border-zinc-700 transition-all flex flex-col justify-between min-w-0">
-              <div>
-                <div className="flex items-center justify-between gap-1 text-xs mb-1">
-                  <span className="font-bold text-slate-500 dark:text-zinc-400 uppercase tracking-wider text-[10px] sm:text-[11px] flex items-center gap-1 min-w-0 flex-1 truncate">
-                    <UsersIcon size={13} className="text-[#1B4FD8] shrink-0" />
-                    <span className="truncate">COLABORADORES</span>
-                  </span>
-                  <span className="text-[9px] sm:text-[10px] font-mono font-semibold px-1.5 py-0.5 rounded bg-blue-50 text-[#1B4FD8] dark:bg-blue-950/40 dark:text-blue-300 border border-blue-200/60 dark:border-blue-900/40 shrink-0 whitespace-nowrap">
-                    RBAC
-                  </span>
-                </div>
-                <div className="text-lg sm:text-2xl font-bold font-mono text-slate-900 dark:text-white tracking-tight mt-0.5 sm:mt-1 truncate">
-                  {loading ? '…' : `${stats.totalUsers}`}
-                </div>
-              </div>
-
-              <div>
-                <div className="mt-2.5 sm:mt-3 pt-2 sm:pt-2.5 border-t border-slate-100 dark:border-zinc-800 flex items-center justify-between gap-1 text-[10px] sm:text-[11px] text-slate-500 dark:text-zinc-400">
-                  <span className="text-[#1B4FD8] dark:text-blue-400 font-semibold truncate">
-                    {stats.maxUsers === Infinity ? 'Plan Pro Ilimitado' : `Límite: ${stats.maxUsers}`}
-                  </span>
-                  <span className="font-mono text-slate-400 shrink-0 hidden sm:inline">Capacidad equipo</span>
-                </div>
-                <div className="w-full h-1.5 rounded-full bg-slate-100 dark:bg-zinc-800 overflow-hidden mt-1.5">
-                  <div className="h-full rounded-full bg-gradient-to-r from-blue-600 to-indigo-600 w-full" />
-                </div>
-              </div>
-            </div>
-
-            {/* Card 2: Administradores */}
-            <div className="bg-white dark:bg-[#141417] rounded-xl border border-slate-200/90 dark:border-zinc-800/90 p-3 sm:p-4 shadow-2xs hover:border-slate-300 dark:hover:border-zinc-700 transition-all flex flex-col justify-between min-w-0">
-              <div>
-                <div className="flex items-center justify-between gap-1 text-xs mb-1">
-                  <span className="font-bold text-slate-500 dark:text-zinc-400 uppercase tracking-wider text-[10px] sm:text-[11px] flex items-center gap-1 min-w-0 flex-1 truncate">
-                    <ShieldCheck size={13} className="text-purple-600 shrink-0" />
-                    <span className="truncate">ADMINS</span>
-                  </span>
-                  <span className="text-[9px] sm:text-[10px] font-mono font-semibold px-1.5 py-0.5 rounded bg-purple-50 text-purple-700 dark:bg-purple-950/40 dark:text-purple-300 border border-purple-200/60 dark:border-purple-900/40 shrink-0 whitespace-nowrap">
-                    <span className="hidden sm:inline">ACCESO SUPREMO</span>
-                    <span className="sm:hidden">ADMIN</span>
-                  </span>
-                </div>
-                <div className="text-lg sm:text-2xl font-bold font-mono text-purple-600 dark:text-purple-400 tracking-tight mt-0.5 sm:mt-1 truncate">
-                  {loading ? '…' : `${stats.adminCount}`}
-                </div>
-              </div>
-
-              <div>
-                <div className="mt-2.5 sm:mt-3 pt-2 sm:pt-2.5 border-t border-slate-100 dark:border-zinc-800 flex items-center justify-between gap-1 text-[10px] sm:text-[11px] text-slate-500 dark:text-zinc-400">
-                  <span className="text-purple-600 dark:text-purple-400 font-semibold truncate">
-                    Control total
-                  </span>
-                  <span className="font-mono text-slate-400 shrink-0 hidden sm:inline">Dueño / Gerencia</span>
-                </div>
-                <div className="w-full h-1.5 rounded-full bg-slate-100 dark:bg-zinc-800 overflow-hidden mt-1.5">
-                  <div className="h-full rounded-full bg-gradient-to-r from-purple-500 to-indigo-500 w-full" />
-                </div>
-              </div>
-            </div>
-
-            {/* Card 3: Vendedores / Empleados */}
-            <div className="bg-white dark:bg-[#141417] rounded-xl border border-slate-200/90 dark:border-zinc-800/90 p-3 sm:p-4 shadow-2xs hover:border-slate-300 dark:hover:border-zinc-700 transition-all flex flex-col justify-between min-w-0">
-              <div>
-                <div className="flex items-center justify-between gap-1 text-xs mb-1">
-                  <span className="font-bold text-slate-500 dark:text-zinc-400 uppercase tracking-wider text-[10px] sm:text-[11px] flex items-center gap-1 min-w-0 flex-1 truncate">
-                    <User size={13} className="text-emerald-600 shrink-0" />
-                    <span className="truncate">VENDEDORES</span>
-                  </span>
-                  <span className="text-[9px] sm:text-[10px] font-mono font-semibold px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300 border border-emerald-200/60 dark:border-emerald-900/40 shrink-0 whitespace-nowrap">
-                    POS
-                  </span>
-                </div>
-                <div className="text-lg sm:text-2xl font-bold font-mono text-emerald-600 dark:text-emerald-400 tracking-tight mt-0.5 sm:mt-1 truncate">
-                  {loading ? '…' : `${stats.employeeCount}`}
-                </div>
-              </div>
-
-              <div>
-                <div className="mt-2.5 sm:mt-3 pt-2 sm:pt-2.5 border-t border-slate-100 dark:border-zinc-800 flex items-center justify-between gap-1 text-[10px] sm:text-[11px] text-slate-500 dark:text-zinc-400">
-                  <span className="text-emerald-600 dark:text-emerald-400 font-semibold truncate">
-                    Punto de venta
-                  </span>
-                  <span className="font-mono text-slate-400 shrink-0 hidden sm:inline">Operación diaria</span>
-                </div>
-                <div className="w-full h-1.5 rounded-full bg-slate-100 dark:bg-zinc-800 overflow-hidden mt-1.5">
-                  <div className="h-full rounded-full bg-gradient-to-r from-emerald-500 to-teal-500 w-full" />
-                </div>
-              </div>
-            </div>
-
-            {/* Card 4: Cuentas Habilitadas */}
-            <div className="bg-white dark:bg-[#141417] rounded-xl border border-slate-200/90 dark:border-zinc-800/90 p-3 sm:p-4 shadow-2xs hover:border-slate-300 dark:hover:border-zinc-700 transition-all flex flex-col justify-between min-w-0">
-              <div>
-                <div className="flex items-center justify-between gap-1 text-xs mb-1">
-                  <span className="font-bold text-slate-500 dark:text-zinc-400 uppercase tracking-wider text-[10px] sm:text-[11px] flex items-center gap-1 min-w-0 flex-1 truncate">
-                    <Key size={13} className="text-amber-500 shrink-0" />
-                    <span className="truncate">HABILITADAS</span>
-                  </span>
-                  <span className="text-[9px] sm:text-[10px] font-mono font-semibold px-1.5 py-0.5 rounded bg-amber-50 text-amber-700 dark:bg-amber-950/40 dark:text-amber-300 border border-amber-200/60 dark:border-amber-900/40 shrink-0 whitespace-nowrap">
-                    ACTIVO
-                  </span>
-                </div>
-                <div className="text-lg sm:text-2xl font-bold font-mono text-slate-900 dark:text-white tracking-tight mt-0.5 sm:mt-1 truncate">
-                  {loading ? '…' : `${stats.activeCount}`}
-                </div>
-              </div>
-
-              <div>
-                <div className="mt-3 pt-2.5 border-t border-slate-100 dark:border-zinc-800 flex items-center justify-between text-[11px] text-slate-500 dark:text-zinc-400">
-                  <span className="text-amber-600 dark:text-amber-400 font-semibold">
-                    {stats.inactiveCount > 0 ? `${stats.inactiveCount} inactivos` : '100% habilitadas'}
-                  </span>
-                  <span className="font-mono text-slate-400">Operativo</span>
-                </div>
-                <div className="w-full h-1.5 rounded-full bg-slate-100 dark:bg-zinc-800 overflow-hidden mt-1.5">
-                  <div className="h-full rounded-full bg-gradient-to-r from-amber-500 to-orange-500 w-full" />
-                </div>
-              </div>
-            </div>
-
+          <div className="db-metrics">
+            <Metric loading={loading} icon={ContactRound} tone="teal" title="Usuarios"
+              value={stats.totalUsers} caption={`${stats.maxUsers === Infinity ? 'Plan sin límite' : `Límite de ${stats.maxUsers} cuentas`}`} />
+            <Metric loading={loading} icon={ShieldCheck} tone="blue" title="Administradores"
+              value={stats.adminCount} caption={`${stats.superAdminCount} de plataforma adicionales`} />
+            <Metric loading={loading} icon={UserRound} tone="violet" title="Colaboradores"
+              value={stats.employeeCount} caption="Equipo operativo" />
+            <Metric loading={loading} icon={UserCheck} tone="amber" title="Cuentas activas"
+              value={stats.activeCount} caption={`${stats.inactiveCount} desactivadas`} />
           </div>
         )}
 
-        {/* ═════════════════════════════════════════════════════════
-            2. EXECUTIVE MIDDLE ANALYTICS (ROLES & MATRIZ RBAC)
-           ═════════════════════════════════════════════════════════ */}
         {showMetrics && (
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 animate-fade-in">
 
             {/* DONUT: DISTRIBUCIÓN DE ROLES Y ACCESOS (5 COLS) */}
-            <div className="lg:col-span-5 bg-white dark:bg-[#141417] rounded-2xl border border-slate-200/80 dark:border-zinc-800 p-5 shadow-xs flex flex-col justify-between">
-              <div className="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-zinc-800">
-                <div className="flex items-center gap-2">
-                  <PieChart size={16} className="text-[#1B4FD8] dark:text-blue-400" />
-                  <h3 className="text-sm font-bold text-slate-900 dark:text-white">
-                    Distribución de Roles y Accesos
-                  </h3>
-                </div>
-                <span className="text-[11px] font-mono text-slate-400">
-                  {stats.totalUsers} usuarios
-                </span>
-              </div>
-
-              <div className="flex items-center justify-center py-4">
-                <div className="relative w-36 h-36">
-                  <svg viewBox="0 0 100 100" className="w-full h-full -rotate-90">
-                    <circle
-                      cx="50"
-                      cy="50"
-                      r="40"
-                      fill="transparent"
-                      stroke="currentColor"
-                      strokeWidth="12"
-                      className="text-slate-100 dark:text-zinc-800"
-                    />
-                    {donutData.pctSuperAdmin > 0 && (
-                      <circle
-                        cx="50"
-                        cy="50"
-                        r="40"
-                        fill="transparent"
-                        stroke="#F59E0B"
-                        strokeWidth="12"
-                        strokeDasharray={`${donutData.superStroke} ${donutData.C}`}
-                        strokeDashoffset="0"
-                        strokeLinecap="round"
-                      />
-                    )}
-                    <circle
-                      cx="50"
-                      cy="50"
-                      r="40"
-                      fill="transparent"
-                      stroke="#8B5CF6"
-                      strokeWidth="12"
-                      strokeDasharray={`${donutData.adminStroke} ${donutData.C}`}
-                      strokeDashoffset={-donutData.superStroke}
-                      strokeLinecap="round"
-                    />
-                    <circle
-                      cx="50"
-                      cy="50"
-                      r="40"
-                      fill="transparent"
-                      stroke="#10B981"
-                      strokeWidth="12"
-                      strokeDasharray={`${donutData.empStroke} ${donutData.C}`}
-                      strokeDashoffset={-(donutData.superStroke + donutData.adminStroke)}
-                      strokeLinecap="round"
-                    />
-                    {donutData.pctInactive > 0 && (
-                      <circle
-                        cx="50"
-                        cy="50"
-                        r="40"
-                        fill="transparent"
-                        stroke="#F43F5E"
-                        strokeWidth="12"
-                        strokeDasharray={`${donutData.inactStroke} ${donutData.C}`}
-                        strokeDashoffset={-(donutData.superStroke + donutData.adminStroke + donutData.empStroke)}
-                        strokeLinecap="round"
-                      />
-                    )}
-                  </svg>
-                  <div className="absolute inset-0 flex flex-col items-center justify-center text-center pointer-events-none">
-                    <span className="text-2xl font-black font-mono text-slate-900 dark:text-white leading-none">
-                      {stats.totalUsers}
-                    </span>
-                    <span className="text-[10px] font-bold text-slate-400 dark:text-zinc-500 uppercase tracking-wider mt-1">
-                      CUENTAS
-                    </span>
-                  </div>
-                </div>
-              </div>
-
-              <div className="grid grid-cols-3 gap-2 pt-3 border-t border-slate-100 dark:border-zinc-800 text-center">
-                <div className="p-2.5 rounded-xl bg-amber-50/60 dark:bg-amber-950/20 border border-amber-100 dark:border-amber-900/30">
-                  <span className="text-[10px] font-bold text-amber-700 dark:text-amber-400 uppercase tracking-wider block">
-                    SUPER ADMIN
-                  </span>
-                  <span className="text-xs font-black font-mono text-slate-800 dark:text-zinc-100 mt-0.5 block">
-                    {stats.superAdminCount} ({donutData.pctSuperAdmin}%)
-                  </span>
-                </div>
-                <div className="p-2.5 rounded-xl bg-purple-50/60 dark:bg-purple-950/20 border border-purple-100 dark:border-purple-900/30">
-                  <span className="text-[10px] font-bold text-purple-700 dark:text-purple-400 uppercase tracking-wider block">
-                    ADMINS
-                  </span>
-                  <span className="text-xs font-black font-mono text-slate-800 dark:text-zinc-100 mt-0.5 block">
-                    {stats.adminCount} ({donutData.pctAdmin}%)
-                  </span>
-                </div>
-                <div className="p-2.5 rounded-xl bg-emerald-50/60 dark:bg-emerald-950/20 border border-emerald-100 dark:border-emerald-900/30">
-                  <span className="text-[10px] font-bold text-emerald-700 dark:text-emerald-400 uppercase tracking-wider block">
-                    EMPLEADOS
-                  </span>
-                  <span className="text-xs font-black font-mono text-slate-800 dark:text-zinc-100 mt-0.5 block">
-                    {stats.employeeCount} ({donutData.pctEmployee}%)
-                  </span>
-                </div>
-              </div>
-            </div>
+            <div className="lg:col-span-5"><Breakdown title="Distribución por rol" rows={[
+                ['Plataforma', stats.superAdminCount], ['Administración', stats.adminCount], ['Equipo', stats.employeeCount]
+              ]} /></div>
 
             {/* MATRIZ DE SEGURIDAD & PRIVILEGIOS RBAC (7 COLS) */}
-            <div className="lg:col-span-7 bg-white dark:bg-[#141417] rounded-2xl border border-slate-200/80 dark:border-zinc-800 p-5 shadow-xs flex flex-col justify-between">
+            <div className="module-surface lg:col-span-7 bg-white dark:bg-[#141417] rounded-2xl border border-slate-200/80 dark:border-zinc-800 p-5 shadow-xs flex flex-col justify-between">
               <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-100 dark:border-zinc-800">
                 <div className="flex items-center gap-2">
-                  <Shield size={16} className="text-[#1B4FD8] dark:text-blue-400" />
+                  <Shield size={16} className="text-teal-700 dark:text-teal-300" />
                   <h3 className="text-sm font-bold text-slate-900 dark:text-white">
                     Matriz de Seguridad & Privilegios RBAC
                   </h3>
@@ -705,7 +418,7 @@ export default function Users() {
                   <button
                     type="button"
                     onClick={() => setRbacModalOpen(true)}
-                    className="inline-flex items-center gap-1.5 text-xs font-bold text-blue-600 dark:text-blue-400 hover:text-blue-700 dark:hover:text-blue-300 bg-blue-50 dark:bg-blue-950/40 hover:bg-blue-100 dark:hover:bg-blue-900/50 px-3 py-1 rounded-xl border border-blue-200 dark:border-blue-800/60 transition cursor-pointer"
+                    className="inline-flex items-center gap-1.5 text-xs font-bold text-teal-600 dark:text-teal-300 hover:text-teal-700 dark:hover:text-teal-300 bg-teal-50 dark:bg-teal-950/40 hover:bg-teal-100 dark:hover:bg-teal-900/50 px-3 py-1 rounded-xl border border-teal-200 dark:border-teal-800/60 transition cursor-pointer"
                   >
                     <Eye size={13} />
                     <span>Ver Matriz Completa</span>
@@ -722,7 +435,7 @@ export default function Users() {
                 <div className="p-3.5 rounded-xl bg-amber-50/40 dark:bg-amber-950/20 border border-amber-200/80 dark:border-amber-800/60 flex flex-col justify-between">
                   <div>
                     <div className="mb-2">
-                      <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md text-[11px] font-black bg-amber-100 text-amber-900 border border-amber-300 dark:bg-amber-950/60 dark:text-amber-200 dark:border-amber-700">
+                      <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md text-[11px] font-bold bg-amber-100 text-amber-900 border border-amber-300 dark:bg-amber-950/60 dark:text-amber-200 dark:border-amber-700">
                         <Crown size={12} className="text-amber-600 dark:text-amber-400" /> Super Admin
                       </span>
                     </div>
@@ -742,7 +455,7 @@ export default function Users() {
                 <div className="p-3.5 rounded-xl bg-purple-50/40 dark:bg-purple-950/20 border border-purple-200/80 dark:border-purple-800/60 flex flex-col justify-between">
                   <div>
                     <div className="mb-2">
-                      <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md text-[11px] font-black bg-purple-100 text-purple-900 border border-purple-300 dark:bg-purple-950/60 dark:text-purple-200 dark:border-purple-700">
+                      <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md text-[11px] font-bold bg-purple-100 text-purple-900 border border-purple-300 dark:bg-purple-950/60 dark:text-purple-200 dark:border-purple-700">
                         <ShieldCheck size={12} className="text-purple-600 dark:text-purple-400" /> Administrador
                       </span>
                     </div>
@@ -762,7 +475,7 @@ export default function Users() {
                 <div className="p-3.5 rounded-xl bg-emerald-50/40 dark:bg-emerald-950/20 border border-emerald-200/80 dark:border-emerald-800/60 flex flex-col justify-between">
                   <div>
                     <div className="mb-2">
-                      <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md text-[11px] font-black bg-emerald-100 text-emerald-900 border border-emerald-300 dark:bg-emerald-950/60 dark:text-emerald-200 dark:border-emerald-700">
+                      <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md text-[11px] font-bold bg-emerald-100 text-emerald-900 border border-emerald-300 dark:bg-emerald-950/60 dark:text-emerald-200 dark:border-emerald-700">
                         <User size={12} className="text-emerald-600 dark:text-emerald-400" /> Empleado
                       </span>
                     </div>
@@ -785,7 +498,7 @@ export default function Users() {
                   <Key size={14} className="text-amber-500" />
                   Cifrado de credenciales de alta seguridad
                 </span>
-                <Link to="/planes" className="text-blue-600 dark:text-blue-400 font-bold hover:underline flex items-center gap-1">
+                <Link to="/planes" className="text-teal-600 dark:text-teal-300 font-bold hover:underline flex items-center gap-1">
                   Gestionar Plan <ArrowRight size={13} />
                 </Link>
               </div>
@@ -797,14 +510,14 @@ export default function Users() {
         {/* ═════════════════════════════════════════════════════════
             3. CONTROL BAR (SEARCH, SEGMENT PILLS, SORT, VIEW SWITCH)
            ═════════════════════════════════════════════════════════ */}
-        <div className="bg-white dark:bg-[#141417] rounded-2xl border border-slate-200/80 dark:border-zinc-800 p-4 sm:p-5 shadow-xs space-y-3.5">
+        <div className="module-surface bg-white dark:bg-[#141417] rounded-2xl border border-slate-200/80 dark:border-zinc-800 p-4 sm:p-5 shadow-xs space-y-3.5">
           <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
 
             {/* Search Input */}
             <div className="relative flex-1">
               <Search size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 dark:text-zinc-500" />
               <input
-                className="w-full bg-slate-50 dark:bg-zinc-800/80 border border-slate-200 dark:border-zinc-700 rounded-xl pl-10 pr-9 py-2.5 text-xs sm:text-sm text-slate-900 dark:text-zinc-100 placeholder:text-slate-400 dark:placeholder:text-zinc-500 focus:bg-white dark:focus:bg-zinc-900 focus:border-[#1B4FD8] focus:ring-2 focus:ring-blue-500/10 transition-all outline-none font-medium"
+                className="w-full bg-slate-50 dark:bg-zinc-800/80 border border-slate-200 dark:border-zinc-700 rounded-xl pl-10 pr-9 py-2.5 text-xs sm:text-sm text-slate-900 dark:text-zinc-100 placeholder:text-slate-400 dark:placeholder:text-zinc-500 focus:bg-white dark:focus:bg-zinc-900 focus:border-teal-700 focus:ring-2 focus:ring-teal-500/10 transition-all outline-none font-medium"
                 placeholder="Buscar colaborador por nombre, correo o rol…"
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
@@ -827,7 +540,7 @@ export default function Users() {
                 onClick={() => setSegmentFilter('ALL')}
                 className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all shrink-0 cursor-pointer ${
                   segmentFilter === 'ALL'
-                    ? 'bg-[#1B4FD8] text-white shadow-xs'
+                    ? 'bg-teal-700 text-white shadow-xs'
                     : 'bg-slate-50 dark:bg-zinc-800 text-slate-600 dark:text-zinc-300 hover:bg-slate-100 dark:hover:bg-zinc-700'
                 }`}
               >
@@ -851,7 +564,7 @@ export default function Users() {
                 onClick={() => setSegmentFilter('ADMIN')}
                 className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all shrink-0 cursor-pointer ${
                   segmentFilter === 'ADMIN'
-                    ? 'bg-[#1B4FD8] text-white shadow-xs'
+                    ? 'bg-teal-700 text-white shadow-xs'
                     : 'bg-slate-50 dark:bg-zinc-800 text-slate-600 dark:text-zinc-300 hover:bg-slate-100 dark:hover:bg-zinc-700'
                 }`}
               >
@@ -862,7 +575,7 @@ export default function Users() {
                 onClick={() => setSegmentFilter('EMPLEADO')}
                 className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all shrink-0 cursor-pointer ${
                   segmentFilter === 'EMPLEADO'
-                    ? 'bg-[#1B4FD8] text-white shadow-xs'
+                    ? 'bg-teal-700 text-white shadow-xs'
                     : 'bg-slate-50 dark:bg-zinc-800 text-slate-600 dark:text-zinc-300 hover:bg-slate-100 dark:hover:bg-zinc-700'
                 }`}
               >
@@ -873,7 +586,7 @@ export default function Users() {
                 onClick={() => setSegmentFilter('ACTIVE')}
                 className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all shrink-0 cursor-pointer ${
                   segmentFilter === 'ACTIVE'
-                    ? 'bg-[#1B4FD8] text-white shadow-xs'
+                    ? 'bg-teal-700 text-white shadow-xs'
                     : 'bg-slate-50 dark:bg-zinc-800 text-slate-600 dark:text-zinc-300 hover:bg-slate-100 dark:hover:bg-zinc-700'
                 }`}
               >
@@ -906,7 +619,7 @@ export default function Users() {
                   title="Vista en tabla"
                   className={`p-1.5 rounded-lg transition-all cursor-pointer ${
                     viewMode === 'table'
-                      ? 'bg-white dark:bg-zinc-700 text-[#1B4FD8] dark:text-white shadow-xs font-bold'
+                      ? 'bg-white dark:bg-zinc-700 text-teal-700 dark:text-white shadow-xs font-bold'
                       : 'text-slate-500 dark:text-zinc-400 hover:text-slate-900 dark:hover:text-zinc-100'
                   }`}
                 >
@@ -918,7 +631,7 @@ export default function Users() {
                   title="Vista en tarjetas"
                   className={`p-1.5 rounded-lg transition-all cursor-pointer ${
                     viewMode === 'grid'
-                      ? 'bg-white dark:bg-zinc-700 text-[#1B4FD8] dark:text-white shadow-xs font-bold'
+                      ? 'bg-white dark:bg-zinc-700 text-teal-700 dark:text-white shadow-xs font-bold'
                       : 'text-slate-500 dark:text-zinc-400 hover:text-slate-900 dark:hover:text-zinc-100'
                   }`}
                 >
@@ -935,13 +648,13 @@ export default function Users() {
            ═════════════════════════════════════════════════════════ */}
         {loading ? (
           <div className="bg-white dark:bg-[#141417] rounded-2xl border border-slate-200/80 dark:border-zinc-800 p-16 flex flex-col items-center justify-center text-center shadow-xs">
-            <div className="w-10 h-10 rounded-full border-2 border-blue-600 border-t-transparent animate-spin mb-3" />
+            <div className="w-10 h-10 rounded-full border-2 border-teal-600 border-t-transparent animate-spin mb-3" />
             <p className="text-xs font-semibold text-slate-600 dark:text-zinc-400">
               Cargando colaboradores y accesos…
             </p>
           </div>
         ) : filtered.length === 0 ? (
-          <div className="bg-white dark:bg-[#141417] rounded-2xl border border-slate-200/80 dark:border-zinc-800 p-8 shadow-xs">
+          <div className="module-surface bg-white dark:bg-[#141417] rounded-2xl border border-slate-200/80 dark:border-zinc-800 p-8 shadow-xs">
             <EmptyState
               icon={UserCog}
               title="Sin usuarios encontrados"
@@ -971,7 +684,7 @@ export default function Users() {
           </div>
         ) : viewMode === 'table' ? (
           /* ─── 4A. TABLE VIEW / RESPONSIVE VIEW ─── */
-          <div className="bg-white dark:bg-[#141417] rounded-2xl border border-slate-200/80 dark:border-zinc-800 overflow-hidden shadow-xs">
+          <div className="module-surface bg-white dark:bg-[#141417] rounded-2xl border border-slate-200/80 dark:border-zinc-800 overflow-hidden shadow-xs">
             {/* Mobile Users Card List (md:hidden) */}
             <div className="md:hidden divide-y divide-slate-100 dark:divide-zinc-800 p-3 space-y-3">
               {filtered.map((u) => {
@@ -981,12 +694,12 @@ export default function Users() {
                   <div key={u.id} className="pt-3 first:pt-0 space-y-2">
                     <div className="flex items-center justify-between gap-2">
                       <div className="flex items-center gap-2.5 min-w-0">
-                        <div className={`w-9 h-9 rounded-xl bg-gradient-to-br ${u.avatarStyle.bg} flex items-center justify-center font-black text-xs text-white shrink-0 shadow-xs`}>
+                        <div className={`w-9 h-9 rounded-xl bg-gradient-to-br ${u.avatarStyle.bg} flex items-center justify-center font-bold text-xs text-white shrink-0 shadow-xs`}>
                           {getInitials(u.full_name || u.email)}
                         </div>
                         <div className="min-w-0">
                           <p className="font-extrabold text-slate-900 dark:text-white text-xs truncate">
-                            {getDisplayUserName(u)} {isSelf && <span className="text-[10px] text-blue-600 font-bold">(Tú)</span>}
+                            {getDisplayUserName(u)} {isSelf && <span className="text-[10px] text-teal-600 font-bold">(Tú)</span>}
                           </p>
                           <span className="text-[10px] text-slate-400 font-mono truncate block">
                             {u.email}
@@ -994,11 +707,11 @@ export default function Users() {
                         </div>
                       </div>
 
-                      <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-lg text-[10px] font-black shrink-0 ${
+                      <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-lg text-[10px] font-bold shrink-0 ${
                         u.role === 'superadmin' || u.is_platform_admin
                           ? 'bg-amber-50 text-amber-800 border border-amber-300 dark:bg-amber-950/40 dark:text-amber-200'
                           : u.role === 'admin'
-                          ? 'bg-blue-50 text-blue-700 border border-blue-200 dark:bg-blue-950/40 dark:text-blue-300'
+                          ? 'bg-teal-50 text-teal-700 border border-teal-200 dark:bg-teal-950/40 dark:text-teal-300'
                           : 'bg-purple-50 text-purple-700 border border-purple-200 dark:bg-purple-950/40 dark:text-purple-300'
                       }`}>
                         {u.role === 'superadmin' || u.is_platform_admin ? 'Super Admin' : u.role === 'admin' ? 'Admin' : 'Empleado'}
@@ -1021,7 +734,7 @@ export default function Users() {
                         <button
                           type="button"
                           onClick={() => navigate(`/usuarios/editar/${u.id}`)}
-                          className="p-1 text-slate-500 hover:text-blue-600 cursor-pointer"
+                          className="p-1 text-slate-500 hover:text-teal-600 cursor-pointer"
                           title="Editar"
                         >
                           <Pencil size={13} />
@@ -1068,15 +781,15 @@ export default function Users() {
                         <td className="py-4 px-4">
                           <div className="flex items-center gap-3">
                             <div
-                              className={`w-10 h-10 rounded-2xl bg-gradient-to-br ${u.avatarStyle.bg} flex items-center justify-center font-black text-xs text-white shrink-0 shadow-xs group-hover:scale-105 transition-transform`}
+                              className={`w-10 h-10 rounded-2xl bg-gradient-to-br ${u.avatarStyle.bg} flex items-center justify-center font-bold text-xs text-white shrink-0 shadow-xs group-hover:scale-105 transition-transform`}
                             >
                               {getInitials(u.full_name || u.email)}
                             </div>
                             <div>
-                              <p className="font-extrabold text-slate-900 dark:text-white text-sm group-hover:text-blue-600 dark:group-hover:text-blue-400 transition-colors flex items-center gap-1.5 leading-snug">
+                              <p className="font-extrabold text-slate-900 dark:text-white text-sm group-hover:text-teal-600 dark:group-hover:text-blue-400 transition-colors flex items-center gap-1.5 leading-snug">
                                 <span>{getDisplayUserName(u)}</span>
                                 {isSelf && (
-                                  <span className="text-[10px] font-extrabold px-1.5 py-0.5 bg-blue-100 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300 rounded-md">
+                                  <span className="text-[10px] font-extrabold px-1.5 py-0.5 bg-teal-100 dark:bg-teal-950/60 text-teal-700 dark:text-teal-300 rounded-md">
                                     Tú
                                   </span>
                                 )}
@@ -1115,15 +828,15 @@ export default function Users() {
                         {/* Role */}
                         <td className="py-4 px-4">
                           {u.role === 'superadmin' || u.is_platform_admin ? (
-                            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-xl text-xs font-black bg-amber-50 text-amber-800 border border-amber-300 dark:bg-amber-950/40 dark:text-amber-200 dark:border-amber-700 shadow-xs">
+                            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-xl text-xs font-bold bg-amber-50 text-amber-800 border border-amber-300 dark:bg-amber-950/40 dark:text-amber-200 dark:border-amber-700 shadow-xs">
                               <Crown size={13} className="text-amber-600 dark:text-amber-400" /> Super Admin
                             </span>
                           ) : u.role === 'admin' ? (
-                            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-xl text-xs font-black bg-blue-50 text-blue-700 border border-blue-200 dark:bg-blue-950/40 dark:text-blue-300 dark:border-blue-800 shadow-xs">
+                            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-xl text-xs font-bold bg-teal-50 text-teal-700 border border-teal-200 dark:bg-teal-950/40 dark:text-teal-300 dark:border-teal-800 shadow-xs">
                               <ShieldCheck size={13} /> Administrador
                             </span>
                           ) : (
-                            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-xl text-xs font-black bg-purple-50 text-purple-700 border border-purple-200 dark:bg-purple-950/40 dark:text-purple-300 dark:border-purple-800 shadow-xs">
+                            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-xl text-xs font-bold bg-purple-50 text-purple-700 border border-purple-200 dark:bg-purple-950/40 dark:text-purple-300 dark:border-purple-800 shadow-xs">
                               <User size={13} /> Empleado
                             </span>
                           )}
@@ -1161,7 +874,7 @@ export default function Users() {
                             <button
                               onClick={() => navigate(`/usuarios/editar/${u.id}`)}
                               title="Editar usuario"
-                              className="p-2 rounded-xl text-slate-400 hover:text-blue-600 hover:bg-blue-50 dark:hover:bg-zinc-800 dark:hover:text-blue-400 transition-colors cursor-pointer"
+                              className="p-2 rounded-xl text-slate-400 hover:text-teal-600 hover:bg-teal-50 dark:hover:bg-zinc-800 dark:hover:text-blue-400 transition-colors cursor-pointer"
                             >
                               <Pencil size={15} />
                             </button>
@@ -1199,21 +912,21 @@ export default function Users() {
               return (
                 <div
                   key={u.id}
-                  className="bg-white dark:bg-[#141417] rounded-2xl border border-slate-200/80 dark:border-zinc-800 p-5 shadow-xs hover:shadow-card hover:border-slate-300 dark:hover:border-zinc-700 transition-all flex flex-col justify-between group"
+                  className="module-surface bg-white dark:bg-[#141417] rounded-2xl border border-slate-200/80 dark:border-zinc-800 p-5 shadow-xs hover:shadow-card hover:border-slate-300 dark:hover:border-zinc-700 transition-all flex flex-col justify-between group"
                 >
                   <div>
                     {/* Header: Avatar + User Name + Actions */}
                     <div className="flex items-start justify-between gap-3 mb-3">
                       <div className="flex items-start gap-3 min-w-0">
                         <div
-                          className={`w-12 h-12 rounded-2xl bg-gradient-to-br ${u.avatarStyle.bg} flex items-center justify-center font-black text-sm text-white shrink-0 group-hover:scale-105 transition-transform shadow-xs`}
+                          className={`w-12 h-12 rounded-2xl bg-gradient-to-br ${u.avatarStyle.bg} flex items-center justify-center font-bold text-sm text-white shrink-0 group-hover:scale-105 transition-transform shadow-xs`}
                         >
                           {getInitials(u.full_name || u.email)}
                         </div>
                         <div className="min-w-0">
                           <h3
                             onClick={() => navigate(`/usuarios/editar/${u.id}`)}
-                            className="font-extrabold text-slate-900 dark:text-white text-base leading-snug truncate group-hover:text-blue-600 dark:group-hover:text-blue-400 transition-colors cursor-pointer"
+                            className="font-extrabold text-slate-900 dark:text-white text-base leading-snug truncate group-hover:text-teal-600 dark:group-hover:text-blue-400 transition-colors cursor-pointer"
                           >
                             {getDisplayUserName(u)}
                           </h3>
@@ -1228,7 +941,7 @@ export default function Users() {
                         <button
                           onClick={() => navigate(`/usuarios/editar/${u.id}`)}
                           title="Editar usuario"
-                          className="p-1.5 rounded-lg text-slate-400 hover:text-blue-600 hover:bg-blue-50 dark:hover:bg-zinc-800 transition-colors cursor-pointer"
+                          className="p-1.5 rounded-lg text-slate-400 hover:text-teal-600 hover:bg-teal-50 dark:hover:bg-zinc-800 transition-colors cursor-pointer"
                         >
                           <Pencil size={15} />
                         </button>
@@ -1248,15 +961,15 @@ export default function Users() {
                   <div className="pt-3.5 border-t border-slate-100 dark:border-zinc-800 flex items-center justify-between">
                     <div>
                       {u.role === 'superadmin' || u.is_platform_admin ? (
-                        <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl text-xs font-black bg-amber-50 text-amber-800 border border-amber-300 dark:bg-amber-950/40 dark:text-amber-200 dark:border-amber-700">
+                        <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl text-xs font-bold bg-amber-50 text-amber-800 border border-amber-300 dark:bg-amber-950/40 dark:text-amber-200 dark:border-amber-700">
                           <Crown size={13} className="text-amber-600 dark:text-amber-400" /> Super Admin
                         </span>
                       ) : u.role === 'admin' ? (
-                        <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl text-xs font-black bg-blue-50 text-blue-700 border border-blue-200 dark:bg-blue-950/40 dark:text-blue-300 dark:border-blue-800">
+                        <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl text-xs font-bold bg-teal-50 text-teal-700 border border-teal-200 dark:bg-teal-950/40 dark:text-teal-300 dark:border-teal-800">
                           <ShieldCheck size={13} /> Admin
                         </span>
                       ) : (
-                        <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl text-xs font-black bg-purple-50 text-purple-700 border border-purple-200 dark:bg-purple-950/40 dark:text-purple-300 dark:border-purple-800">
+                        <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl text-xs font-bold bg-purple-50 text-purple-700 border border-purple-200 dark:bg-purple-950/40 dark:text-purple-300 dark:border-purple-800">
                           <User size={13} /> Empleado
                         </span>
                       )}
@@ -1323,7 +1036,7 @@ export default function Users() {
             </button>
             <Link
               to="/planes"
-              className="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold flex items-center gap-1.5 shadow-sm transition cursor-pointer"
+              className="px-4 py-2 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-xs font-bold flex items-center gap-1.5 shadow-sm transition cursor-pointer"
             >
               <Sparkles size={13} className="text-amber-300" />
               <span>Ver Planes Pro</span>
@@ -1396,11 +1109,11 @@ export default function Users() {
           {/* Header Explanatory Banner */}
           <div className="p-3.5 rounded-2xl bg-slate-50 dark:bg-zinc-800/60 border border-slate-200/80 dark:border-zinc-700/80 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div className="flex items-center gap-2.5">
-              <div className="w-10 h-10 rounded-xl bg-blue-50 dark:bg-blue-950/40 text-blue-600 dark:text-blue-400 flex items-center justify-center shrink-0">
+              <div className="w-10 h-10 rounded-xl bg-teal-50 dark:bg-teal-950/40 text-teal-600 dark:text-teal-300 flex items-center justify-center shrink-0">
                 <Shield size={20} />
               </div>
               <div>
-                <h4 className="text-xs font-black uppercase tracking-wider text-slate-900 dark:text-white">
+                <h4 className="text-xs font-bold uppercase tracking-wider text-slate-900 dark:text-white">
                   Jerarquía de Roles de Seguridad (3 Niveles)
                 </h4>
                 <p className="text-[11.5px] text-slate-500 dark:text-zinc-400 mt-0.5">
@@ -1409,15 +1122,15 @@ export default function Users() {
               </div>
             </div>
             <div className="flex items-center gap-1.5 shrink-0">
-              <span className="text-[10px] font-black px-2 py-0.5 rounded-md bg-amber-100 text-amber-900 border border-amber-300 dark:bg-amber-950/60 dark:text-amber-300 dark:border-amber-700">
+              <span className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-amber-100 text-amber-900 border border-amber-300 dark:bg-amber-950/60 dark:text-amber-300 dark:border-amber-700">
                 Super Admin
               </span>
               <span className="text-slate-300 dark:text-zinc-600">&gt;</span>
-              <span className="text-[10px] font-black px-2 py-0.5 rounded-md bg-purple-100 text-purple-900 border border-purple-300 dark:bg-purple-950/60 dark:text-purple-300 dark:border-purple-700">
+              <span className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-purple-100 text-purple-900 border border-purple-300 dark:bg-purple-950/60 dark:text-purple-300 dark:border-purple-700">
                 Administrador
               </span>
               <span className="text-slate-300 dark:text-zinc-600">&gt;</span>
-              <span className="text-[10px] font-black px-2 py-0.5 rounded-md bg-emerald-100 text-emerald-900 border border-emerald-300 dark:bg-emerald-950/60 dark:text-emerald-300 dark:border-emerald-700">
+              <span className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-emerald-100 text-emerald-900 border border-emerald-300 dark:bg-emerald-950/60 dark:text-emerald-300 dark:border-emerald-700">
                 Empleado
               </span>
             </div>
@@ -1461,7 +1174,7 @@ export default function Users() {
                       badgeClasses = 'bg-emerald-50 text-emerald-800 border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800'
                       IconComponent = CheckCircle2
                     } else if (isPartial || isView) {
-                      badgeClasses = 'bg-blue-50 text-blue-800 border-blue-200 dark:bg-blue-950/40 dark:text-blue-300 dark:border-blue-800'
+                      badgeClasses = 'bg-teal-50 text-teal-800 border-teal-200 dark:bg-teal-950/40 dark:text-teal-300 dark:border-teal-800'
                       IconComponent = Eye
                     } else if (isNone) {
                       badgeClasses = 'bg-rose-50 text-rose-800 border-rose-200 dark:bg-rose-950/40 dark:text-rose-300 dark:border-rose-800'

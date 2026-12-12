@@ -1,11 +1,11 @@
+import { getAccountScope, requireCompany } from '../lib/companyContext'
+import {
+  ShieldCheck, User, Eye, EyeOff, Check, AlertCircle, Sparkles, Crown, ArrowRight, ShieldAlert,
+  CheckCircle2, Building2, ToggleLeft, ToggleRight, X, RefreshCw
+} from 'lucide-react'
+import ModuleHeader from '../components/ui/ModuleHeader'
 import { useState, useEffect, useMemo } from 'react'
 import { useNavigate, useParams, Link } from 'react-router-dom'
-import {
-  ArrowLeft, UserCog, ShieldCheck, User, Mail, Lock, Key,
-  Eye, EyeOff, Check, AlertCircle, Sparkles, Crown, ArrowRight,
-  ShieldAlert, CheckCircle2, Building2, ToggleLeft, ToggleRight, X,
-  Shield, CheckCircle, RefreshCw, Smartphone, Layers
-} from 'lucide-react'
 import AppLayout from '../components/layout/AppLayout'
 import { useFormLeaveGuard } from '../hooks/useFormLeaveGuard'
 import { usersService } from '../services/usersService'
@@ -15,12 +15,12 @@ import { isSupabaseConfigured } from '../lib/supabaseClient'
 import { isPlatformAdminEmail } from '../lib/superAdmin'
 
 const AVATAR_PALETTES = [
-  { bg: 'from-blue-600 to-indigo-700', text: 'text-white' },
+  { bg: 'from-teal-600 to-teal-700', text: 'text-white' },
   { bg: 'from-emerald-600 to-teal-700', text: 'text-white' },
   { bg: 'from-violet-600 to-purple-700', text: 'text-white' },
   { bg: 'from-amber-500 to-orange-600', text: 'text-white' },
   { bg: 'from-rose-500 to-pink-600', text: 'text-white' },
-  { bg: 'from-cyan-600 to-blue-600', text: 'text-white' },
+  { bg: 'from-cyan-600 to-teal-600', text: 'text-white' },
 ]
 
 const getInitials = (name = '') => {
@@ -30,6 +30,7 @@ const getInitials = (name = '') => {
 }
 
 export default function NewUser() {
+  const formAccount = getAccountScope()
   const navigate = useNavigate()
   const { id } = useParams()
   const isEditing = Boolean(id)
@@ -284,15 +285,17 @@ export default function NewUser() {
       if (isEditing) {
         const patch = {
           full_name: cleanName,
-          email: cleanEmail,
+          ...(!isSupabaseConfigured && { email: cleanEmail }),
           role: form.role,
           active: form.active
         }
-        if (form.password.trim()) {
+        if (!isSupabaseConfigured && form.password.trim()) {
           patch.password = form.password.trim()
         }
+        requireCompany(formAccount)
         await usersService.update(id, patch)
       } else {
+        requireCompany(formAccount)
         await usersService.create({
           full_name: cleanName,
           email: cleanEmail,
@@ -322,53 +325,15 @@ export default function NewUser() {
   }
 
   return (
-    <AppLayout title={isEditing ? 'Modificar Usuario' : 'Nuevo Usuario'}>
-      <div className="space-y-4 max-w-6xl mx-auto pb-32 sm:pb-40 animate-fade-in">
+    <AppLayout title={isEditing ? 'Editar usuario' : 'Nuevo usuario'}>
+      <div className="module-page module-form max-w-6xl mx-auto pb-32 sm:pb-40">
 
-        {/* ═════════════════════════════════════════════════════════
-            0. COMPACT BREADCRUMB & TOP HEADER BAR (EXECUTIVE STANDARD)
-           ═════════════════════════════════════════════════════════ */}
-        <div className="bg-white dark:bg-[#141417] p-3.5 sm:p-4 rounded-xl border border-slate-200/90 dark:border-zinc-800/90 shadow-2xs flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div className="flex items-center gap-3">
+        <ModuleHeader title={isEditing ? 'Editar usuario' : 'Nuevo usuario'} description="Configura el perfil y los permisos de acceso." onBack={() => requestLeave('/usuarios')}>
+          <div className="module-actions flex">
             <button
               type="button"
               onClick={() => requestLeave('/usuarios')}
-              className="w-9 h-9 rounded-xl bg-slate-50 hover:bg-slate-100 dark:bg-zinc-800 dark:hover:bg-zinc-700 border border-slate-200/80 dark:border-zinc-700 text-slate-600 dark:text-zinc-200 flex items-center justify-center transition-colors cursor-pointer shrink-0 shadow-2xs"
-              title="Volver a Usuarios (Esc)"
-            >
-              <ArrowLeft size={16} />
-            </button>
-            <div>
-              <div className="hidden sm:flex items-center gap-1.5 text-[11px] font-bold text-slate-400 dark:text-zinc-500 uppercase tracking-wider">
-                <span className="hover:text-[#1B4FD8] cursor-pointer" onClick={() => requestLeave('/usuarios')}>
-                  ADMINISTRACIÓN
-                </span>
-                <span>/</span>
-                <span className="hover:text-[#1B4FD8] cursor-pointer" onClick={() => requestLeave('/usuarios')}>
-                  EQUIPO & ROLES
-                </span>
-                <span>/</span>
-                <span className="text-[#1B4FD8] dark:text-blue-400">
-                  {isEditing ? 'FICHA DE COLABORADOR' : 'NUEVO REGISTRO'}
-                </span>
-              </div>
-              <div className="flex items-center gap-2.5 mt-0.5">
-                <h1 className="text-xl font-bold text-slate-900 dark:text-white tracking-tight leading-none">
-                  {isEditing ? `Editar: ${originalUser?.full_name || form.full_name}` : 'Registrar Nuevo Usuario'}
-                </h1>
-                <span className="hidden sm:inline-flex items-center gap-1 text-[10px] font-mono font-semibold px-2 py-0.5 rounded-md bg-blue-50 text-[#1B4FD8] dark:bg-blue-950/40 dark:text-blue-300 border border-blue-200/80 dark:border-blue-900/40">
-                  <span className="w-1.5 h-1.5 rounded-full bg-[#1B4FD8]" />
-                  CONTROL RBAC
-                </span>
-              </div>
-            </div>
-          </div>
-
-          <div className="flex items-center gap-2 self-start sm:self-auto">
-            <button
-              type="button"
-              onClick={() => requestLeave('/usuarios')}
-              className="px-3.5 py-2 rounded-xl border border-slate-200 dark:border-zinc-700 text-slate-600 dark:text-zinc-300 hover:bg-slate-50 dark:hover:bg-zinc-800 text-xs font-semibold transition-colors cursor-pointer"
+              className="module-button inline-flex"
             >
               Cancelar <span className="hidden sm:inline">[Esc]</span>
             </button>
@@ -384,15 +349,15 @@ export default function NewUser() {
                 emailCheck.status === 'blocked' ||
                 emailCheck.status === 'checking'
               }
-              className="px-4 py-2 rounded-xl bg-[#1B4FD8] hover:bg-[#163FBF] active:scale-95 text-white text-xs font-bold flex items-center gap-1.5 shadow-sm shadow-blue-600/25 transition-all cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+              className="module-button inline-flex module-primary"
             >
               <Check size={15} strokeWidth={2.5} />
               <span className="sm:hidden">{isEditing ? 'Guardar' : 'Crear'}</span>
-              <span className="hidden sm:inline">{isEditing ? 'Guardar Cambios' : 'Guardar y Registrar'}</span>
-              <kbd className="hidden sm:inline px-1 py-0.5 rounded bg-blue-700/60 text-[10px] font-mono">F2</kbd>
+              <span className="hidden sm:inline">{isEditing ? 'Guardar cambios' : 'Guardar y Registrar'}</span>
+              <kbd className="hidden sm:inline px-1 py-0.5 rounded bg-teal-700/60 text-[10px] font-mono">F2</kbd>
             </button>
           </div>
-        </div>
+        </ModuleHeader>
 
         {/* ═════════════════════════════════════════════════════════
             PLAN LIMIT NOTICE (IF LIMIT REACHED ON FREE PLAN)
@@ -443,10 +408,10 @@ export default function NewUser() {
             <div className="lg:col-span-7 space-y-4">
 
               {/* CARD 1: PERSONAL & LOGIN CREDENTIALS */}
-              <div className="bg-white dark:bg-[#141417] rounded-xl border border-slate-200/90 dark:border-zinc-800/90 p-4 sm:p-5 shadow-2xs space-y-3.5">
+              <div className="module-surface bg-white dark:bg-[#141417] rounded-xl border border-slate-200/90 dark:border-zinc-800/90 p-4 sm:p-5 shadow-xs space-y-3.5">
                 <div className="flex items-center justify-between pb-2.5 border-b border-slate-100 dark:border-zinc-800">
                   <div className="flex items-center gap-2">
-                    <div className="w-7 h-7 rounded-lg bg-blue-50 dark:bg-blue-950/50 text-[#1B4FD8] dark:text-blue-400 flex items-center justify-center shrink-0">
+                    <div className="w-7 h-7 rounded-lg bg-teal-50 dark:bg-teal-950/50 text-teal-700 dark:text-teal-300 flex items-center justify-center shrink-0">
                       <User size={15} />
                     </div>
                     <h3 className="text-xs sm:text-sm font-bold text-slate-900 dark:text-white">
@@ -469,7 +434,7 @@ export default function NewUser() {
                       placeholder="Ej: Lucía Fernández Ramos"
                       required
                       autoFocus
-                      className="w-full bg-slate-50 dark:bg-zinc-800/80 border border-slate-200/80 dark:border-zinc-700 rounded-xl px-3.5 py-2.5 text-xs sm:text-sm text-slate-900 dark:text-white outline-none focus:border-[#1B4FD8] focus:bg-white dark:focus:bg-zinc-900 font-medium transition-all"
+                      className="w-full bg-slate-50 dark:bg-zinc-800/80 border border-slate-200/80 dark:border-zinc-700 rounded-xl px-3.5 py-2.5 text-xs sm:text-sm text-slate-900 dark:text-white outline-none focus:border-teal-700 focus:bg-white dark:focus:bg-zinc-900 font-medium transition-all"
                     />
                   </div>
 
@@ -485,7 +450,7 @@ export default function NewUser() {
                       onChange={(e) => setForm({ ...form, email: e.target.value })}
                       placeholder="Ej: lucia.fernandez@empresa.com"
                       required
-                      className="w-full bg-slate-50 dark:bg-zinc-800/80 border border-slate-200/80 dark:border-zinc-700 rounded-xl px-3.5 py-2.5 text-xs sm:text-sm text-slate-900 dark:text-white outline-none focus:border-[#1B4FD8] focus:bg-white dark:focus:bg-zinc-900 font-mono font-medium transition-all disabled:opacity-50"
+                      className="w-full bg-slate-50 dark:bg-zinc-800/80 border border-slate-200/80 dark:border-zinc-700 rounded-xl px-3.5 py-2.5 text-xs sm:text-sm text-slate-900 dark:text-white outline-none focus:border-teal-700 focus:bg-white dark:focus:bg-zinc-900 font-mono font-medium transition-all disabled:opacity-50"
                     />
                     {(isPlatformAdminEmail(form.email) || emailCheck.status === 'blocked') && (
                       <div className="mt-2 p-3 bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-800/60 rounded-xl text-red-700 dark:text-red-300 text-xs flex items-start gap-2.5 animate-fade-in">
@@ -516,7 +481,9 @@ export default function NewUser() {
                     )}
                   </div>
 
-                  {/* Password */}
+                  {isEditing && isSupabaseConfigured ? (
+                    <p className="text-xs text-slate-500">Cada colaborador puede cambiar su contraseña desde su perfil.</p>
+                  ) : (
                   <div>
                     <label className="block text-xs font-bold text-slate-700 dark:text-zinc-300 mb-1">
                       {isEditing ? 'Nueva Contraseña (Dejar vacío para no modificar)' : (
@@ -533,7 +500,7 @@ export default function NewUser() {
                         placeholder={isEditing ? '••••••••' : 'Mínimo 6 caracteres'}
                         required={!isEditing}
                         minLength={6}
-                        className="w-full bg-slate-50 dark:bg-zinc-800/80 border border-slate-200/80 dark:border-zinc-700 rounded-xl pl-3.5 pr-10 py-2.5 text-xs sm:text-sm text-slate-900 dark:text-white outline-none focus:border-[#1B4FD8] focus:bg-white dark:focus:bg-zinc-900 font-mono transition-all"
+                        className="w-full bg-slate-50 dark:bg-zinc-800/80 border border-slate-200/80 dark:border-zinc-700 rounded-xl pl-3.5 pr-10 py-2.5 text-xs sm:text-sm text-slate-900 dark:text-white outline-none focus:border-teal-700 focus:bg-white dark:focus:bg-zinc-900 font-mono transition-all"
                       />
                       <button
                         type="button"
@@ -550,7 +517,7 @@ export default function NewUser() {
                           <span className="text-[10.5px] font-bold text-slate-700 dark:text-zinc-200 uppercase tracking-wider">
                             Requisitos de Contraseña
                           </span>
-                          <span className={`text-[10px] font-black px-2 py-0.5 rounded-full ${
+                          <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${
                             isPwdValid
                               ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-500/20 dark:text-emerald-300'
                               : 'bg-amber-100 text-amber-800 dark:bg-amber-500/20 dark:text-amber-300'
@@ -580,21 +547,22 @@ export default function NewUser() {
                       </div>
                     )}
                   </div>
+                  )}
                 </div>
               </div>
 
               {/* CARD 2: ROLES & PRIVILEGES */}
-              <div className="bg-white dark:bg-[#141417] rounded-xl border border-slate-200/90 dark:border-zinc-800/90 p-4 sm:p-5 shadow-2xs space-y-3.5">
+              <div className="module-surface bg-white dark:bg-[#141417] rounded-xl border border-slate-200/90 dark:border-zinc-800/90 p-4 sm:p-5 shadow-xs space-y-3.5">
                 <div className="flex items-center justify-between pb-2.5 border-b border-slate-100 dark:border-zinc-800">
                   <div className="flex items-center gap-2">
-                    <div className="w-7 h-7 rounded-lg bg-blue-50 dark:bg-blue-950/50 text-[#1B4FD8] dark:text-blue-400 flex items-center justify-center shrink-0">
+                    <div className="w-7 h-7 rounded-lg bg-teal-50 dark:bg-teal-950/50 text-teal-700 dark:text-teal-300 flex items-center justify-center shrink-0">
                       <ShieldCheck size={15} />
                     </div>
                     <h3 className="text-xs sm:text-sm font-bold text-slate-900 dark:text-white">
                       2. Nivel de Acceso y Privilegios
                     </h3>
                   </div>
-                  <span className="text-[11px] font-bold text-[#1B4FD8] dark:text-blue-400">
+                  <span className="text-[11px] font-bold text-teal-700 dark:text-teal-300">
                     {form.role === 'admin' ? 'Control Total' : 'Operativo / Ventas'}
                   </span>
                 </div>
@@ -605,13 +573,13 @@ export default function NewUser() {
                     onClick={() => setForm({ ...form, role: 'admin' })}
                     className={`p-3.5 rounded-xl border-2 transition-all cursor-pointer flex flex-col justify-between ${
                       form.role === 'admin'
-                        ? 'border-[#1B4FD8] bg-blue-50/50 dark:bg-blue-950/20 shadow-xs ring-1 ring-[#1B4FD8]'
+                        ? 'border-teal-700 bg-teal-50/50 dark:bg-teal-950/20 shadow-xs ring-1 ring-teal-700'
                         : 'border-slate-200/80 dark:border-zinc-700 bg-slate-50/60 dark:bg-zinc-800/40 hover:border-slate-300'
                     }`}
                   >
                     <div>
                       <div className="flex items-center justify-between mb-2">
-                        <div className="w-8 h-8 rounded-lg bg-blue-100 dark:bg-blue-900/40 text-[#1B4FD8] dark:text-blue-400 flex items-center justify-center">
+                        <div className="w-8 h-8 rounded-lg bg-teal-100 dark:bg-teal-900/40 text-teal-700 dark:text-teal-300 flex items-center justify-center">
                           <ShieldCheck size={18} />
                         </div>
                         <input
@@ -619,7 +587,7 @@ export default function NewUser() {
                           name="role"
                           checked={form.role === 'admin'}
                           onChange={() => setForm({ ...form, role: 'admin' })}
-                          className="w-4 h-4 text-[#1B4FD8] cursor-pointer"
+                          className="w-4 h-4 text-teal-700 cursor-pointer"
                         />
                       </div>
                       <h4 className="font-extrabold text-slate-900 dark:text-white text-xs sm:text-sm">
@@ -629,7 +597,7 @@ export default function NewUser() {
                         Control total: ventas, compras, kardex, edición de catálogo, finanzas y usuarios.
                       </p>
                     </div>
-                    <div className="pt-2 mt-2 border-t border-slate-200/60 dark:border-zinc-700/60 text-[10px] font-bold uppercase tracking-wider text-[#1B4FD8] dark:text-blue-400">
+                    <div className="pt-2 mt-2 border-t border-slate-200/60 dark:border-zinc-700/60 text-[10px] font-bold uppercase tracking-wider text-teal-700 dark:text-teal-300">
                       Dueño de Empresa
                     </div>
                   </div>
@@ -701,10 +669,10 @@ export default function NewUser() {
             <div className="lg:col-span-5 space-y-4 lg:sticky lg:top-4">
 
               {/* CARD 1: LIVE USER BADGE PREVIEW */}
-              <div className="bg-white dark:bg-[#141417] rounded-xl border border-slate-200/90 dark:border-zinc-800/90 p-4 sm:p-5 shadow-2xs space-y-3.5">
+              <div className="module-surface bg-white dark:bg-[#141417] rounded-xl border border-slate-200/90 dark:border-zinc-800/90 p-4 sm:p-5 shadow-xs space-y-3.5">
                 <div className="flex items-center justify-between pb-2.5 border-b border-slate-100 dark:border-zinc-800">
                   <div className="flex items-center gap-2">
-                    <Sparkles size={15} className="text-[#1B4FD8] dark:text-blue-400" />
+                    <Sparkles size={15} className="text-teal-700 dark:text-teal-300" />
                     <h3 className="text-xs sm:text-sm font-bold text-slate-900 dark:text-white">
                       Ficha de Usuario en Vivo
                     </h3>
@@ -719,15 +687,15 @@ export default function NewUser() {
                 </p>
 
                 {/* THE MOCK CARD */}
-                <div className="bg-gradient-to-b from-white to-slate-50/60 dark:from-[#18181c] dark:to-[#121215] rounded-xl border border-slate-200/90 dark:border-zinc-700/80 p-4 shadow-2xs space-y-3.5">
+                <div className="bg-gradient-to-b from-white to-slate-50/60 dark:from-[#18181c] dark:to-[#121215] rounded-xl border border-slate-200/90 dark:border-zinc-700/80 p-4 shadow-xs space-y-3.5">
                   <div className="flex items-center gap-3">
                     <div
-                      className={`w-12 h-12 min-w-[48px] min-h-[48px] max-w-[48px] max-h-[48px] rounded-xl bg-gradient-to-br ${avatarStyle.bg} flex items-center justify-center font-black text-base text-white shrink-0 shadow-xs`}
+                      className={`w-12 h-12 min-w-[48px] min-h-[48px] max-w-[48px] max-h-[48px] rounded-xl bg-gradient-to-br ${avatarStyle.bg} flex items-center justify-center font-bold text-base text-white shrink-0 shadow-xs`}
                     >
                       {getInitials(form.full_name || 'US')}
                     </div>
                     <div className="min-w-0 flex-1">
-                      <h4 className="font-black text-slate-900 dark:text-white text-sm sm:text-base leading-snug truncate">
+                      <h4 className="font-bold text-slate-900 dark:text-white text-sm sm:text-base leading-snug truncate">
                         {form.full_name.trim() || 'Nombre del Colaborador'}
                       </h4>
                       <p className="text-xs text-slate-400 font-mono truncate">
@@ -740,11 +708,11 @@ export default function NewUser() {
                   <div className="pt-2.5 border-t border-slate-100 dark:border-zinc-800 flex items-center justify-between">
                     <div>
                       {form.role === 'admin' ? (
-                        <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-lg text-xs font-black bg-blue-50 text-blue-700 border border-blue-200 dark:bg-blue-950/40 dark:text-blue-300 dark:border-blue-800">
+                        <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-lg text-xs font-bold bg-teal-50 text-teal-700 border border-teal-200 dark:bg-teal-950/40 dark:text-teal-300 dark:border-teal-800">
                           <ShieldCheck size={13} /> Administrador
                         </span>
                       ) : (
-                        <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-lg text-xs font-black bg-purple-50 text-purple-700 border border-purple-200 dark:bg-purple-950/40 dark:text-purple-300 dark:border-purple-800">
+                        <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-lg text-xs font-bold bg-purple-50 text-purple-700 border border-purple-200 dark:bg-purple-950/40 dark:text-purple-300 dark:border-purple-800">
                           <User size={13} /> Empleado
                         </span>
                       )}
@@ -752,7 +720,7 @@ export default function NewUser() {
 
                     <div>
                       {form.active ? (
-                        <span className="inline-flex items-center gap-1.5 text-xs font-black text-emerald-600 dark:text-emerald-400">
+                        <span className="inline-flex items-center gap-1.5 text-xs font-bold text-emerald-600 dark:text-emerald-400">
                           <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
                           Activo
                         </span>
@@ -769,24 +737,24 @@ export default function NewUser() {
                 {/* PLAN CAPACITY STRIP */}
                 <div className="p-3 rounded-xl bg-slate-50 dark:bg-zinc-800/40 border border-slate-200/60 dark:border-zinc-700/60 flex items-center justify-between text-xs">
                   <span className="text-slate-600 dark:text-zinc-300 font-bold flex items-center gap-1.5">
-                    <Building2 size={14} className="text-[#1B4FD8] dark:text-blue-400" /> Capacidad en Plan
+                    <Building2 size={14} className="text-teal-700 dark:text-teal-300" /> Capacidad en Plan
                   </span>
-                  <span className="font-mono font-black text-[#1B4FD8] dark:text-blue-400">
+                  <span className="font-mono font-bold text-teal-700 dark:text-teal-300">
                     {allUsersCount} {allUsersCount === 1 ? 'registrado' : 'registrados'}
                   </span>
                 </div>
               </div>
 
               {/* CARD 2: VALIDACIÓN DE ALTA & CHECKLIST */}
-              <div className="bg-white dark:bg-[#141417] rounded-xl border border-slate-200/90 dark:border-zinc-800/90 p-4 shadow-2xs space-y-3">
+              <div className="module-surface bg-white dark:bg-[#141417] rounded-xl border border-slate-200/90 dark:border-zinc-800/90 p-4 shadow-xs space-y-3">
                 <div className="flex items-center justify-between pb-2 border-b border-slate-100 dark:border-zinc-800">
                   <div className="flex items-center gap-2">
-                    <CheckCircle2 size={15} className="text-[#1B4FD8] dark:text-blue-400" />
+                    <CheckCircle2 size={15} className="text-teal-700 dark:text-teal-300" />
                     <h4 className="text-xs font-bold text-slate-800 dark:text-zinc-200">
                       Validación de Registro
                     </h4>
                   </div>
-                  <span className="text-[11px] font-mono font-bold text-[#1B4FD8] dark:text-blue-400">
+                  <span className="text-[11px] font-mono font-bold text-teal-700 dark:text-teal-300">
                     {validationsCount}/5 Completado
                   </span>
                 </div>
@@ -794,7 +762,7 @@ export default function NewUser() {
                 {/* Progress bar */}
                 <div className="w-full bg-slate-100 dark:bg-zinc-800 h-1.5 rounded-full overflow-hidden">
                   <div
-                    className="bg-[#1B4FD8] h-full transition-all duration-300 rounded-full"
+                    className="bg-teal-700 h-full transition-all duration-300 rounded-full"
                     style={{ width: `${(validationsCount / 5) * 100}%` }}
                   />
                 </div>
@@ -816,7 +784,7 @@ export default function NewUser() {
               </div>
 
               {/* CARD 3: ACTION BUTTONS */}
-              <div className="bg-white dark:bg-[#141417] rounded-xl border border-slate-200/90 dark:border-zinc-800/90 p-4 shadow-2xs space-y-2.5">
+              <div className="module-surface bg-white dark:bg-[#141417] rounded-xl border border-slate-200/90 dark:border-zinc-800/90 p-4 shadow-xs space-y-2.5">
                 <button
                   type="submit"
                   disabled={
@@ -828,7 +796,7 @@ export default function NewUser() {
                     emailCheck.status === 'blocked' ||
                     emailCheck.status === 'checking'
                   }
-                  className="w-full py-2.5 px-4 rounded-xl bg-[#1B4FD8] hover:bg-[#163FBF] active:scale-95 text-white font-bold text-xs sm:text-sm flex items-center justify-center gap-2 shadow-sm shadow-blue-600/25 transition-all cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+                  className="w-full py-2.5 px-4 rounded-xl bg-teal-700 hover:bg-teal-800 active:scale-95 text-white font-bold text-xs sm:text-sm flex items-center justify-center gap-2 shadow-sm shadow-teal-600/25 transition-all cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
                 >
                   {isProcessing ? (
                     <>
@@ -869,8 +837,8 @@ export default function NewUser() {
          ═════════════════════════════════════════════════════════ */}
       {isProcessing && (
         <div className="fixed inset-0 z-50 bg-slate-950/40 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white dark:bg-[#18181b] rounded-3xl p-6 max-w-sm w-full border border-slate-200 dark:border-zinc-800 shadow-2xl space-y-4 animate-scale-up text-center">
-            <div className="w-14 h-14 rounded-2xl bg-blue-50 dark:bg-blue-900/30 text-blue-600 mx-auto flex items-center justify-center shadow-inner">
+          <div className="module-surface bg-white dark:bg-[#18181b] rounded-3xl p-6 max-w-sm w-full border border-slate-200 dark:border-zinc-800 shadow-2xl space-y-4 animate-scale-up text-center">
+            <div className="w-14 h-14 rounded-2xl bg-teal-50 dark:bg-teal-900/30 text-teal-600 mx-auto flex items-center justify-center shadow-inner">
               <RefreshCw size={26} className="animate-spin" />
             </div>
 
@@ -888,7 +856,7 @@ export default function NewUser() {
             {/* Barra de progreso interactiva */}
             <div className="w-full bg-slate-100 dark:bg-zinc-800 h-2 rounded-full overflow-hidden">
               <div
-                className="bg-blue-600 h-full transition-all duration-300 rounded-full"
+                className="bg-teal-600 h-full transition-all duration-300 rounded-full"
                 style={{
                   width: processingStep === 1 ? '35%' : processingStep === 2 ? '75%' : '100%'
                 }}
@@ -931,7 +899,7 @@ export default function NewUser() {
               emailCheck.status === 'checking'
             }
             onClick={handleSubmit}
-            className="px-4 py-2 rounded-xl bg-[#1B4FD8] hover:bg-[#163FBF] text-white text-xs font-bold flex items-center gap-1.5 shadow-sm shadow-blue-600/30 cursor-pointer disabled:opacity-50"
+            className="px-4 py-2 rounded-xl bg-teal-700 hover:bg-teal-800 text-white text-xs font-bold flex items-center gap-1.5 shadow-sm shadow-teal-600/30 cursor-pointer disabled:opacity-50"
           >
             <Check size={15} strokeWidth={2.5} />
             <span>{isEditing ? 'Guardar' : 'Crear'}</span>

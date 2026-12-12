@@ -1,3 +1,4 @@
+import { companyRpc } from '../lib/companyRpc'
 import { createCrudService } from './crudFactory'
 import { productsService } from './productsService'
 import { supabase, isSupabaseConfigured } from '../lib/supabaseClient'
@@ -26,7 +27,7 @@ export const inventoryMovementsService = {
     if (qty <= 0) throw new Error('La cantidad debe ser mayor a 0')
 
     if (isSupabaseConfigured && supabase) {
-      const rpcPromise = supabase.rpc('create_movement_atomic', {
+      const rpcPromise = companyRpc('create_movement_atomic', {
         p_product_id: product_id,
         p_type: type,
         p_quantity: qty,
@@ -78,7 +79,7 @@ export const inventoryMovementsService = {
   // Borra el movimiento Y revierte su efecto sobre el stock.
   async remove(movement) {
     if (isSupabaseConfigured && supabase) {
-      const rpcPromise = supabase.rpc('delete_movement_atomic', {
+      const rpcPromise = companyRpc('delete_movement_atomic', {
         p_movement_id: movement.id,
       })
       const timeoutPromise = new Promise((_, reject) =>
@@ -103,7 +104,7 @@ export const inventoryMovementsService = {
     if (qty <= 0) throw new Error('La cantidad debe ser mayor a 0')
 
     if (isSupabaseConfigured && supabase) {
-      const rpcPromise = supabase.rpc('update_movement_atomic', {
+      const rpcPromise = companyRpc('update_movement_atomic', {
         p_movement_id: original.id,
         p_product_id: updated.product_id,
         p_type: updated.type,

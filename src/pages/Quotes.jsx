@@ -1,10 +1,11 @@
+import {
+  CalendarOff, FileText, Plus, Search, X, Eye, Pencil, Trash2, ArrowRightCircle, CheckCircle2,
+  Clock, AlertTriangle, ArrowUpDown, FileSpreadsheet, Check, Lock
+} from 'lucide-react'
+import ModuleHeader from '../components/ui/ModuleHeader'
+import Metric from '../components/ui/Metric'
 import { useEffect, useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import {
-  FileText, Plus, Search, X, Eye, Pencil, Trash2, ArrowRightCircle,
-  CheckCircle2, Clock, AlertTriangle, DollarSign, ArrowUpDown, Calendar,
-  FileSpreadsheet, Check, Lock
-} from 'lucide-react'
 import AppLayout from '../components/layout/AppLayout'
 import Modal from '../components/ui/Modal'
 import EmptyState from '../components/ui/EmptyState'
@@ -198,8 +199,8 @@ export default function Quotes() {
   }
 
   return (
-    <AppLayout title="Cotizaciones & Proformas">
-      <div className="space-y-5 max-w-[1440px] mx-auto pb-16 animate-fade-in">
+    <AppLayout title="Cotizaciones">
+      <div className="module-page mx-auto pb-16">
 
         {toast && (
           <div className="fixed bottom-5 right-5 z-50 bg-slate-900 dark:bg-zinc-800 text-white text-xs font-bold px-4 py-3 rounded-2xl shadow-xl flex items-center gap-2 border border-slate-700 animate-slide-up">
@@ -209,90 +210,41 @@ export default function Quotes() {
         )}
 
         {/* 0. Header */}
-        <div className="space-y-2">
-          <div className="hidden sm:flex items-center gap-1.5 text-[11px] font-bold text-slate-400 dark:text-zinc-500 uppercase tracking-wider">
-            <span>MÓDULO COMERCIAL</span>
-            <span>/</span>
-            <span className="text-[#1A5BE8] dark:text-blue-400">COTIZACIONES &amp; PROFORMAS</span>
+        <ModuleHeader title="Cotizaciones" description="Prepara propuestas y convierte las aprobadas en ventas.">
+          <div className="module-actions flex">
+            <button
+              type="button"
+              onClick={handleExport}
+              className="module-button hidden sm:inline-flex"
+            >
+              <FileSpreadsheet size={14} className="text-emerald-600" />
+              <span>Exportar</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => navigate('/cotizaciones/nueva')}
+              className="module-button inline-flex module-primary"
+            >
+              <Plus size={15} strokeWidth={2.5} />
+              <span>Nueva Cotización</span>
+            </button>
           </div>
-
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-            <div>
-              <div className="flex items-center gap-2.5">
-                <h1 className="text-xl sm:text-2xl font-black text-slate-900 dark:text-white tracking-tight">
-                  Cotizaciones &amp; Proformas
-                </h1>
-                <span className="hidden sm:inline-flex items-center gap-1 text-[10px] font-mono font-semibold px-2 py-0.5 rounded-md bg-blue-50 text-[#1A5BE8] dark:bg-blue-950/40 dark:text-blue-300 border border-blue-200/80 dark:border-blue-900/40">
-                  {stats.totalCount} PROFORMAS
-                </span>
-              </div>
-              <p className="hidden sm:block text-xs text-slate-500 dark:text-zinc-400 mt-0.5">
-                Emite presupuestos sin descontar stock, envíalos por WhatsApp/PDF y conviértelos a venta con un clic.
-              </p>
-            </div>
-
-            <div className="flex items-center gap-2 shrink-0">
-              <button
-                type="button"
-                onClick={handleExport}
-                className="hidden sm:flex px-3.5 py-2 rounded-xl border border-slate-200 dark:border-zinc-700 bg-white dark:bg-zinc-900 hover:bg-slate-50 dark:hover:bg-zinc-800 text-slate-700 dark:text-zinc-200 text-xs font-semibold items-center gap-1.5 cursor-pointer shadow-xs"
-              >
-                <FileSpreadsheet size={14} className="text-emerald-600" />
-                <span>Exportar Excel</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => navigate('/cotizaciones/nueva')}
-                className="px-4 py-2 rounded-xl bg-gradient-to-r from-[#1A5BE8] to-[#1342B2] hover:from-[#1650D1] hover:to-[#0F3696] text-white text-xs font-bold flex items-center gap-1.5 shadow-sm shadow-blue-600/25 cursor-pointer transition-all active:scale-95"
-              >
-                <Plus size={15} strokeWidth={2.5} />
-                <span>Nueva Cotización</span>
-              </button>
-            </div>
-          </div>
-        </div>
+        </ModuleHeader>
 
         {/* 1. 4 KPI Cards */}
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-4">
-          <div className="bg-white dark:bg-[#141417] rounded-xl border border-slate-200/90 dark:border-zinc-800 p-3 sm:p-4 shadow-2xs min-w-0">
-            <div className="flex items-center justify-between gap-1 text-xs mb-1">
-              <span className="font-bold text-slate-500 dark:text-zinc-400 uppercase tracking-wider text-[10px] sm:text-[11px] truncate flex-1">TOTAL COTIZADO</span>
-              <span className="text-[9px] sm:text-[10px] font-mono font-semibold px-1.5 py-0.5 rounded bg-blue-50 text-[#1A5BE8] dark:bg-blue-950/40 dark:text-blue-300 shrink-0">PROFORMAS</span>
-            </div>
-            <div className="text-[15.5px] sm:text-2xl font-bold font-mono text-slate-900 dark:text-white truncate">{loading ? '…' : fmt(stats.totalAmount)}</div>
-            <p className="text-[10px] sm:text-[11px] text-slate-400 mt-1.5 truncate">{stats.totalCount} documentos emitidos</p>
-          </div>
-
-          <div className="bg-white dark:bg-[#141417] rounded-xl border border-slate-200/90 dark:border-zinc-800 p-3 sm:p-4 shadow-2xs min-w-0">
-            <div className="flex items-center justify-between gap-1 text-xs mb-1">
-              <span className="font-bold text-slate-500 dark:text-zinc-400 uppercase tracking-wider text-[10px] sm:text-[11px] truncate flex-1">VIGENTES</span>
-              <span className="text-[9px] sm:text-[10px] font-mono font-semibold px-1.5 py-0.5 rounded bg-amber-50 text-amber-700 dark:bg-amber-950/40 dark:text-amber-300 shrink-0">POR CERRAR</span>
-            </div>
-            <div className="text-lg sm:text-2xl font-bold font-mono text-amber-600 dark:text-amber-400 truncate">{loading ? '…' : stats.pendingCount}</div>
-            <p className="text-[10px] sm:text-[11px] text-slate-400 mt-1.5 truncate">{fmt(stats.pendingAmount)} potencial</p>
-          </div>
-
-          <div className="bg-white dark:bg-[#141417] rounded-xl border border-slate-200/90 dark:border-zinc-800 p-3 sm:p-4 shadow-2xs min-w-0">
-            <div className="flex items-center justify-between gap-1 text-xs mb-1">
-              <span className="font-bold text-slate-500 dark:text-zinc-400 uppercase tracking-wider text-[10px] sm:text-[11px] truncate flex-1">CONVERTIDAS</span>
-              <span className="text-[9px] sm:text-[10px] font-mono font-semibold px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300 shrink-0">VENTAS</span>
-            </div>
-            <div className="text-lg sm:text-2xl font-bold font-mono text-emerald-600 dark:text-emerald-400 truncate">{loading ? '…' : stats.convertedCount}</div>
-            <p className="text-[10px] sm:text-[11px] text-slate-400 mt-1.5 truncate">Tasa cierre: {stats.conversionRate}%</p>
-          </div>
-
-          <div className="bg-white dark:bg-[#141417] rounded-xl border border-slate-200/90 dark:border-zinc-800 p-3 sm:p-4 shadow-2xs min-w-0">
-            <div className="flex items-center justify-between gap-1 text-xs mb-1">
-              <span className="font-bold text-slate-500 dark:text-zinc-400 uppercase tracking-wider text-[10px] sm:text-[11px] truncate flex-1">VENCIDAS</span>
-              <span className="text-[9px] sm:text-[10px] font-mono font-semibold px-1.5 py-0.5 rounded bg-rose-50 text-rose-700 dark:bg-rose-950/40 dark:text-rose-300 shrink-0">EXPIRADAS</span>
-            </div>
-            <div className="text-lg sm:text-2xl font-bold font-mono text-rose-600 dark:text-rose-400 truncate">{loading ? '…' : stats.expiredCount}</div>
-            <p className="text-[10px] sm:text-[11px] text-slate-400 mt-1.5 truncate">Sin descuento de stock</p>
-          </div>
+        <div className="db-metrics">
+          <Metric loading={loading} icon={FileText} tone="teal" title="Total cotizado"
+            value={fmt(stats.totalAmount)} caption={`${stats.totalCount} cotizaciones`} />
+          <Metric loading={loading} icon={Clock} tone="blue" title="Vigentes"
+            value={stats.pendingCount} caption={`${fmt(stats.pendingAmount)} por confirmar`} />
+          <Metric loading={loading} icon={CheckCircle2} tone="violet" title="Convertidas"
+            value={stats.convertedCount} caption={`Conversión del ${stats.conversionRate}%`} />
+          <Metric loading={loading} icon={CalendarOff} tone="amber" title="Vencidas"
+            value={stats.expiredCount} caption="Fuera de vigencia" />
         </div>
 
         {/* 2. Toolbar */}
-        <div className="bg-white dark:bg-[#141417] rounded-2xl border border-slate-200/80 dark:border-zinc-800 p-3 sm:p-4 shadow-xs space-y-3">
+        <div className="module-surface bg-white dark:bg-[#141417] rounded-2xl border border-slate-200/80 dark:border-zinc-800 p-3 sm:p-4 shadow-xs space-y-3">
           <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
             <div className="relative flex-1 max-w-md">
               <Search size={15} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
@@ -301,7 +253,7 @@ export default function Quotes() {
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 placeholder="Buscar por N° COT, cliente o DNI/RUC…"
-                className="w-full pl-9 pr-8 py-2 rounded-xl border border-slate-200 dark:border-zinc-700 bg-slate-50/70 dark:bg-zinc-800/60 text-xs sm:text-sm text-slate-900 dark:text-white outline-none focus:border-[#1A5BE8]"
+                className="w-full pl-9 pr-8 py-2 rounded-xl border border-slate-200 dark:border-zinc-700 bg-slate-50/70 dark:bg-zinc-800/60 text-xs sm:text-sm text-slate-900 dark:text-white outline-none focus:border-teal-700"
               />
               {search && (
                 <button onClick={() => setSearch('')} className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 cursor-pointer">
@@ -324,7 +276,7 @@ export default function Quotes() {
                     onClick={() => setStatusFilter(tab.id)}
                     className={`px-2.5 py-1 rounded-lg transition-all cursor-pointer ${
                       statusFilter === tab.id
-                        ? 'bg-white dark:bg-zinc-900 text-[#1A5BE8] dark:text-blue-400 shadow-xs font-bold'
+                        ? 'bg-white dark:bg-zinc-900 text-teal-700 dark:text-teal-300 shadow-xs font-bold'
                         : 'text-slate-600 dark:text-zinc-400 hover:text-slate-900'
                     }`}
                   >
@@ -362,7 +314,7 @@ export default function Quotes() {
               action={
                 <button
                   onClick={() => navigate('/cotizaciones/nueva')}
-                  className="px-4 py-2 rounded-xl bg-[#1A5BE8] text-white text-xs font-bold cursor-pointer"
+                  className="px-4 py-2 rounded-xl bg-teal-700 text-white text-xs font-bold cursor-pointer"
                 >
                   + Nueva Cotización
                 </button>
@@ -377,7 +329,7 @@ export default function Quotes() {
                     <div className="flex items-start justify-between gap-2">
                       <div className="min-w-0">
                         <div className="flex items-center gap-2">
-                          <span className="font-mono text-xs font-bold text-[#1A5BE8] dark:text-blue-400">
+                          <span className="font-mono text-xs font-bold text-teal-700 dark:text-teal-300">
                             {q.quote_number || `COT-${String(q.id).slice(-6).toUpperCase()}`}
                           </span>
                           {renderStatusBadge(q)}
@@ -389,7 +341,7 @@ export default function Quotes() {
                           {q.items?.length || 0} ítem(s) · Vigencia: {q.valid_until || '—'}
                         </p>
                       </div>
-                      <span className="font-mono font-black text-sm text-slate-900 dark:text-white shrink-0">
+                      <span className="font-mono font-bold text-sm text-slate-900 dark:text-white shrink-0">
                         {fmt(q.total)}
                       </span>
                     </div>
@@ -409,14 +361,14 @@ export default function Quotes() {
                             <button
                               type="button"
                               onClick={() => handleOpenConvert(q)}
-                              className="px-2.5 py-1.5 rounded-lg bg-[#1A5BE8] text-white text-xs font-bold flex items-center gap-1"
+                              className="px-2.5 py-1.5 rounded-lg bg-teal-700 text-white text-xs font-bold flex items-center gap-1"
                             >
                               <ArrowRightCircle size={13} /> Vender
                             </button>
                             <button
                               type="button"
                               onClick={() => navigate(`/cotizaciones/editar/${q.id}`)}
-                              className="p-1.5 rounded-lg text-slate-500 hover:text-blue-600"
+                              className="p-1.5 rounded-lg text-slate-500 hover:text-teal-600"
                             >
                               <Pencil size={14} />
                             </button>
@@ -452,7 +404,7 @@ export default function Quotes() {
                   <tbody className="divide-y divide-slate-100 dark:divide-zinc-800/80 text-xs">
                     {filtered.map((q) => (
                       <tr key={q.id} className="hover:bg-slate-50/70 dark:hover:bg-zinc-800/30 transition-colors">
-                        <td className="py-3.5 px-4 font-mono font-bold text-[#1A5BE8] dark:text-blue-400">
+                        <td className="py-3.5 px-4 font-mono font-bold text-teal-700 dark:text-teal-300">
                           {q.quote_number || `COT-${String(q.id).slice(-6).toUpperCase()}`}
                         </td>
                         <td className="py-3.5 px-4">
@@ -466,7 +418,7 @@ export default function Quotes() {
                           {q.valid_until || '—'}
                         </td>
                         <td className="py-3.5 px-4">{renderStatusBadge(q)}</td>
-                        <td className="py-3.5 px-4 text-right font-mono font-black text-slate-900 dark:text-white">
+                        <td className="py-3.5 px-4 text-right font-mono font-bold text-slate-900 dark:text-white">
                           {fmt(q.total)}
                         </td>
                         <td className="py-3.5 px-4 text-right">
@@ -484,7 +436,7 @@ export default function Quotes() {
                                 <button
                                   type="button"
                                   onClick={() => handleOpenConvert(q)}
-                                  className="px-2.5 py-1.5 rounded-lg bg-[#1A5BE8] hover:bg-[#1342B2] text-white font-bold flex items-center gap-1 cursor-pointer"
+                                  className="px-2.5 py-1.5 rounded-lg bg-teal-700 hover:bg-teal-800 text-white font-bold flex items-center gap-1 cursor-pointer"
                                   title="Convertir en Venta real y descontar stock"
                                 >
                                   <ArrowRightCircle size={13} /> Convertir a Venta
@@ -492,7 +444,7 @@ export default function Quotes() {
                                 <button
                                   type="button"
                                   onClick={() => navigate(`/cotizaciones/editar/${q.id}`)}
-                                  className="p-1.5 rounded-lg text-slate-400 hover:text-blue-600 hover:bg-blue-50 dark:hover:bg-blue-500/10 cursor-pointer"
+                                  className="p-1.5 rounded-lg text-slate-400 hover:text-teal-600 hover:bg-teal-50 dark:hover:bg-blue-500/10 cursor-pointer"
                                   title="Editar cotización"
                                 >
                                   <Pencil size={14} />
@@ -538,12 +490,12 @@ export default function Quotes() {
       >
         {convertTarget && (
           <div className="space-y-4">
-            <div className="p-3.5 rounded-xl bg-blue-50/70 dark:bg-blue-950/30 border border-blue-200/70 dark:border-blue-800/50 flex items-center justify-between">
+            <div className="p-3.5 rounded-xl bg-teal-50/70 dark:bg-teal-950/30 border border-teal-200/70 dark:border-teal-800/50 flex items-center justify-between">
               <div>
                 <p className="text-xs font-bold text-slate-800 dark:text-zinc-200">{convertTarget.client_name || 'Cliente Particular'}</p>
                 <p className="text-[11px] text-slate-500">{convertTarget.items?.length || 0} productos · Descontará stock en Kardex</p>
               </div>
-              <span className="font-mono font-black text-base text-[#1A5BE8] dark:text-blue-400">{fmt(convertTarget.total)}</span>
+              <span className="font-mono font-bold text-base text-teal-700 dark:text-teal-300">{fmt(convertTarget.total)}</span>
             </div>
 
             {convertError && (
@@ -610,7 +562,7 @@ export default function Quotes() {
                 type="button"
                 disabled={converting}
                 onClick={handleConfirmConvert}
-                className="px-4 py-2 rounded-xl bg-[#1A5BE8] hover:bg-[#1342B2] text-white text-xs font-bold flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+                className="px-4 py-2 rounded-xl bg-teal-700 hover:bg-teal-800 text-white text-xs font-bold flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
               >
                 <ArrowRightCircle size={14} />
                 <span>{converting ? 'Convirtiendo…' : 'Emitir Venta Oficial'}</span>

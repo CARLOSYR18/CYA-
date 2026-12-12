@@ -1,11 +1,11 @@
+import { getAccountScope, requireCompany } from '../lib/companyContext'
+import {
+  Plus, Trash2, Truck, Building2, Package, DollarSign, CheckCircle2, Clock, AlertCircle,
+  ShieldCheck, Check, Minus, Zap, X, FileText, CheckCircle
+} from 'lucide-react'
+import ModuleHeader from '../components/ui/ModuleHeader'
 import { useState, useEffect, useMemo, useCallback } from 'react'
 import { useNavigate } from 'react-router-dom'
-import {
-  ArrowLeft, Plus, Trash2, Truck, Building2, Package,
-  DollarSign, CheckCircle2, Clock, AlertCircle, Sparkles,
-  ShieldCheck, Check, Calendar, Phone, Mail, User, Minus,
-  Zap, X, Printer, FileText, CheckCircle, ExternalLink, HelpCircle
-} from 'lucide-react'
 import AppLayout from '../components/layout/AppLayout'
 import CustomSelect from '../components/ui/CustomSelect'
 import { useFormLeaveGuard } from '../hooks/useFormLeaveGuard'
@@ -20,6 +20,7 @@ const fmt = (n) =>
   `S/ ${(Number(n) || 0).toLocaleString('es-PE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
 
 export default function NewPurchase() {
+  const formAccount = getAccountScope()
   const navigate = useNavigate()
   const { user } = useAuth()
 
@@ -198,6 +199,7 @@ export default function NewPurchase() {
         items: purchaseItems
       }
 
+      requireCompany(formAccount)
       const res = await purchasesService.create(payload)
 
       setProcessingStep(3) // 100%
@@ -243,6 +245,7 @@ export default function NewPurchase() {
 
     setSavingQuickSupplier(true)
     try {
+      requireCompany(formAccount)
       const created = await suppliersService.create({
         name: quickSupplierName.trim(),
         ruc: quickSupplierRuc.trim() || null,
@@ -293,45 +296,11 @@ export default function NewPurchase() {
   }, [handleSubmit, addItemRow, isProcessing, showQuickSupplierModal, createdPurchase, requestLeave])
 
   return (
-    <AppLayout title="Nueva Compra">
-      <div className="max-w-[1440px] mx-auto space-y-3.5 pb-32 sm:pb-40 animate-fade-in">
+    <AppLayout title="Nueva compra">
+      <div className="module-page module-form mx-auto pb-32 sm:pb-40">
 
-        {/* ═════════════════════════════════════════════════════════
-            TOP BAR: COMPACT EXECUTIVE BREADCRUMB & TYPE PILLS
-           ═════════════════════════════════════════════════════════ */}
-        <div className="bg-white dark:bg-[#141417] rounded-2xl border border-slate-200/80 dark:border-zinc-800 p-3.5 sm:p-4 shadow-xs flex flex-col md:flex-row md:items-center justify-between gap-3">
-          <div className="flex items-center gap-3">
-            <button
-              type="button"
-              onClick={() => requestLeave('/compras')}
-              className="w-9 h-9 rounded-xl bg-slate-50 hover:bg-slate-100 dark:bg-zinc-800 dark:hover:bg-zinc-700 border border-slate-200/80 dark:border-zinc-700 text-slate-600 dark:text-zinc-200 flex items-center justify-center transition-colors cursor-pointer shrink-0 shadow-2xs"
-              title="Volver a Compras & Abastecimiento"
-            >
-              <ArrowLeft size={16} />
-            </button>
-            <div>
-              <div className="hidden sm:flex items-center gap-1.5 text-[11px] font-bold text-slate-400 dark:text-zinc-500 uppercase tracking-wider">
-                <span className="hover:text-[#1B4FD8] cursor-pointer" onClick={() => requestLeave('/compras')}>MÓDULO DE ADQUISICIONES</span>
-                <span>/</span>
-                <span className="hover:text-[#1B4FD8] cursor-pointer" onClick={() => requestLeave('/compras')}>COMPRAS</span>
-                <span>/</span>
-                <span className="text-[#1B4FD8] dark:text-blue-400">ALTA DE ORDEN DE COMPRA</span>
-              </div>
-              <div className="flex items-center gap-2.5 mt-0.5">
-                <h1 className="text-lg sm:text-xl font-bold text-slate-900 dark:text-white tracking-tight leading-none">
-                  <span className="hidden sm:inline">Registrar Orden de Compra &amp; Abastecimiento</span>
-                  <span className="sm:hidden">Nueva Orden de Compra</span>
-                </h1>
-                <span className="hidden sm:inline-flex items-center gap-1 text-[10px] font-mono font-semibold px-2 py-0.5 rounded-md bg-blue-50 text-[#1B4FD8] dark:bg-blue-950/40 dark:text-blue-300 border border-blue-200/80 dark:border-blue-900/40">
-                  <span className="w-1.5 h-1.5 rounded-full bg-[#1B4FD8]" />
-                  ORDEN B2B
-                </span>
-              </div>
-            </div>
-          </div>
-
-          {/* Quick pills & supplier shortcut */}
-          <div className="flex items-center gap-2 self-start md:self-auto flex-wrap">
+        <ModuleHeader title="Nueva compra" description="Registra el proveedor, los artículos y su recepción." onBack={() => requestLeave('/compras')}>
+          <div className="module-actions flex">
             <div className="inline-flex items-center p-0.5 bg-slate-100 dark:bg-zinc-800 rounded-lg border border-slate-200/80 dark:border-zinc-700 text-xs font-bold">
               {[
                 { id: 'ESTANDAR', label: 'Estándar' },
@@ -344,7 +313,7 @@ export default function NewPurchase() {
                   onClick={() => setOrderType(opt.id)}
                   className={`px-3 py-1 rounded-md transition-all cursor-pointer ${
                     orderType === opt.id
-                      ? 'bg-[#1B4FD8] text-white shadow-2xs font-bold'
+                      ? 'bg-teal-700 text-white shadow-xs font-bold'
                       : 'text-slate-500 hover:text-slate-800 dark:hover:text-white'
                   }`}
                 >
@@ -357,26 +326,26 @@ export default function NewPurchase() {
             <button
               type="button"
               onClick={() => setShowQuickSupplierModal(true)}
-              className="px-3 py-1.5 rounded-xl bg-white hover:bg-slate-50 dark:bg-zinc-800 dark:hover:bg-zinc-700 border border-slate-200 dark:border-zinc-700 text-slate-700 dark:text-zinc-200 text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer shadow-2xs"
+              className="module-button inline-flex"
               title="Registrar nuevo proveedor al instante"
             >
               <Zap size={13} className="text-amber-500" />
               <span>+ Proveedor Rápido</span>
             </button>
           </div>
-        </div>
+        </ModuleHeader>
 
         {/* ═════════════════════════════════════════════════════════
             1. PROVIDER & INVOICE ATTRIBUTES (COMPACT EXECUTIVE ROW)
            ═════════════════════════════════════════════════════════ */}
-        <div className="bg-white dark:bg-[#141417] rounded-2xl border border-slate-200/80 dark:border-zinc-800 p-4 shadow-xs">
+        <div className="module-surface bg-white dark:bg-[#141417] rounded-2xl border border-slate-200/80 dark:border-zinc-800 p-4 shadow-xs">
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-3.5 items-end text-xs sm:text-sm">
 
             {/* Proveedor / Razón Social */}
             <div className="lg:col-span-5">
               <div className="flex items-center justify-between mb-1.5">
                 <label className="text-xs font-bold text-slate-700 dark:text-zinc-300 flex items-center gap-1.5">
-                  <Building2 size={13} className="text-[#1B4FD8] dark:text-blue-400" />
+                  <Building2 size={13} className="text-teal-700 dark:text-teal-300" />
                   <span>Proveedor Comercial *</span>
                 </label>
                 {selectedSupplier?.ruc && (
@@ -412,7 +381,7 @@ export default function NewPurchase() {
                   value={invoiceRef}
                   onChange={(e) => setInvoiceRef(e.target.value)}
                   placeholder="Ej. F001-0004523 / GR-1092"
-                  className="w-full bg-slate-50/70 dark:bg-zinc-800/80 border border-slate-200/80 dark:border-zinc-700 rounded-xl pl-8 pr-3 py-2 text-xs sm:text-sm text-slate-900 dark:text-white outline-none focus:border-[#1B4FD8] font-mono uppercase"
+                  className="w-full bg-slate-50/70 dark:bg-zinc-800/80 border border-slate-200/80 dark:border-zinc-700 rounded-xl pl-8 pr-3 py-2 text-xs sm:text-sm text-slate-900 dark:text-white outline-none focus:border-teal-700 font-mono uppercase"
                 />
               </div>
             </div>
@@ -443,7 +412,7 @@ export default function NewPurchase() {
                 value={notes}
                 onChange={(e) => setNotes(e.target.value)}
                 placeholder="Ej. Pago a 30 días..."
-                className="w-full bg-slate-50/70 dark:bg-zinc-800/80 border border-slate-200/80 dark:border-zinc-700 rounded-xl px-3 py-2 text-xs sm:text-sm text-slate-900 dark:text-white outline-none focus:border-[#1B4FD8] font-medium"
+                className="w-full bg-slate-50/70 dark:bg-zinc-800/80 border border-slate-200/80 dark:border-zinc-700 rounded-xl px-3 py-2 text-xs sm:text-sm text-slate-900 dark:text-white outline-none focus:border-teal-700 font-medium"
               />
             </div>
 
@@ -453,11 +422,11 @@ export default function NewPurchase() {
         {/* ═════════════════════════════════════════════════════════
             2. PRODUCTS TABLE (CLEAN, COMPACT ROWS, ENTERPRISE STYLING)
            ═════════════════════════════════════════════════════════ */}
-        <div className="bg-white dark:bg-[#141417] rounded-2xl border border-slate-200/80 dark:border-zinc-800 overflow-hidden shadow-xs">
+        <div className="module-surface bg-white dark:bg-[#141417] rounded-2xl border border-slate-200/80 dark:border-zinc-800 overflow-hidden shadow-xs">
           <div className="py-2.5 px-3.5 sm:px-4 bg-slate-50/80 dark:bg-zinc-800/60 border-b border-slate-200/80 dark:border-zinc-800 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 text-xs sm:text-sm">
             <div className="flex items-center justify-between sm:justify-start gap-2">
               <div className="flex items-center gap-2">
-                <Package size={15} className="text-[#1B4FD8] dark:text-blue-400 shrink-0" />
+                <Package size={15} className="text-teal-700 dark:text-teal-300 shrink-0" />
                 <span className="font-bold text-slate-800 dark:text-zinc-200">
                   Artículos a Abastecer
                 </span>
@@ -468,11 +437,11 @@ export default function NewPurchase() {
             <button
               type="button"
               onClick={addItemRow}
-              className="w-full sm:w-auto px-3 py-2 sm:py-1.5 rounded-xl bg-[#1B4FD8] hover:bg-[#163FBF] text-white font-bold text-xs flex items-center justify-center gap-1.5 shadow-2xs transition-colors cursor-pointer"
+              className="w-full sm:w-auto px-3 py-2 sm:py-1.5 rounded-xl bg-teal-700 hover:bg-teal-800 text-white font-bold text-xs flex items-center justify-center gap-1.5 shadow-xs transition-colors cursor-pointer"
             >
               <Plus size={14} strokeWidth={2.5} />
               <span>Agregar Fila</span>
-              <kbd className="hidden sm:inline-block px-1.5 py-0.2 rounded bg-blue-700/60 text-[10px] font-mono">F3</kbd>
+              <kbd className="hidden sm:inline-block px-1.5 py-0.2 rounded bg-teal-700/60 text-[10px] font-mono">F3</kbd>
             </button>
           </div>
 
@@ -647,7 +616,7 @@ export default function NewPurchase() {
                             value={it.quantity}
                             onChange={(e) => updateItem(idx, { quantity: e.target.value })}
                             required
-                            className="w-14 bg-slate-50 dark:bg-zinc-800 border border-slate-200 dark:border-zinc-700 rounded-lg py-1 text-center text-xs sm:text-sm font-bold font-mono text-slate-900 dark:text-white outline-none focus:border-[#1B4FD8]"
+                            className="w-14 bg-slate-50 dark:bg-zinc-800 border border-slate-200 dark:border-zinc-700 rounded-lg py-1 text-center text-xs sm:text-sm font-bold font-mono text-slate-900 dark:text-white outline-none focus:border-teal-700"
                           />
                           <button
                             type="button"
@@ -671,7 +640,7 @@ export default function NewPurchase() {
                             onChange={(e) => updateItem(idx, { unit_cost: e.target.value })}
                             placeholder="0.00"
                             required
-                            className="w-full bg-slate-50 dark:bg-zinc-800 border border-slate-200 dark:border-zinc-700 rounded-xl pl-7 pr-2.5 py-1 text-right text-xs sm:text-sm font-mono font-bold text-slate-900 dark:text-white outline-none focus:border-[#1B4FD8]"
+                            className="w-full bg-slate-50 dark:bg-zinc-800 border border-slate-200 dark:border-zinc-700 rounded-xl pl-7 pr-2.5 py-1 text-right text-xs sm:text-sm font-mono font-bold text-slate-900 dark:text-white outline-none focus:border-teal-700"
                           />
                         </div>
                       </td>
@@ -707,11 +676,11 @@ export default function NewPurchase() {
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-3.5 items-stretch">
 
           {/* LEFT: Reception & Warehouse Policy (7 Cols) */}
-          <div className="lg:col-span-7 bg-white dark:bg-[#141417] rounded-2xl border border-slate-200/80 dark:border-zinc-800 p-4 shadow-xs flex flex-col justify-between space-y-3">
+          <div className="module-surface lg:col-span-7 bg-white dark:bg-[#141417] rounded-2xl border border-slate-200/80 dark:border-zinc-800 p-4 shadow-xs flex flex-col justify-between space-y-3">
             <div>
               <div className="flex items-center justify-between pb-2 border-b border-slate-100 dark:border-zinc-800">
                 <span className="text-xs font-bold text-slate-700 dark:text-zinc-300 flex items-center gap-1.5">
-                  <Truck size={14} className="text-[#1B4FD8] dark:text-blue-400" />
+                  <Truck size={14} className="text-teal-700 dark:text-teal-300" />
                   Estado de Recepción & Almacén
                 </span>
                 <span className="text-[11px] text-slate-400 font-medium">Control de Kardex</span>
@@ -724,7 +693,7 @@ export default function NewPurchase() {
                   onClick={() => setStatus('recibido')}
                   className={`p-2.5 rounded-xl border text-center transition-all cursor-pointer flex items-center justify-center gap-2 ${
                     status === 'recibido'
-                      ? 'bg-emerald-50 dark:bg-emerald-950/40 border-emerald-500 text-emerald-700 dark:text-emerald-300 font-extrabold shadow-2xs'
+                      ? 'bg-emerald-50 dark:bg-emerald-950/40 border-emerald-500 text-emerald-700 dark:text-emerald-300 font-extrabold shadow-xs'
                       : 'bg-slate-50 dark:bg-zinc-800/80 border-slate-200/80 dark:border-zinc-700 text-slate-600 dark:text-zinc-400 hover:bg-slate-100'
                   }`}
                 >
@@ -740,7 +709,7 @@ export default function NewPurchase() {
                   onClick={() => setStatus('pendiente')}
                   className={`p-2.5 rounded-xl border text-center transition-all cursor-pointer flex items-center justify-center gap-2 ${
                     status === 'pendiente'
-                      ? 'bg-amber-50 dark:bg-amber-950/40 border-amber-500 text-amber-700 dark:text-amber-300 font-extrabold shadow-2xs'
+                      ? 'bg-amber-50 dark:bg-amber-950/40 border-amber-500 text-amber-700 dark:text-amber-300 font-extrabold shadow-xs'
                       : 'bg-slate-50 dark:bg-zinc-800/80 border-slate-200/80 dark:border-zinc-700 text-slate-600 dark:text-zinc-400 hover:bg-slate-100'
                   }`}
                 >
@@ -774,7 +743,7 @@ export default function NewPurchase() {
 
             <div className="text-[11px] text-slate-400 flex items-center justify-between pt-1 border-t border-slate-100 dark:border-zinc-800/60">
               <span className="flex items-center gap-1">
-                <ShieldCheck size={13} className="text-[#1B4FD8]" />
+                <ShieldCheck size={13} className="text-teal-700" />
                 Auditoría trazable por usuario: {user?.email || 'admin'}
               </span>
               <span className="font-mono">Moneda: Soles (PEN)</span>
@@ -782,11 +751,11 @@ export default function NewPurchase() {
           </div>
 
           {/* RIGHT: Financial Liquidation & Actions (5 Cols) */}
-          <div className="lg:col-span-5 bg-white dark:bg-[#141417] rounded-2xl border border-slate-200/80 dark:border-zinc-800 p-4 shadow-xs flex flex-col justify-between space-y-3">
+          <div className="module-surface lg:col-span-5 bg-white dark:bg-[#141417] rounded-2xl border border-slate-200/80 dark:border-zinc-800 p-4 shadow-xs flex flex-col justify-between space-y-3">
             <div>
               <div className="flex items-center justify-between pb-2 border-b border-slate-100 dark:border-zinc-800">
                 <span className="text-xs font-bold text-slate-700 dark:text-zinc-300 flex items-center gap-1.5">
-                  <DollarSign size={14} className="text-[#1B4FD8] dark:text-blue-400" />
+                  <DollarSign size={14} className="text-teal-700 dark:text-teal-300" />
                   Liquidación de Compra
                 </span>
                 <span className="text-xs font-mono font-bold text-slate-400">PEN (S/)</span>
@@ -809,7 +778,7 @@ export default function NewPurchase() {
                 </div>
 
                 {/* Total Box */}
-                <div className="mt-3 p-3.5 rounded-xl bg-blue-50/80 dark:bg-blue-950/20 border border-blue-200/90 dark:border-blue-900/40 space-y-1">
+                <div className="mt-3 p-3.5 rounded-xl bg-teal-50/80 dark:bg-teal-950/20 border border-teal-200/90 dark:border-teal-900/40 space-y-1">
                   <div className="flex justify-between items-center">
                     <div>
                       <span className="text-xs font-bold text-slate-700 dark:text-zinc-300 uppercase tracking-wider block">
@@ -817,13 +786,13 @@ export default function NewPurchase() {
                       </span>
                       <span className="text-[10px] text-slate-400">Inversión neta en compra</span>
                     </div>
-                    <span className="text-2xl sm:text-3xl font-bold font-mono text-[#1B4FD8] dark:text-blue-400 tracking-tight">
+                    <span className="text-2xl sm:text-3xl font-bold font-mono text-teal-700 dark:text-teal-300 tracking-tight">
                       {fmt(total)}
                     </span>
                   </div>
 
                   {total > 0 && (
-                    <p className="text-[10px] font-mono font-semibold text-blue-700 dark:text-blue-300 pt-1 border-t border-blue-200/50 dark:border-blue-900/30 uppercase">
+                    <p className="text-[10px] font-mono font-semibold text-teal-700 dark:text-teal-300 pt-1 border-t border-teal-200/50 dark:border-teal-900/30 uppercase">
                       SON: {numberToWordsPE(total)}
                     </p>
                   )}
@@ -844,7 +813,7 @@ export default function NewPurchase() {
                 type="button"
                 disabled={isProcessing}
                 onClick={handleSubmit}
-                className="w-full py-3 rounded-xl bg-[#1B4FD8] hover:bg-[#163FBF] active:scale-98 text-white font-bold text-xs sm:text-sm shadow-xs transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60"
+                className="w-full py-3 rounded-xl bg-teal-700 hover:bg-teal-800 active:scale-98 text-white font-bold text-xs sm:text-sm shadow-xs transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60"
               >
                 {isProcessing ? (
                   <span>Registrando orden de compra…</span>
@@ -852,7 +821,7 @@ export default function NewPurchase() {
                   <>
                     <Check size={16} strokeWidth={2.5} />
                     <span>Registrar y Procesar Compra</span>
-                    <kbd className="px-1.5 py-0.5 rounded bg-blue-700/60 text-[10px] font-mono">F2</kbd>
+                    <kbd className="px-1.5 py-0.5 rounded bg-teal-700/60 text-[10px] font-mono">F2</kbd>
                   </>
                 )}
               </button>
@@ -874,9 +843,9 @@ export default function NewPurchase() {
            ═════════════════════════════════════════════════════════ */}
         {isProcessing && (
           <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/70 backdrop-blur-xs p-4 animate-fade-in">
-            <div className="bg-white dark:bg-[#18181b] rounded-2xl border border-slate-200 dark:border-zinc-700 p-6 max-w-sm w-full text-center shadow-2xl space-y-4 animate-slide-up">
-              <div className="w-14 h-14 rounded-full border-3 border-[#1B4FD8] border-t-transparent animate-spin mx-auto flex items-center justify-center">
-                <Truck size={22} className="text-[#1B4FD8] animate-pulse" />
+            <div className="module-surface bg-white dark:bg-[#18181b] rounded-2xl border border-slate-200 dark:border-zinc-700 p-6 max-w-sm w-full text-center shadow-2xl space-y-4 animate-slide-up">
+              <div className="w-14 h-14 rounded-full border-3 border-teal-700 border-t-transparent animate-spin mx-auto flex items-center justify-center">
+                <Truck size={22} className="text-teal-700 animate-pulse" />
               </div>
 
               <div>
@@ -892,7 +861,7 @@ export default function NewPurchase() {
 
               <div className="w-full bg-slate-100 dark:bg-zinc-800 h-1.5 rounded-full overflow-hidden">
                 <div
-                  className="bg-[#1B4FD8] h-full transition-all duration-300"
+                  className="bg-teal-700 h-full transition-all duration-300"
                   style={{
                     width: processingStep === 1 ? '35%' : processingStep === 2 ? '75%' : '100%'
                   }}
@@ -907,7 +876,7 @@ export default function NewPurchase() {
            ═════════════════════════════════════════════════════════ */}
         {createdPurchase && (
           <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/70 backdrop-blur-xs animate-fade-in">
-            <div className="relative w-full max-w-md bg-white dark:bg-[#141417] rounded-3xl shadow-2xl border border-slate-200 dark:border-zinc-800 overflow-hidden flex flex-col max-h-[92vh] animate-scale-in">
+            <div className="module-surface relative w-full max-w-md bg-white dark:bg-[#141417] rounded-3xl shadow-2xl border border-slate-200 dark:border-zinc-800 overflow-hidden flex flex-col max-h-[92vh] animate-scale-in">
               {/* Header */}
               <div className="flex items-center justify-between px-5 py-3.5 border-b border-slate-100 dark:border-zinc-800 bg-slate-50/80 dark:bg-zinc-800/50">
                 <div className="flex items-center gap-2.5">
@@ -970,7 +939,7 @@ export default function NewPurchase() {
                   {createdPurchase.invoice_ref && (
                     <div className="flex justify-between">
                       <span className="text-slate-500">Factura / Guía:</span>
-                      <span className="font-mono font-bold text-[#1B4FD8]">{createdPurchase.invoice_ref}</span>
+                      <span className="font-mono font-bold text-teal-700">{createdPurchase.invoice_ref}</span>
                     </div>
                   )}
                   <div className="flex justify-between">
@@ -1017,11 +986,11 @@ export default function NewPurchase() {
                 </div>
 
                 {/* Total */}
-                <div className="p-3 bg-blue-50/70 dark:bg-blue-950/30 rounded-2xl flex justify-between items-center border border-blue-100 dark:border-blue-900/40">
-                  <span className="text-xs font-bold text-blue-950 dark:text-blue-200 uppercase tracking-wide">
+                <div className="p-3 bg-teal-50/70 dark:bg-teal-950/30 rounded-2xl flex justify-between items-center border border-teal-100 dark:border-teal-900/40">
+                  <span className="text-xs font-bold text-teal-950 dark:text-teal-200 uppercase tracking-wide">
                     Total Invertido:
                   </span>
-                  <span className="text-xl font-bold font-mono text-[#1B4FD8] dark:text-blue-400">
+                  <span className="text-xl font-bold font-mono text-teal-700 dark:text-teal-300">
                     {fmt(createdPurchase.total)}
                   </span>
                 </div>
@@ -1043,7 +1012,7 @@ export default function NewPurchase() {
                 <button
                   type="button"
                   onClick={handleResetForm}
-                  className="px-4 py-2 rounded-xl bg-[#1B4FD8] hover:bg-[#163FBF] text-white font-bold transition-colors cursor-pointer shadow-xs"
+                  className="px-4 py-2 rounded-xl bg-teal-700 hover:bg-teal-800 text-white font-bold transition-colors cursor-pointer shadow-xs"
                 >
                   Nueva Orden
                 </button>
@@ -1057,10 +1026,10 @@ export default function NewPurchase() {
            ═════════════════════════════════════════════════════════ */}
         {showQuickSupplierModal && (
           <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/70 backdrop-blur-xs animate-fade-in">
-            <div className="relative w-full max-w-md bg-white dark:bg-[#141417] rounded-3xl shadow-2xl border border-slate-200 dark:border-zinc-800 overflow-hidden flex flex-col animate-scale-in">
+            <div className="module-surface relative w-full max-w-md bg-white dark:bg-[#141417] rounded-3xl shadow-2xl border border-slate-200 dark:border-zinc-800 overflow-hidden flex flex-col animate-scale-in">
               <div className="flex items-center justify-between px-5 py-3.5 border-b border-slate-100 dark:border-zinc-800 bg-slate-50/80 dark:bg-zinc-800/50">
                 <div className="flex items-center gap-2">
-                  <div className="w-8 h-8 rounded-xl bg-blue-50 dark:bg-blue-950/40 text-[#1B4FD8] dark:text-blue-400 flex items-center justify-center font-bold">
+                  <div className="w-8 h-8 rounded-xl bg-teal-50 dark:bg-teal-950/40 text-teal-700 dark:text-teal-300 flex items-center justify-center font-bold">
                     <Building2 size={16} />
                   </div>
                   <div>
@@ -1092,7 +1061,7 @@ export default function NewPurchase() {
                     placeholder="Ej. DISTRIBUIDORA TECNOLÓGICA S.A.C."
                     required
                     autoFocus
-                    className="w-full bg-slate-50 dark:bg-zinc-800 border border-slate-200 dark:border-zinc-700 rounded-xl px-3 py-2 text-xs text-slate-900 dark:text-white outline-none focus:border-[#1B4FD8] font-medium"
+                    className="w-full bg-slate-50 dark:bg-zinc-800 border border-slate-200 dark:border-zinc-700 rounded-xl px-3 py-2 text-xs text-slate-900 dark:text-white outline-none focus:border-teal-700 font-medium"
                   />
                 </div>
 
@@ -1107,7 +1076,7 @@ export default function NewPurchase() {
                       onChange={(e) => setQuickSupplierRuc(e.target.value)}
                       placeholder="20601234567"
                       maxLength={11}
-                      className="w-full bg-slate-50 dark:bg-zinc-800 border border-slate-200 dark:border-zinc-700 rounded-xl px-3 py-2 text-xs text-slate-900 dark:text-white outline-none focus:border-[#1B4FD8] font-mono"
+                      className="w-full bg-slate-50 dark:bg-zinc-800 border border-slate-200 dark:border-zinc-700 rounded-xl px-3 py-2 text-xs text-slate-900 dark:text-white outline-none focus:border-teal-700 font-mono"
                     />
                   </div>
 
@@ -1120,7 +1089,7 @@ export default function NewPurchase() {
                       value={quickSupplierPhone}
                       onChange={(e) => setQuickSupplierPhone(e.target.value)}
                       placeholder="987654321"
-                      className="w-full bg-slate-50 dark:bg-zinc-800 border border-slate-200 dark:border-zinc-700 rounded-xl px-3 py-2 text-xs text-slate-900 dark:text-white outline-none focus:border-[#1B4FD8] font-mono"
+                      className="w-full bg-slate-50 dark:bg-zinc-800 border border-slate-200 dark:border-zinc-700 rounded-xl px-3 py-2 text-xs text-slate-900 dark:text-white outline-none focus:border-teal-700 font-mono"
                     />
                   </div>
                 </div>
@@ -1134,7 +1103,7 @@ export default function NewPurchase() {
                     value={quickSupplierContact}
                     onChange={(e) => setQuickSupplierContact(e.target.value)}
                     placeholder="Ej. Ing. Carlos Mendoza"
-                    className="w-full bg-slate-50 dark:bg-zinc-800 border border-slate-200 dark:border-zinc-700 rounded-xl px-3 py-2 text-xs text-slate-900 dark:text-white outline-none focus:border-[#1B4FD8] font-medium"
+                    className="w-full bg-slate-50 dark:bg-zinc-800 border border-slate-200 dark:border-zinc-700 rounded-xl px-3 py-2 text-xs text-slate-900 dark:text-white outline-none focus:border-teal-700 font-medium"
                   />
                 </div>
 
@@ -1156,7 +1125,7 @@ export default function NewPurchase() {
                   <button
                     type="submit"
                     disabled={savingQuickSupplier}
-                    className="px-4 py-2 rounded-xl bg-[#1B4FD8] hover:bg-[#163FBF] text-white font-bold shadow-xs transition-all cursor-pointer disabled:opacity-50"
+                    className="px-4 py-2 rounded-xl bg-teal-700 hover:bg-teal-800 text-white font-bold shadow-xs transition-all cursor-pointer disabled:opacity-50"
                   >
                     {savingQuickSupplier ? 'Guardando…' : 'Guardar y Seleccionar'}
                   </button>
@@ -1173,7 +1142,7 @@ export default function NewPurchase() {
         <div className="lg:hidden fixed bottom-0 left-0 right-0 z-40 bg-white/95 dark:bg-[#141417]/95 backdrop-blur-md p-3 border-t border-slate-200 dark:border-zinc-800 flex items-center justify-between gap-2 shadow-lg">
           <div>
             <span className="text-[10px] uppercase font-bold text-slate-400 block leading-tight">Total Compra</span>
-            <span className="text-base font-black font-mono text-[#1B4FD8] dark:text-blue-400">{fmt(total)}</span>
+            <span className="text-base font-bold font-mono text-teal-700 dark:text-teal-300">{fmt(total)}</span>
           </div>
           <div className="flex items-center gap-2">
             <button
@@ -1187,7 +1156,7 @@ export default function NewPurchase() {
               type="button"
               disabled={isProcessing}
               onClick={handleSubmit}
-              className="px-4 py-2 rounded-xl bg-[#1B4FD8] hover:bg-[#163FBF] text-white text-xs font-bold flex items-center gap-1.5 shadow-sm shadow-blue-600/30 cursor-pointer disabled:opacity-60"
+              className="px-4 py-2 rounded-xl bg-teal-700 hover:bg-teal-800 text-white text-xs font-bold flex items-center gap-1.5 shadow-sm shadow-teal-600/30 cursor-pointer disabled:opacity-60"
             >
               <Check size={15} strokeWidth={2.5} />
               <span>Procesar</span>

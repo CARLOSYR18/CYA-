@@ -1,3 +1,5 @@
+import { getAccountScope, requireCompany } from '../lib/companyContext'
+import { companyRpc } from '../lib/companyRpc'
 import { supabase, isSupabaseConfigured } from '../lib/supabaseClient'
 import { localDb } from '../lib/localDb'
 import { createCrudService } from './crudFactory'
@@ -43,22 +45,6 @@ function fileToOptimizedDataUrl(file, maxDim = 800, quality = 0.85) {
   })
 }
 
-async function fetchRaw(productId) {
-  if (isSupabaseConfigured && supabase) {
-    const isUuid = typeof productId === 'string' && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(productId)
-    if (isUuid) {
-      try {
-        const { data, error } = await supabase.from('products').select('*').eq('id', productId).single()
-        if (!error && data) return data
-      } catch {}
-    }
-  }
-  const rows = localDb.getTable('products')
-  const product = rows.find((p) => String(p.id) === String(productId))
-  if (!product) throw new Error('Producto no encontrado')
-  return product
-}
-
 export const productsService = {
   ...base,
 
@@ -98,14 +84,10 @@ export const productsService = {
   // BASE (multiplicado por kit_quantity) — el combo no tiene stock propio,
   // "consume" piezas del producto base al venderse o moverse.
   async adjustStock(productId, delta) {
-    let product = null
-    try {
-      product = await fetchRaw(productId)
-    } catch {
-      return null
-    }
-
-    if (!product) return null
+    const owner = getAccountScope()
+    const product = await base.get(productId)
+    requireCompany(owner)
+    if (!product) throw new Error('Producto no encontrado')
 
     if (product.is_kit && product.kit_component_id) {
       const kitQty = Number(product.kit_quantity) || 1
@@ -124,7 +106,7 @@ export const productsService = {
         throw new Error('ID de producto inválido.')
       }
       const { data: rpcStock, error: rpcErr } = await Promise.race([
-        supabase.rpc('adjust_product_stock', {
+        companyRpc('adjust_product_stock', {
           p_product_id: productId,
           p_delta: delta,
         }),
@@ -134,9 +116,8 @@ export const productsService = {
         throw new Error(rpcErr.message || 'Error al ajustar stock en el servidor')
       }
       const resolvedStock = Number(rpcStock)
-      const updated = localDb.update('products', productId, { stock: resolvedStock })
       base.invalidate()
-      return updated || { ...product, stock: resolvedStock }
+      return { ...product, stock: resolvedStock }
     }
 
     // Modo demo local (sin Supabase configurado)
@@ -162,7 +143,10 @@ export const productsService = {
       throw new Error('El archivo seleccionado no es una imagen válida')
     }
 
+    const owner = getAccountScope()
     const { blob, dataUrl, mime } = await fileToOptimizedDataUrl(file)
+    // El registro inicial permite subir un logo antes de crear la empresa.
+    if (!owner.userId || getAccountScope() !== owner) throw new Error('La cuenta activa cambió.')
 
     if (isSupabaseConfigured && storageUploadAvailable !== false) {
       try {

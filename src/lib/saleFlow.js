@@ -1,3 +1,4 @@
+import { getAccountScope } from './companyContext'
 import { productsService } from '../services/productsService'
 import { salesService } from '../services/salesService'
 
@@ -472,6 +473,7 @@ export async function processSaleFlowInput(state, text, userId) {
       }
       let sale
       try {
+        if (!userId || userId !== getAccountScope().userId) throw new Error('La cuenta activa cambió.')
         sale = await salesService.create({
           client_name: state.clientName,
           client_phone: state.clientPhone || null,

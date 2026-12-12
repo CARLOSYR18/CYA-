@@ -1,14 +1,17 @@
--- ============================================================================
--- CYA ERP — ESQUEMA COMPLETO Y ARQUITECTURA MULTIEMPRESA (SUPABASE)
--- ============================================================================
--- NOTA IMPORTANTE PARA EL SQL EDITOR DE SUPABASE:
--- El comando '\i' es un metacomando de la consola interactiva psql y NO se
--- soporta en el editor web de Supabase (SQL Editor).
---
--- Para aplicar las migraciones y esquemas a tu base de datos:
--- 1. Dirígete a la carpeta: supabase/migrations/
--- 2. Ejecuta en el SQL Editor el archivo base:
---      supabase/migrations/20261108_rls_cya.sql
--- 3. Si necesitas aplicar parches de seguridad posteriores, ejecuta:
---      supabase/migrations/20261108b_security_patch.sql
--- ============================================================================
+-- Guía de instalación. Este archivo no ejecuta cambios.
+-- Supabase SQL Editor no interpreta el comando de psql para incluir archivos.
+-- Para una base nueva, ejecutar cada archivo completo en el orden indicado.
+-- Para una existente, revisar las migraciones pendientes antes de aplicarlas.
+
+-- 1. supabase/migrations/20261108_rls_cya.sql
+-- 2. supabase/migrations/20261108b_security_patch.sql
+-- 3. supabase/migrations/20261111_users_unlink_and_email_check.sql
+-- 4. supabase/migrations/20261111b_lock_company_name.sql
+-- 5. supabase/migrations/20261112_add_superadmin_role_and_rbac.sql
+-- 6. Omitir 20261122_auto_link_single_tenant.sql (retirada).
+-- 7. supabase/migrations/20261129_create_quotes.sql
+-- 8. supabase/migrations/20261202_security_and_atomic_sales.sql
+-- 9. supabase/migrations/20261203_01_atomic_sale_rpc.sql
+-- 10. supabase/migrations/20261203_02_atomic_void_purchase_movements.sql
+-- 11. supabase/migrations/20261212_01_contact_notes.sql
+-- 12. supabase/migrations/20261212_02_company_membership.sql

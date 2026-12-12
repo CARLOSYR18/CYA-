@@ -1,15 +1,7 @@
+import { getAccountScope, requireCompany } from '../lib/companyContext'
 import { createCrudService } from './crudFactory'
 
 const base = createCrudService('clients', { orderBy: 'name', ascending: true })
-let clientsSupportsNotes = null
-
-function isMissingNotesColumnError(err) {
-  const msg = (err?.message || '').toLowerCase()
-  return (
-    msg.includes('notes') &&
-    (msg.includes('schema cache') || msg.includes('does not exist') || msg.includes('could not find') || msg.includes('column'))
-  )
-}
 
 export const clientsService = {
   ...base,
@@ -24,18 +16,8 @@ export const clientsService = {
       contact_name: payload.contact_name || null,
     }
 
-    if (payload.notes && clientsSupportsNotes !== false) {
-      try {
-        return await base.create({ ...cleanPayload, notes: payload.notes })
-      } catch (err) {
-        if (isMissingNotesColumnError(err)) {
-          clientsSupportsNotes = false
-          return await base.create(cleanPayload)
-        }
-        throw err
-      }
-    }
-    return await base.create(cleanPayload)
+    if (payload.notes !== undefined) cleanPayload.notes = payload.notes
+    return base.create(cleanPayload)
   },
 
   async update(id, payload) {
@@ -49,18 +31,8 @@ export const clientsService = {
     if (payload.address !== undefined) cleanPayload.address = payload.address || null
     if (payload.contact_name !== undefined) cleanPayload.contact_name = payload.contact_name || null
 
-    if (payload.notes !== undefined && clientsSupportsNotes !== false) {
-      try {
-        return await base.update(id, { ...cleanPayload, notes: payload.notes })
-      } catch (err) {
-        if (isMissingNotesColumnError(err)) {
-          clientsSupportsNotes = false
-          return await base.update(id, cleanPayload)
-        }
-        throw err
-      }
-    }
-    return await base.update(id, cleanPayload)
+    if (payload.notes !== undefined) cleanPayload.notes = payload.notes
+    return base.update(id, cleanPayload)
   },
 
   // Busca un cliente por nombre (y teléfono si se da); si no existe, lo crea.
@@ -68,10 +40,13 @@ export const clientsService = {
   async findOrCreateByName(name, phone, ruc = null) {
     const trimmed = name.trim()
     if (!trimmed) throw new Error('El nombre del cliente es obligatorio')
+    const owner = getAccountScope()
     const all = await base.list()
+    requireCompany(owner)
     const match = all.find(
       (c) => c.name.trim().toLowerCase() === trimmed.toLowerCase() &&
-        (!phone || !c.phone || c.phone === phone)
+        (!phone || !c.phone || c.phone === phone) &&
+        (!ruc || !c.ruc || c.ruc === ruc)
     )
     if (match) {
       const patch = {}

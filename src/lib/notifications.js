@@ -1,3 +1,4 @@
+import { userKey, getSynchronousCompanyId } from './companyContext'
 import { productsService } from '../services/productsService'
 import { salesService } from '../services/salesService'
 import { purchasesService } from '../services/purchasesService'
@@ -9,7 +10,7 @@ const READ_STORAGE_PREFIX = 'cya_read_notifications_'
 
 export function getReadNotificationIds(companyId = 'default') {
   try {
-    const raw = localStorage.getItem(`${READ_STORAGE_PREFIX}${companyId}`)
+    const raw = localStorage.getItem(userKey(READ_STORAGE_PREFIX + companyId))
     return raw ? JSON.parse(raw) : []
   } catch {
     return []
@@ -62,7 +63,7 @@ export function markNotificationAsRead(id, companyId = 'default') {
     const toAdd = related.filter((r) => !current.includes(r))
     if (toAdd.length > 0) {
       const updated = [...current, ...toAdd]
-      localStorage.setItem(`${READ_STORAGE_PREFIX}${companyId}`, JSON.stringify(updated))
+      localStorage.setItem(userKey(READ_STORAGE_PREFIX + companyId), JSON.stringify(updated))
       if (typeof window !== 'undefined') {
         window.dispatchEvent(new CustomEvent('cya_notifications_updated', { detail: { id, companyId, isRead: true } }))
       }
@@ -77,7 +78,7 @@ export function unmarkNotificationAsRead(id, companyId = 'default') {
     const current = getReadNotificationIds(companyId)
     const related = getRelatedNotificationIds(id)
     const updated = current.filter((item) => !related.includes(item))
-    localStorage.setItem(`${READ_STORAGE_PREFIX}${companyId}`, JSON.stringify(updated))
+    localStorage.setItem(userKey(READ_STORAGE_PREFIX + companyId), JSON.stringify(updated))
     if (typeof window !== 'undefined') {
       window.dispatchEvent(new CustomEvent('cya_notifications_updated', { detail: { id, companyId, isRead: false } }))
     }
@@ -92,7 +93,7 @@ export function markAllNotificationsAsRead(ids, companyId = 'default') {
     ids.forEach((id) => {
       getRelatedNotificationIds(id).forEach((r) => current.add(r))
     })
-    localStorage.setItem(`${READ_STORAGE_PREFIX}${companyId}`, JSON.stringify(Array.from(current)))
+    localStorage.setItem(userKey(READ_STORAGE_PREFIX + companyId), JSON.stringify(Array.from(current)))
     if (typeof window !== 'undefined') {
       window.dispatchEvent(new CustomEvent('cya_notifications_updated', { detail: { ids, companyId, isRead: true } }))
     }
@@ -103,7 +104,7 @@ export function markAllNotificationsAsRead(ids, companyId = 'default') {
 
 export function clearReadNotifications(companyId = 'default') {
   try {
-    localStorage.removeItem(`${READ_STORAGE_PREFIX}${companyId}`)
+    localStorage.removeItem(userKey(READ_STORAGE_PREFIX + companyId))
     if (typeof window !== 'undefined') {
       window.dispatchEvent(new CustomEvent('cya_notifications_updated', { detail: { companyId } }))
     }
@@ -113,9 +114,9 @@ export function clearReadNotifications(companyId = 'default') {
 /**
  * Alertas compactas para el Topbar y Asistente Virtual
  */
-export async function getNotifications(companyId = 'default') {
+export async function getNotifications(companyId = getSynchronousCompanyId()) {
   // Super Admin sin empresa o contexto sin company_id no debe cargar alertas de tiendas
-  if (!companyId || companyId === 'default') {
+  if (!companyId || companyId !== getSynchronousCompanyId()) {
     return []
   }
 
@@ -194,7 +195,7 @@ export async function getNotifications(companyId = 'default') {
  * Cruza existencias, kardex, ventas, compras, colaboradores y estado de plan.
  */
 export async function getDetailedNotifications(companyId = null) {
-  if (!companyId || companyId === 'default') {
+  if (!companyId || companyId !== getSynchronousCompanyId()) {
     return []
   }
 

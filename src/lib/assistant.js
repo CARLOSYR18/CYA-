@@ -1,3 +1,4 @@
+import { getAccountScope, requireCompany } from './companyContext'
 import { quotesService } from '../services/quotesService'
 import { salesService } from '../services/salesService'
 import { productsService } from '../services/productsService'
@@ -109,7 +110,7 @@ function formatDate(dateStr) {
 const USER_NAME_KEY_PREFIX = 'cya_assistant_userName_'
 
 function getUserNameStorageKey(user) {
-  const scope = user?.company_id || user?.id || 'default'
+  const scope = [user?.company_id, user?.id].join(':')
   return `${USER_NAME_KEY_PREFIX}${scope}`
 }
 
@@ -1621,9 +1622,10 @@ const DEFAULT_SUGGESTIONS = [
 ]
 
 // Memoria corta de conversación (para preguntas de seguimiento: "¿y ayer?")
-let lastIntent = null
+const lastIntentByAccount = new WeakMap()
 
 function followUpQuery(cleaned) {
+  const lastIntent = lastIntentByAccount.get(getAccountScope())
   if (!lastIntent || !/^y\s+/.test(cleaned)) return null
   const rest = cleaned.replace(/^y\s+/, '')
   if (lastIntent.startsWith('sales_')) {
@@ -1808,11 +1810,8 @@ async function dynamicSearch(queryText, companyName, companyId = null) {
 }
 
 // ─── PUNTO DE ENTRADA PRINCIPAL CON PIPELINE NLP Y AISLAMIENTO POR EMPRESA ───
-const lastIntentByCompany = new Map()
-
-export function resetAssistantConversationState(companyId = null) {
-  if (companyId) lastIntentByCompany.delete(companyId)
-  else lastIntentByCompany.clear()
+export function resetAssistantConversationState() {
+  lastIntentByAccount.delete(getAccountScope())
 }
 
 export async function askAssistant(question, context = {}) {
@@ -1820,8 +1819,9 @@ export async function askAssistant(question, context = {}) {
     return 'Por favor escribe tu consulta para poder ayudarte.'
   }
 
+  const owner = getAccountScope()
   const companyId = context.companyId || context.user?.company_id || null
-  if (isSupabaseConfigured && !companyId) {
+  if (companyId !== owner.companyId || context.user?.id !== owner.userId || (isSupabaseConfigured && !companyId)) {
     return 'No tienes una empresa activa asignada todavía. Completa el registro de tu empresa para consultar tus datos.'
   }
 
@@ -1832,7 +1832,9 @@ export async function askAssistant(question, context = {}) {
   if (used >= limits.assistantDailyMessages) {
     return `Ya usaste tus ${limits.assistantDailyMessages} preguntas gratis de hoy. Actualiza a Pro en la sección "Planes" para preguntas ilimitadas.`
   }
+  requireCompany(owner)
   await assistantUsageService.increment()
+  requireCompany(owner)
 
   const companyName = context.companyName || company?.name || 'Mi Empresa'
   let userName = getStoredUserName(context.user)
@@ -1897,8 +1899,7 @@ export async function askAssistant(question, context = {}) {
         return wordRegex.test(q)
       })
       if (match) {
-        lastIntentByCompany.set(companyId || 'local', rule.name)
-        lastIntent = rule.name
+        lastIntentByAccount.set(owner, rule.name)
         const rawRes = await rule.handler(ctx)
         return finalizeResponse(rawRes, companyName, userName)
       }
@@ -1913,8 +1914,7 @@ export async function askAssistant(question, context = {}) {
     .sort((a, b) => b.score - a.score)
 
   if (ranked.length && ranked[0].score >= 0.72) {
-    lastIntentByCompany.set(companyId || 'local', ranked[0].rule.name)
-    lastIntent = ranked[0].rule.name
+    lastIntentByAccount.set(owner, ranked[0].rule.name)
     const rawRes = await ranked[0].rule.handler(ctx)
     return finalizeResponse(rawRes, companyName, userName)
   }

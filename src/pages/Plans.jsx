@@ -1,21 +1,9 @@
-import { useState, useEffect } from 'react'
 import {
-  Check,
-  X as CloseIcon,
-  Sparkles,
-  Zap,
-  Crown,
-  ShieldCheck,
-  Headphones,
-  RefreshCw,
-  Server,
-  HelpCircle,
-  ArrowRight,
-  CheckCircle2,
-  AlertCircle,
-  MessageSquare,
-  CreditCard,
+  Check, X as CloseIcon, Sparkles, Zap, Crown, Headphones, RefreshCw, Server, HelpCircle,
+  ArrowRight, CheckCircle2, MessageSquare
 } from 'lucide-react'
+import ModuleHeader from '../components/ui/ModuleHeader'
+import { useState, useEffect } from 'react'
 import AppLayout from '../components/layout/AppLayout'
 import { companySettingsService } from '../services/companySettingsService'
 import { planRequestsService } from '../services/planRequestsService'
@@ -234,8 +222,8 @@ export default function Plans() {
   const cleanPhone = companyPhone.replace(/\D/g, '')
 
   return (
-    <AppLayout title="Planes y Suscripción">
-      <div className="max-w-7xl mx-auto space-y-10 pb-16 px-2 sm:px-4">
+    <AppLayout title="Planes y suscripción">
+      <div className="module-page max-w-7xl mx-auto pb-16">
 
         {/* ─── Toast Notification ─── */}
         {toastMessage && (
@@ -246,101 +234,87 @@ export default function Plans() {
         )}
 
         {/* ─── Hero Header ─── */}
-        <div className="text-center max-w-3xl mx-auto pt-4 space-y-3">
-          <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-blue-50 border border-blue-200 text-blue-700 text-xs font-bold uppercase tracking-wider shadow-2xs">
-            <Sparkles size={13} className="text-amber-500 animate-pulse" />
-            <span>Planes para Cada Etapa de tu Empresa</span>
-          </div>
+        <ModuleHeader title="Planes y suscripción" description="Compara funciones y precios por periodo de facturación.">
+          <div className="module-period flex flex-col items-center gap-2">
+                      <div className="relative inline-flex flex-wrap items-center justify-center p-1 rounded-full bg-slate-900 shadow-xl border border-slate-800 gap-1">
+                        {/* Ver Todos */}
+                        <button
+                          type="button"
+                          onClick={() => setBillingMode('todos')}
+                          className={`relative z-10 px-3.5 sm:px-4 py-2 rounded-full text-xs sm:text-sm font-bold transition-all duration-200 cursor-pointer ${
+                            billingMode === 'todos'
+                              ? 'bg-teal-700 text-white shadow-md'
+                              : 'text-slate-400 hover:text-white'
+                          }`}
+                        >
+                          Ver todos
+                        </button>
 
-          <h1 className="font-display font-extrabold text-3xl sm:text-4xl text-slate-900 tracking-tight leading-tight">
-            Potencia tu negocio con el plan que necesitas
-          </h1>
+                        {/* Mensual */}
+                        <button
+                          type="button"
+                          onClick={() => setBillingMode('mensual')}
+                          className={`relative z-10 px-3.5 sm:px-4 py-2 rounded-full text-xs sm:text-sm font-bold transition-all duration-200 cursor-pointer ${
+                            billingMode === 'mensual'
+                              ? 'bg-teal-700 text-white shadow-md'
+                              : 'text-slate-400 hover:text-white'
+                          }`}
+                        >
+                          Mensual (S/ {PLAN_PRICING.mensual?.price || 30})
+                        </button>
 
-          <p className="text-slate-600 text-sm sm:text-base leading-relaxed">
-            Comienza gratis con lo esencial o desbloquea el <strong className="text-slate-800">Plan Pro</strong> con Asistente IA ilimitado, atención técnica 24 horas, actualizaciones continuas y mantenimiento garantizado.
-          </p>
+                        {/* Trimestral */}
+                        <button
+                          type="button"
+                          onClick={() => setBillingMode('trimestral')}
+                          className={`relative z-10 px-3.5 sm:px-4 py-2 rounded-full text-xs sm:text-sm font-bold transition-all duration-200 cursor-pointer ${
+                            billingMode === 'trimestral'
+                              ? 'bg-teal-700 text-white shadow-md'
+                              : 'text-slate-400 hover:text-white'
+                          }`}
+                        >
+                          Trimestral (S/ {PLAN_PRICING.trimestral.price})
+                        </button>
 
-          {/* ─── Pill Selector (ChatGPT style: Todos / Mensual / Trimestral / Semestral / Anual) ─── */}
-          <div className="pt-5 flex flex-col items-center gap-2">
-            <div className="relative inline-flex flex-wrap items-center justify-center p-1 rounded-full bg-slate-900 shadow-xl border border-slate-800 gap-1">
-              {/* Ver Todos */}
-              <button
-                type="button"
-                onClick={() => setBillingMode('todos')}
-                className={`relative z-10 px-3.5 sm:px-4 py-2 rounded-full text-xs sm:text-sm font-bold transition-all duration-200 cursor-pointer ${
-                  billingMode === 'todos'
-                    ? 'bg-[#2E3646] text-white shadow-md'
-                    : 'text-slate-400 hover:text-white'
-                }`}
-              >
-                Ver todos
-              </button>
+                        {/* Semestral */}
+                        <button
+                          type="button"
+                          onClick={() => setBillingMode('semestral')}
+                          className={`relative z-10 px-3.5 sm:px-4 py-2 rounded-full text-xs sm:text-sm font-bold transition-all duration-200 cursor-pointer ${
+                            billingMode === 'semestral'
+                              ? 'bg-teal-700 text-white shadow-md'
+                              : 'text-slate-400 hover:text-white'
+                          }`}
+                        >
+                          Semestral (S/ {PLAN_PRICING.semestral.price})
+                        </button>
 
-              {/* Mensual */}
-              <button
-                type="button"
-                onClick={() => setBillingMode('mensual')}
-                className={`relative z-10 px-3.5 sm:px-4 py-2 rounded-full text-xs sm:text-sm font-bold transition-all duration-200 cursor-pointer ${
-                  billingMode === 'mensual'
-                    ? 'bg-[#2E3646] text-white shadow-md'
-                    : 'text-slate-400 hover:text-white'
-                }`}
-              >
-                Mensual (S/ {PLAN_PRICING.mensual?.price || 30})
-              </button>
+                        {/* Anual */}
+                        <button
+                          type="button"
+                          onClick={() => setBillingMode('anual')}
+                          className={`relative z-10 px-3.5 sm:px-4 py-2 rounded-full text-xs sm:text-sm font-bold transition-all duration-200 flex items-center gap-1.5 cursor-pointer ${
+                            billingMode === 'anual'
+                              ? 'bg-teal-700 text-white shadow-md'
+                              : 'text-slate-400 hover:text-white'
+                          }`}
+                        >
+                          <span>Anual (S/ {PLAN_PRICING.anual.price})</span>
+                          <span className="bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 text-[10px] font-extrabold px-1.5 py-0.5 rounded-full uppercase tracking-wider animate-pulse">
+                            Ahorro
+                          </span>
+                        </button>
+                      </div>
 
-              {/* Trimestral */}
-              <button
-                type="button"
-                onClick={() => setBillingMode('trimestral')}
-                className={`relative z-10 px-3.5 sm:px-4 py-2 rounded-full text-xs sm:text-sm font-bold transition-all duration-200 cursor-pointer ${
-                  billingMode === 'trimestral'
-                    ? 'bg-[#2E3646] text-white shadow-md'
-                    : 'text-slate-400 hover:text-white'
-                }`}
-              >
-                Trimestral (S/ {PLAN_PRICING.trimestral.price})
-              </button>
-
-              {/* Semestral */}
-              <button
-                type="button"
-                onClick={() => setBillingMode('semestral')}
-                className={`relative z-10 px-3.5 sm:px-4 py-2 rounded-full text-xs sm:text-sm font-bold transition-all duration-200 cursor-pointer ${
-                  billingMode === 'semestral'
-                    ? 'bg-[#2E3646] text-white shadow-md'
-                    : 'text-slate-400 hover:text-white'
-                }`}
-              >
-                Semestral (S/ {PLAN_PRICING.semestral.price})
-              </button>
-
-              {/* Anual */}
-              <button
-                type="button"
-                onClick={() => setBillingMode('anual')}
-                className={`relative z-10 px-3.5 sm:px-4 py-2 rounded-full text-xs sm:text-sm font-bold transition-all duration-200 flex items-center gap-1.5 cursor-pointer ${
-                  billingMode === 'anual'
-                    ? 'bg-[#2E3646] text-white shadow-md'
-                    : 'text-slate-400 hover:text-white'
-                }`}
-              >
-                <span>Anual (S/ {PLAN_PRICING.anual.price})</span>
-                <span className="bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 text-[10px] font-extrabold px-1.5 py-0.5 rounded-full uppercase tracking-wider animate-pulse">
-                  Ahorro 🔥
-                </span>
-              </button>
-            </div>
-
-            <p className="text-xs text-slate-500">
-              {billingMode === 'todos' && 'Visualizando todos los planes en cuadrícula comparativa unificada'}
-              {billingMode === 'mensual' && `Visualizando Plan Mensual (S/ ${PLAN_PRICING.mensual?.price || 30} al mes sin compromisos)`}
-              {billingMode === 'trimestral' && `Visualizando Plan Trimestral (S/ ${PLAN_PRICING.trimestral.price} por ${PLAN_PRICING.trimestral.months} meses • S/ 20/mes • ¡Ahorras 33%!)`}
-              {billingMode === 'semestral' && `Visualizando Plan Semestral (S/ ${PLAN_PRICING.semestral.price} por ${PLAN_PRICING.semestral.months} meses • S/ 20/mes • ¡Ahorras S/ 60!)`}
-              {billingMode === 'anual' && `Visualizando Plan Anual (S/ ${PLAN_PRICING.anual.price} por ${PLAN_PRICING.anual.months} meses • S/ 19.16/mes • ¡Ahorras S/ 130!)`}
-            </p>
-          </div>
-        </div>
+                      <p className="text-xs text-slate-500">
+                        {billingMode === 'todos' && 'Visualizando todos los planes en cuadrícula comparativa unificada'}
+                        {billingMode === 'mensual' && `Visualizando Plan Mensual (S/ ${PLAN_PRICING.mensual?.price || 30} al mes sin compromisos)`}
+                        {billingMode === 'trimestral' && `Visualizando Plan Trimestral (S/ ${PLAN_PRICING.trimestral.price} por ${PLAN_PRICING.trimestral.months} meses • S/ 20/mes • ¡Ahorras 33%!)`}
+                        {billingMode === 'semestral' && `Visualizando Plan Semestral (S/ ${PLAN_PRICING.semestral.price} por ${PLAN_PRICING.semestral.months} meses • S/ 20/mes • ¡Ahorras S/ 60!)`}
+                        {billingMode === 'anual' && `Visualizando Plan Anual (S/ ${PLAN_PRICING.anual.price} por ${PLAN_PRICING.anual.months} meses • S/ 19.16/mes • ¡Ahorras S/ 130!)`}
+                      </p>
+                    </div>
+        </ModuleHeader>
 
         {/* ─── Indicador de Plan Actual ─── */}
         <div className="flex items-center justify-center">
@@ -413,18 +387,18 @@ export default function Plans() {
                   isThisPlanActive
                     ? 'border-2 border-emerald-500 dark:border-emerald-500 shadow-xl dark:shadow-emerald-950/30 ring-4 ring-emerald-500/15'
                     : isPlanAnual
-                    ? 'border-2 border-blue-600 dark:border-blue-500 shadow-[0_20px_45px_-10px_rgba(27,79,216,0.25)] ring-4 ring-blue-500/10 dark:ring-blue-500/20'
+                    ? 'border-2 border-teal-600 dark:border-blue-500 shadow-[0_20px_45px_-10px_rgba(27,79,216,0.25)] ring-4 ring-blue-500/10 dark:ring-blue-500/20'
                     : 'border border-slate-200 dark:border-[#27272a] shadow-sm hover:shadow-md dark:hover:border-[#3f3f46]'
                 }`}
               >
                 {/* Top Badge */}
                 {isThisPlanActive ? (
-                  <div className="absolute -top-3.5 left-1/2 -translate-x-1/2 bg-emerald-600 text-white text-[10.5px] font-black uppercase tracking-widest px-3 py-1 rounded-full shadow-md flex items-center gap-1.5 whitespace-nowrap z-20">
+                  <div className="absolute -top-3.5 left-1/2 -translate-x-1/2 bg-emerald-600 text-white text-[10.5px] font-bold uppercase tracking-widest px-3 py-1 rounded-full shadow-md flex items-center gap-1.5 whitespace-nowrap z-20">
                     <CheckCircle2 size={12} className="text-white fill-emerald-600" />
                     <span>Tu Plan Activo</span>
                   </div>
                 ) : isPlanAnual ? (
-                  <div className="absolute -top-3.5 left-1/2 -translate-x-1/2 bg-gradient-to-r from-blue-600 to-indigo-600 text-white text-[10.5px] font-extrabold uppercase tracking-widest px-3 py-1 rounded-full shadow-md flex items-center gap-1.5 whitespace-nowrap z-10">
+                  <div className="absolute -top-3.5 left-1/2 -translate-x-1/2 bg-gradient-to-r from-teal-600 to-teal-600 text-white text-[10.5px] font-extrabold uppercase tracking-widest px-3 py-1 rounded-full shadow-md flex items-center gap-1.5 whitespace-nowrap z-10">
                     <Crown size={11} className="text-amber-300 fill-amber-300" />
                     <span>Ahorro Máximo</span>
                   </div>
@@ -435,7 +409,7 @@ export default function Plans() {
                   </div>
                 ) : isPlanSemestral ? (
                   <div className="absolute -top-3.5 left-1/2 -translate-x-1/2 bg-indigo-900 dark:bg-[#1f1f23] text-white text-[10px] font-extrabold uppercase tracking-widest px-3 py-0.5 rounded-full shadow-md flex items-center gap-1 whitespace-nowrap z-10 border border-transparent dark:border-[#27272a]">
-                    <Sparkles size={11} className="text-blue-300" />
+                    <Sparkles size={11} className="text-teal-300" />
                     <span>Recomendado</span>
                   </div>
                 ) : isPlanMensual ? (
@@ -451,7 +425,7 @@ export default function Plans() {
                       {plan.name}
                     </h2>
                     {!isPlanFree ? (
-                      <span className="p-1.5 rounded-xl bg-blue-50 dark:bg-blue-500/15 text-blue-600 dark:text-blue-400 border border-blue-100 dark:border-blue-500/25 shrink-0">
+                      <span className="p-1.5 rounded-xl bg-teal-50 dark:bg-blue-500/15 text-teal-600 dark:text-teal-300 border border-teal-100 dark:border-blue-500/25 shrink-0">
                         <Sparkles size={14} />
                       </span>
                     ) : (
@@ -468,7 +442,7 @@ export default function Plans() {
                   {/* Pricing Display */}
                   <div className="mt-3 pt-3 border-t border-slate-100 dark:border-[#27272a]">
                     <div className="flex items-baseline gap-1">
-                      <span className="font-display text-3xl font-black text-slate-900 dark:text-white tracking-tight">
+                      <span className="font-display text-3xl font-bold text-slate-900 dark:text-white tracking-tight">
                         {plan.price === 0 ? 'S/ 0' : `S/ ${plan.price}`}
                       </span>
                       <span className="text-xs font-semibold text-slate-500 dark:text-zinc-400">
@@ -485,7 +459,7 @@ export default function Plans() {
                     </div>
 
                     <div className="mt-1 min-h-[22px] flex items-center">
-                      <span className="text-[10.5px] font-medium text-blue-700 dark:text-blue-300 bg-blue-50 dark:bg-blue-500/15 border border-transparent dark:border-blue-500/20 px-2 py-0.5 rounded-md leading-tight">
+                      <span className="text-[10.5px] font-medium text-teal-700 dark:text-teal-300 bg-teal-50 dark:bg-blue-500/15 border border-transparent dark:border-blue-500/20 px-2 py-0.5 rounded-md leading-tight">
                         {plan.priceEquiv}
                       </span>
                     </div>
@@ -519,7 +493,7 @@ export default function Plans() {
                             <div
                               className={`w-3.5 h-3.5 rounded-full flex items-center justify-center shrink-0 mt-0.5 ${
                                 feat.highlight
-                                  ? 'bg-blue-600 text-white dark:bg-blue-500'
+                                  ? 'bg-teal-600 text-white dark:bg-blue-500'
                                   : 'bg-emerald-100 text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-400 dark:border dark:border-emerald-500/30'
                               }`}
                             >
@@ -568,8 +542,8 @@ export default function Plans() {
                         onClick={() => handleSubscribe(plan)}
                         className={`w-full py-2.5 rounded-xl font-bold text-xs uppercase tracking-wider transition-all duration-150 flex items-center justify-center gap-1.5 cursor-pointer shadow-sm ${
                           isPlanAnual
-                            ? 'bg-blue-600 hover:bg-blue-700 text-white shadow-blue-600/30 hover:shadow-md'
-                            : 'bg-slate-900 dark:bg-zinc-100 dark:text-zinc-900 dark:hover:bg-white hover:bg-slate-800 text-white font-black'
+                            ? 'bg-teal-600 hover:bg-teal-700 text-white shadow-teal-600/30 hover:shadow-md'
+                            : 'bg-slate-900 dark:bg-zinc-100 dark:text-zinc-900 dark:hover:bg-white hover:bg-slate-800 text-white font-bold'
                         } ${isSubmitting ? 'opacity-60 cursor-wait' : ''}`}
                       >
                         {isSubmitting ? (
@@ -597,7 +571,7 @@ export default function Plans() {
         {/* ─── Highlights & Guarantees Section ─── */}
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 pt-4">
           <div className="p-5 rounded-2xl bg-white border border-slate-200 shadow-xs flex items-start gap-3.5">
-            <div className="w-10 h-10 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center shrink-0">
+            <div className="w-10 h-10 rounded-xl bg-teal-50 text-teal-600 flex items-center justify-center shrink-0">
               <Headphones size={20} />
             </div>
             <div>
@@ -646,9 +620,9 @@ export default function Plans() {
         </div>
 
         {/* ─── FAQ Section ─── */}
-        <div className="rounded-3xl bg-white border border-slate-200 p-6 sm:p-9 shadow-sm">
+        <div className="module-surface rounded-3xl bg-white border border-slate-200 p-6 sm:p-9 shadow-sm">
           <div className="text-center max-w-xl mx-auto mb-8">
-            <div className="inline-flex items-center gap-1.5 text-xs font-bold text-blue-600 uppercase tracking-wider mb-2">
+            <div className="inline-flex items-center gap-1.5 text-xs font-bold text-teal-600 uppercase tracking-wider mb-2">
               <HelpCircle size={14} />
               <span>Preguntas Frecuentes</span>
             </div>
@@ -704,7 +678,7 @@ export default function Plans() {
       {/* ─── Modal de Confirmación de Solicitud de Plan ─── */}
       {confirmationModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs animate-fade-in">
-          <div className="relative w-full max-w-md bg-white rounded-3xl shadow-2xl border border-slate-200 overflow-hidden animate-scale-up">
+          <div className="module-surface relative w-full max-w-md bg-white rounded-3xl shadow-2xl border border-slate-200 overflow-hidden animate-scale-up">
             {/* Header */}
             <div className="p-6 bg-gradient-to-r from-emerald-600 via-teal-600 to-emerald-700 text-white relative">
               <button
@@ -744,7 +718,7 @@ export default function Plans() {
                     <span className="font-mono font-bold text-slate-900 text-sm">940557521</span>
                   </div>
                   <div className="p-2.5 bg-white rounded-xl border border-slate-200">
-                    <span className="font-bold text-blue-700 block">BCP Soles</span>
+                    <span className="font-bold text-teal-700 block">BCP Soles</span>
                     <span className="font-mono text-[11px] text-slate-900">191-98765432-0-11</span>
                   </div>
                 </div>

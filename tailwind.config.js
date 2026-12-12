@@ -18,11 +18,11 @@ export default {
           muted:     '#8A96AD',
         },
         brand: {
-          DEFAULT:  '#1B4FD8',
-          hover:    '#163FBF',
-          light:    '#2563EB',
-          dim:      '#EEF3FF',
-          dimBorder:'#C7D7FF',
+          DEFAULT:  '#08796B',
+          hover:    '#065F55',
+          light:    '#0D9488',
+          dim:      '#ECFDF5',
+          dimBorder:'#A7F3D0',
         },
         accent: {
           gold:    '#B8860B',

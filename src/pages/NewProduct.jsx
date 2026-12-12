@@ -1,13 +1,12 @@
+import { getAccountScope, requireCompany } from '../lib/companyContext'
+import {
+  Boxes, Camera, Check, AlertCircle, X, DollarSign, Package, Layers, Sparkles, Crown,
+  ShieldCheck, RotateCcw, Building2, Tag, ImageOff, Pencil, Trash2, TrendingUp, ScanBarcode
+} from 'lucide-react'
+import ModuleHeader from '../components/ui/ModuleHeader'
 // Version: 2.1.0 - Senior Enterprise Master Product Registration
 import { useState, useEffect, useRef, useMemo, useCallback } from 'react'
 import { useNavigate, useParams, Link } from 'react-router-dom'
-import {
-  ArrowLeft, Boxes, Camera, Check, AlertCircle, X,
-  DollarSign, Package, Layers, Sparkles, Crown, ArrowRight,
-  ShieldCheck, RotateCcw, Building2, Tag, Percent, ImageOff,
-  Home, Pencil, Trash2, Eye, CheckCircle2, TrendingUp,
-  AlertTriangle, Zap, ScanBarcode
-} from 'lucide-react'
 import AppLayout from '../components/layout/AppLayout'
 import CustomSelect from '../components/ui/CustomSelect'
 import BarcodeScannerModal from '../components/ui/BarcodeScannerModal'
@@ -43,6 +42,7 @@ const initialForm = {
 }
 
 export default function NewProduct() {
+  const formAccount = getAccountScope()
   const navigate = useNavigate()
   const { id } = useParams()
   const { user } = useAuth()
@@ -306,6 +306,7 @@ export default function NewProduct() {
       let finalImageUrl = form.image_url || ''
       if (imageFile) {
         try {
+          requireCompany(formAccount)
           finalImageUrl = await productsService.uploadImage(imageFile)
         } catch (uploadErr) {
           setIsProcessing(false)
@@ -332,6 +333,7 @@ export default function NewProduct() {
 
       const savePromise = (async () => {
         if (isEditing && originalProduct) {
+          requireCompany(formAccount)
           await productsService.update(originalProduct.id, payload)
           // Si cambió el stock manualmente, pasar por la RPC atómica de movimientos
           if (!form.is_kit) {
@@ -339,6 +341,7 @@ export default function NewProduct() {
             const newStock = Number(form.stock) || 0
             const delta = newStock - oldStock
             if (delta !== 0) {
+              requireCompany(formAccount)
               await inventoryMovementsService.register({
                 product_id: originalProduct.id,
                 type: delta > 0 ? 'entrada' : 'salida',
@@ -349,8 +352,10 @@ export default function NewProduct() {
             }
           }
         } else {
+          requireCompany(formAccount)
           const created = await productsService.create(payload)
           if (!form.is_kit && Number(form.stock) > 0 && created?.id) {
+            requireCompany(formAccount)
             await inventoryMovementsService.recordInitialStock({
               product_id: created.id,
               quantity: Number(form.stock),
@@ -405,7 +410,7 @@ export default function NewProduct() {
     return (
       <AppLayout title={isEditing ? 'Editar Producto' : 'Nuevo Producto'}>
         <div className="max-w-5xl mx-auto p-16 flex flex-col items-center justify-center text-center">
-          <div className="w-10 h-10 rounded-full border-3 border-[#1B4FD8] border-t-transparent animate-spin mb-3" />
+          <div className="w-10 h-10 rounded-full border-3 border-teal-700 border-t-transparent animate-spin mb-3" />
           <p className="text-xs font-semibold text-slate-500">Cargando ficha maestra del producto…</p>
         </div>
       </AppLayout>
@@ -424,51 +429,15 @@ export default function NewProduct() {
   const decPart = (salePriceNum % 1).toFixed(2).substring(2)
 
   return (
-    <AppLayout title={isEditing ? 'Editar Producto' : 'Nuevo Producto'}>
-      <div className="max-w-6xl mx-auto space-y-4 pb-32 sm:pb-40 animate-fade-in">
+    <AppLayout title={isEditing ? 'Editar producto' : 'Nuevo producto'}>
+      <div className="module-page module-form max-w-6xl mx-auto pb-32 sm:pb-40">
 
-        {/* ═════════════════════════════════════════════════════════
-            0. BREADCRUMB & HEADER ROW (SENIOR ERP ARCHITECTURE)
-           ═════════════════════════════════════════════════════════ */}
-        <div className="bg-white dark:bg-[#141417] rounded-2xl border border-slate-200/90 dark:border-zinc-800 p-3.5 sm:p-5 shadow-2xs flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4">
-          <div className="flex items-center gap-2.5 sm:gap-3.5 min-w-0">
+        <ModuleHeader title={isEditing ? 'Editar producto' : 'Nuevo producto'} description="Información del catálogo, precios y stock." onBack={() => requestLeave('/productos')}>
+          <div className="module-actions flex">
             <button
               type="button"
               onClick={() => requestLeave('/productos')}
-              className="w-8 h-8 sm:w-10 sm:h-10 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-zinc-800 dark:hover:bg-zinc-700 text-slate-600 dark:text-zinc-200 flex items-center justify-center transition-colors cursor-pointer shrink-0"
-              title="Volver a Catálogo de Productos [Esc]"
-            >
-              <ArrowLeft size={16} />
-            </button>
-            <div className="min-w-0">
-              <div className="hidden sm:flex items-center gap-1.5 text-[11px] font-bold text-slate-400 dark:text-zinc-500 uppercase tracking-wider">
-                <span className="hover:text-[#1B4FD8] cursor-pointer" onClick={() => requestLeave('/productos')}>
-                  MÓDULO DE INVENTARIO
-                </span>
-                <span>/</span>
-                <span>CATÁLOGO MAESTRO</span>
-                <span>/</span>
-                <span className="text-[#1B4FD8] dark:text-blue-400">
-                  {isEditing ? 'MODIFICAR ARTÍCULO' : 'REGISTRAR ARTÍCULO'}
-                </span>
-              </div>
-              <div className="flex items-center gap-2 mt-0.5">
-                <h1 className="text-base sm:text-2xl font-black text-slate-900 dark:text-white tracking-tight truncate">
-                  {isEditing ? `Modificar: ${originalProduct?.name || form.name}` : 'Alta de Producto'}
-                </h1>
-                <span className="hidden sm:inline-flex items-center gap-1 text-[10px] font-mono font-semibold px-2 py-0.5 rounded-md bg-blue-50 text-[#1B4FD8] dark:bg-blue-950/40 dark:text-blue-300 border border-blue-200/80 dark:border-blue-900/40 shrink-0">
-                  <span className="w-1.5 h-1.5 rounded-full bg-[#1B4FD8] animate-pulse" />
-                  {isEditing ? 'EDICIÓN' : 'NUEVO'}
-                </span>
-              </div>
-            </div>
-          </div>
-
-          <div className="flex items-center gap-2 shrink-0">
-            <button
-              type="button"
-              onClick={() => requestLeave('/productos')}
-              className="px-3 sm:px-4 py-2 sm:py-2.5 rounded-xl border border-slate-200 dark:border-zinc-700 text-slate-600 dark:text-zinc-300 hover:bg-slate-50 dark:hover:bg-zinc-800 text-xs font-semibold transition-colors cursor-pointer"
+              className="module-button inline-flex"
             >
               Cancelar
             </button>
@@ -476,14 +445,14 @@ export default function NewProduct() {
               type="button"
               onClick={handleSubmit}
               disabled={isProcessing || limitReached}
-              className="px-4 sm:px-5 py-2 sm:py-2.5 rounded-xl bg-[#1B4FD8] hover:bg-[#163FBF] active:scale-95 text-white text-xs font-bold flex items-center gap-1.5 sm:gap-2 shadow-sm shadow-blue-600/25 transition-all cursor-pointer disabled:opacity-60"
+              className="module-button inline-flex module-primary"
             >
               <Check size={15} strokeWidth={2.5} />
               <span>{isEditing ? 'Guardar' : 'Crear'}</span>
               <span className="hidden sm:inline">{isEditing ? ' Cambios [F2]' : ' Producto [F2]'}</span>
             </button>
           </div>
-        </div>
+        </ModuleHeader>
 
         {/* ═════════════════════════════════════════════════════════
             PLAN LIMIT NOTICE (IF LIMIT REACHED ON FREE PLAN)
@@ -513,10 +482,10 @@ export default function NewProduct() {
           <div className="lg:col-span-7 space-y-4">
 
             {/* CARD 1: IDENTIFICACIÓN Y DESCRIPCIÓN */}
-            <div className="bg-white dark:bg-[#141417] rounded-2xl border border-slate-200/90 dark:border-zinc-800 p-3.5 sm:p-5 shadow-2xs space-y-4">
+            <div className="module-surface bg-white dark:bg-[#141417] rounded-2xl border border-slate-200/90 dark:border-zinc-800 p-3.5 sm:p-5 shadow-xs space-y-4">
               <div className="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-zinc-800">
                 <div className="flex items-center gap-2.5">
-                  <div className="w-8 h-8 rounded-xl bg-blue-50 dark:bg-blue-950/50 text-[#1B4FD8] dark:text-blue-400 flex items-center justify-center shrink-0">
+                  <div className="w-8 h-8 rounded-xl bg-teal-50 dark:bg-teal-950/50 text-teal-700 dark:text-teal-300 flex items-center justify-center shrink-0">
                     <Tag size={16} />
                   </div>
                   <div>
@@ -540,7 +509,7 @@ export default function NewProduct() {
                     value={form.name}
                     onChange={(e) => setForm({ ...form, name: e.target.value })}
                     placeholder="Ej. AirPods 3 Pro (con estuche de carga MagSafe)"
-                    className="w-full bg-slate-50 dark:bg-zinc-800/80 border border-slate-200/80 dark:border-zinc-700 rounded-xl px-3.5 py-2.5 text-xs sm:text-sm text-slate-900 dark:text-white outline-none focus:border-[#1B4FD8] focus:bg-white dark:focus:bg-zinc-900 font-medium transition-all"
+                    className="w-full bg-slate-50 dark:bg-zinc-800/80 border border-slate-200/80 dark:border-zinc-700 rounded-xl px-3.5 py-2.5 text-xs sm:text-sm text-slate-900 dark:text-white outline-none focus:border-teal-700 focus:bg-white dark:focus:bg-zinc-900 font-medium transition-all"
                   />
                 </div>
 
@@ -564,7 +533,7 @@ export default function NewProduct() {
                           <button
                             type="button"
                             onClick={handleRegenerateSku}
-                            className="text-[11px] font-bold text-[#1B4FD8] dark:text-blue-400 hover:underline flex items-center gap-1 cursor-pointer"
+                            className="text-[11px] font-bold text-teal-700 dark:text-teal-300 hover:underline flex items-center gap-1 cursor-pointer"
                             title="Regenerar correlativo automático"
                           >
                             <RotateCcw size={11} /> Regenerar
@@ -579,7 +548,7 @@ export default function NewProduct() {
                         value={form.sku}
                         onChange={(e) => setForm({ ...form, sku: e.target.value.toUpperCase() })}
                         placeholder="PROD-0001"
-                        className="w-full bg-slate-50 dark:bg-zinc-800/80 border border-slate-200/80 dark:border-zinc-700 rounded-xl pl-3.5 pr-10 py-2.5 text-xs sm:text-sm font-mono font-bold text-slate-900 dark:text-white outline-none focus:border-[#1B4FD8] focus:bg-white dark:focus:bg-zinc-900 uppercase transition-all"
+                        className="w-full bg-slate-50 dark:bg-zinc-800/80 border border-slate-200/80 dark:border-zinc-700 rounded-xl pl-3.5 pr-10 py-2.5 text-xs sm:text-sm font-mono font-bold text-slate-900 dark:text-white outline-none focus:border-teal-700 focus:bg-white dark:focus:bg-zinc-900 uppercase transition-all"
                       />
                       <button
                         type="button"
@@ -657,7 +626,7 @@ export default function NewProduct() {
             </div>
 
             {/* CARD 2: PRECIOS, COSTOS & EXISTENCIAS */}
-            <div className="bg-white dark:bg-[#141417] rounded-2xl border border-slate-200/90 dark:border-zinc-800 p-3.5 sm:p-5 shadow-2xs space-y-4">
+            <div className="module-surface bg-white dark:bg-[#141417] rounded-2xl border border-slate-200/90 dark:border-zinc-800 p-3.5 sm:p-5 shadow-xs space-y-4">
               <div className="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-zinc-800">
                 <div className="flex items-center gap-2.5">
                   <div className="w-8 h-8 rounded-xl bg-emerald-50 dark:bg-emerald-950/50 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0">
@@ -687,7 +656,7 @@ export default function NewProduct() {
                       value={form.cost_price}
                       onChange={(e) => setForm({ ...form, cost_price: e.target.value })}
                       placeholder="0.00"
-                      className="w-full bg-slate-50 dark:bg-zinc-800/80 border border-slate-200/80 dark:border-zinc-700 rounded-xl pl-9 pr-3.5 py-2.5 text-xs sm:text-sm font-mono font-bold text-slate-900 dark:text-white outline-none focus:border-[#1B4FD8] focus:bg-white dark:focus:bg-zinc-900 text-right transition-all"
+                      className="w-full bg-slate-50 dark:bg-zinc-800/80 border border-slate-200/80 dark:border-zinc-700 rounded-xl pl-9 pr-3.5 py-2.5 text-xs sm:text-sm font-mono font-bold text-slate-900 dark:text-white outline-none focus:border-teal-700 focus:bg-white dark:focus:bg-zinc-900 text-right transition-all"
                     />
                   </div>
                 </div>
@@ -698,7 +667,7 @@ export default function NewProduct() {
                     Precio de Venta al Público (S/) <span className="text-rose-500">*</span>
                   </label>
                   <div className="relative">
-                    <span className="absolute left-3.5 top-1/2 -translate-y-1/2 font-mono text-[#1B4FD8] text-xs font-bold">S/</span>
+                    <span className="absolute left-3.5 top-1/2 -translate-y-1/2 font-mono text-teal-700 text-xs font-bold">S/</span>
                     <input
                       type="number"
                       step="0.01"
@@ -707,7 +676,7 @@ export default function NewProduct() {
                       value={form.sale_price}
                       onChange={(e) => setForm({ ...form, sale_price: e.target.value })}
                       placeholder="0.00"
-                      className="w-full bg-blue-50/30 dark:bg-blue-950/20 border border-blue-200/90 dark:border-blue-900/60 rounded-xl pl-9 pr-3.5 py-2.5 text-xs sm:text-sm font-mono font-extrabold text-[#1B4FD8] dark:text-blue-400 outline-none focus:border-[#1B4FD8] focus:bg-white dark:focus:bg-zinc-900 text-right transition-all"
+                      className="w-full bg-teal-50/30 dark:bg-teal-950/20 border border-teal-200/90 dark:border-teal-900/60 rounded-xl pl-9 pr-3.5 py-2.5 text-xs sm:text-sm font-mono font-extrabold text-teal-700 dark:text-teal-300 outline-none focus:border-teal-700 focus:bg-white dark:focus:bg-zinc-900 text-right transition-all"
                     />
                   </div>
                 </div>
@@ -727,7 +696,7 @@ export default function NewProduct() {
                       min="0"
                       value={form.stock}
                       onChange={(e) => setForm({ ...form, stock: e.target.value })}
-                      className="w-full bg-slate-50 dark:bg-zinc-800/80 border border-slate-200/80 dark:border-zinc-700 rounded-xl px-3.5 py-2.5 text-xs sm:text-sm font-mono font-bold text-slate-900 dark:text-white outline-none focus:border-[#1B4FD8] focus:bg-white dark:focus:bg-zinc-900 text-center transition-all"
+                      className="w-full bg-slate-50 dark:bg-zinc-800/80 border border-slate-200/80 dark:border-zinc-700 rounded-xl px-3.5 py-2.5 text-xs sm:text-sm font-mono font-bold text-slate-900 dark:text-white outline-none focus:border-teal-700 focus:bg-white dark:focus:bg-zinc-900 text-center transition-all"
                     />
                   )}
                 </div>
@@ -742,7 +711,7 @@ export default function NewProduct() {
                     min="0"
                     value={form.min_stock}
                     onChange={(e) => setForm({ ...form, min_stock: e.target.value })}
-                    className="w-full bg-slate-50 dark:bg-zinc-800/80 border border-slate-200/80 dark:border-zinc-700 rounded-xl px-3.5 py-2.5 text-xs sm:text-sm font-mono font-bold text-slate-900 dark:text-white outline-none focus:border-[#1B4FD8] focus:bg-white dark:focus:bg-zinc-900 text-center transition-all"
+                    className="w-full bg-slate-50 dark:bg-zinc-800/80 border border-slate-200/80 dark:border-zinc-700 rounded-xl px-3.5 py-2.5 text-xs sm:text-sm font-mono font-bold text-slate-900 dark:text-white outline-none focus:border-teal-700 focus:bg-white dark:focus:bg-zinc-900 text-center transition-all"
                   />
                 </div>
               </div>
@@ -766,7 +735,7 @@ export default function NewProduct() {
             </div>
 
             {/* CARD 3: COMBO / KIT (TOGGLE PROFESIONAL) */}
-            <div className="bg-white dark:bg-[#141417] rounded-2xl border border-slate-200/90 dark:border-zinc-800 p-3.5 sm:p-5 shadow-2xs space-y-4">
+            <div className="module-surface bg-white dark:bg-[#141417] rounded-2xl border border-slate-200/90 dark:border-zinc-800 p-3.5 sm:p-5 shadow-xs space-y-4">
               <div className="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-zinc-800">
                 <div className="flex items-center gap-2.5">
                   <div className="w-8 h-8 rounded-xl bg-purple-50 dark:bg-purple-950/50 text-[#5550F2] dark:text-purple-400 flex items-center justify-center shrink-0">
@@ -796,7 +765,7 @@ export default function NewProduct() {
                   />
                   <div
                     className={`relative w-11 h-6 rounded-full transition-colors duration-200 cursor-pointer ${
-                      form.is_kit ? 'bg-[#1B4FD8]' : 'bg-slate-300 dark:bg-zinc-700'
+                      form.is_kit ? 'bg-teal-700' : 'bg-slate-300 dark:bg-zinc-700'
                     }`}
                   >
                     <span
@@ -812,7 +781,7 @@ export default function NewProduct() {
               </div>
 
               {form.is_kit ? (
-                <div className="p-3.5 rounded-xl bg-blue-50/60 dark:bg-blue-950/20 border border-blue-100 dark:border-blue-900/40 space-y-3 text-xs">
+                <div className="p-3.5 rounded-xl bg-teal-50/60 dark:bg-teal-950/20 border border-teal-100 dark:border-teal-900/40 space-y-3 text-xs">
                   <p className="text-xs text-slate-600 dark:text-zinc-300">
                     Al facturar este combo, el Kardex descontará automáticamente el stock del artículo base vinculado:
                   </p>
@@ -847,7 +816,7 @@ export default function NewProduct() {
                         value={form.kit_quantity}
                         onChange={(e) => setForm({ ...form, kit_quantity: e.target.value })}
                         required={form.is_kit}
-                        className="w-full bg-white dark:bg-zinc-800 border border-slate-200 dark:border-zinc-700 rounded-xl px-3 py-2 text-xs font-mono font-bold text-slate-800 dark:text-white outline-none focus:border-[#1B4FD8] text-center"
+                        className="w-full bg-white dark:bg-zinc-800 border border-slate-200 dark:border-zinc-700 rounded-xl px-3 py-2 text-xs font-mono font-bold text-slate-800 dark:text-white outline-none focus:border-teal-700 text-center"
                       />
                     </div>
                   </div>
@@ -865,10 +834,10 @@ export default function NewProduct() {
           <div className="lg:col-span-5 space-y-4">
 
             {/* CARD: FOTOGRAFÍA DEL PRODUCTO */}
-            <div className="bg-white dark:bg-[#141417] rounded-2xl border border-slate-200/90 dark:border-zinc-800 p-3.5 sm:p-5 shadow-2xs space-y-3.5">
+            <div className="module-surface bg-white dark:bg-[#141417] rounded-2xl border border-slate-200/90 dark:border-zinc-800 p-3.5 sm:p-5 shadow-xs space-y-3.5">
               <div className="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-zinc-800">
                 <span className="text-xs font-bold text-slate-700 dark:text-zinc-300 flex items-center gap-1.5">
-                  <Camera size={15} className="text-[#1B4FD8]" />
+                  <Camera size={15} className="text-teal-700" />
                   Fotografía & Multimedia del Producto
                 </span>
                 <span className="text-[10px] text-slate-400 font-mono font-medium">PNG, JPG o WEBP</span>
@@ -877,7 +846,7 @@ export default function NewProduct() {
               <div className="flex items-center gap-3.5">
                 <div
                   onClick={() => fileInputRef.current?.click()}
-                  className="relative w-24 h-24 rounded-2xl border-2 border-dashed border-slate-300 dark:border-zinc-700 bg-slate-50 dark:bg-zinc-800/50 flex items-center justify-center overflow-hidden cursor-pointer hover:border-[#1B4FD8] transition-colors shrink-0 group"
+                  className="relative w-24 h-24 rounded-2xl border-2 border-dashed border-slate-300 dark:border-zinc-700 bg-slate-50 dark:bg-zinc-800/50 flex items-center justify-center overflow-hidden cursor-pointer hover:border-teal-800 transition-colors shrink-0 group"
                 >
                   {previewSrc ? (
                     <>
@@ -910,7 +879,7 @@ export default function NewProduct() {
                   <button
                     type="button"
                     onClick={() => fileInputRef.current?.click()}
-                    className="px-3.5 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-zinc-800 dark:hover:bg-zinc-700 text-slate-700 dark:text-zinc-200 text-xs font-bold transition-colors cursor-pointer inline-flex items-center gap-1.5 shadow-2xs"
+                    className="px-3.5 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-zinc-800 dark:hover:bg-zinc-700 text-slate-700 dark:text-zinc-200 text-xs font-bold transition-colors cursor-pointer inline-flex items-center gap-1.5 shadow-xs"
                   >
                     <Camera size={13} />
                     <span>{previewSrc ? 'Cambiar fotografía' : 'Seleccionar archivo'}</span>
@@ -934,25 +903,25 @@ export default function NewProduct() {
             </div>
 
             {/* CARD: VISTA PREVIA DE FICHA EN CATÁLOGO (RÉPLICA SENIOR ENTERPRISE EXACTA) */}
-            <div className="hidden lg:block bg-white dark:bg-[#141417] rounded-2xl border border-slate-200/90 dark:border-zinc-800 p-5 shadow-2xs space-y-3.5">
+            <div className="module-surface hidden lg:block bg-white dark:bg-[#141417] rounded-2xl border border-slate-200/90 dark:border-zinc-800 p-5 shadow-xs space-y-3.5">
               <div className="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-zinc-800">
                 <span className="text-xs font-bold text-slate-700 dark:text-zinc-300 flex items-center gap-1.5">
                   <Sparkles size={15} className="text-amber-500" />
                   Vista Previa en Tiempo Real
                 </span>
-                <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-blue-50 text-[#1B4FD8] dark:bg-blue-950/40 dark:text-blue-300 border border-blue-200/60">
+                <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-teal-50 text-teal-700 dark:bg-teal-950/40 dark:text-teal-300 border border-teal-200/60">
                   En Catálogo
                 </span>
               </div>
 
               {/* Tarjeta de Producto Réplica Senior Enterprise */}
-              <div className="bg-white dark:bg-[#141417] rounded-2xl border border-slate-200/90 dark:border-zinc-800 transition-all duration-200 overflow-hidden shadow-sm flex flex-col justify-between">
+              <div className="module-surface bg-white dark:bg-[#141417] rounded-2xl border border-slate-200/90 dark:border-zinc-800 transition-all duration-200 overflow-hidden shadow-sm flex flex-col justify-between">
                 <div>
                   {/* Escenario Fotográfico */}
                   <div className="relative w-full h-44 bg-gradient-to-b from-slate-50/70 via-slate-50/30 to-white dark:from-zinc-900/60 dark:via-zinc-900/30 dark:to-transparent p-3 flex items-center justify-center overflow-hidden border-b border-slate-100/80 dark:border-zinc-800/60">
                     {/* SKU & Kit Tag */}
                     <div className="absolute top-2.5 left-2.5 z-10 flex flex-col gap-1 items-start">
-                      <span className="font-mono text-[10.5px] font-bold text-slate-700 dark:text-zinc-300 bg-white/95 dark:bg-zinc-800/95 backdrop-blur-md border border-slate-200/80 dark:border-zinc-700 px-2 py-0.5 rounded-md shadow-2xs">
+                      <span className="font-mono text-[10.5px] font-bold text-slate-700 dark:text-zinc-300 bg-white/95 dark:bg-zinc-800/95 backdrop-blur-md border border-slate-200/80 dark:border-zinc-700 px-2 py-0.5 rounded-md shadow-xs">
                         {form.sku || 'PROD-0001'}
                       </span>
                       {form.is_kit && (
@@ -965,7 +934,7 @@ export default function NewProduct() {
                     {/* Stock Status Badge */}
                     <div className="absolute top-2.5 right-2.5 z-10">
                       <span
-                        className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10.5px] font-bold backdrop-blur-md shadow-2xs ${
+                        className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10.5px] font-bold backdrop-blur-md shadow-xs ${
                           isOutOfStock
                             ? 'bg-rose-50/95 text-rose-700 border border-rose-200 dark:bg-rose-950/80 dark:text-rose-400'
                             : isLowStock
@@ -1036,7 +1005,7 @@ export default function NewProduct() {
                   <div>
                     <div className="flex items-baseline font-sans text-slate-900 dark:text-white leading-none">
                       <span className="text-xs font-bold mr-1 text-slate-600">S/</span>
-                      <span className="text-lg font-black tracking-tight">{intPart}</span>
+                      <span className="text-lg font-bold tracking-tight">{intPart}</span>
                       <span className="text-xs font-bold self-start ml-0.5">{decPart}</span>
                     </div>
                     {marginStats.isPositive && Number(form.cost_price) > 0 && (
@@ -1112,7 +1081,7 @@ export default function NewProduct() {
                   type="button"
                   disabled={isProcessing || limitReached}
                   onClick={handleSubmit}
-                  className="w-full py-3 rounded-xl bg-[#1B4FD8] hover:bg-[#163FBF] active:scale-98 text-white font-bold text-xs sm:text-sm shadow-sm shadow-blue-600/25 transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60"
+                  className="w-full py-3 rounded-xl bg-teal-700 hover:bg-teal-800 active:scale-98 text-white font-bold text-xs sm:text-sm shadow-sm shadow-teal-600/25 transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60"
                 >
                   {isProcessing ? (
                     <span>Guardando en base de datos…</span>
@@ -1149,13 +1118,13 @@ export default function NewProduct() {
            ═════════════════════════════════════════════════════════ */}
         {isProcessing && (
           <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/70 backdrop-blur-xs p-4 animate-fade-in">
-            <div className="bg-white dark:bg-[#18181b] rounded-2xl border border-slate-200 dark:border-zinc-700 p-6 max-w-sm w-full text-center shadow-2xl space-y-4 animate-slide-up">
-              <div className="w-14 h-14 rounded-full border-3 border-[#1B4FD8] border-t-transparent animate-spin mx-auto flex items-center justify-center">
-                <Boxes size={22} className="text-[#1B4FD8] animate-pulse" />
+            <div className="module-surface bg-white dark:bg-[#18181b] rounded-2xl border border-slate-200 dark:border-zinc-700 p-6 max-w-sm w-full text-center shadow-2xl space-y-4 animate-slide-up">
+              <div className="w-14 h-14 rounded-full border-3 border-teal-700 border-t-transparent animate-spin mx-auto flex items-center justify-center">
+                <Boxes size={22} className="text-teal-700 animate-pulse" />
               </div>
 
               <div>
-                <h3 className="text-base font-black text-slate-900 dark:text-white">
+                <h3 className="text-base font-bold text-slate-900 dark:text-white">
                   {isEditing ? 'Actualizando Ficha Maestra' : 'Registrando en Catálogo'}
                 </h3>
                 <p className="text-xs text-slate-500 dark:text-zinc-400 mt-1">
@@ -1167,7 +1136,7 @@ export default function NewProduct() {
 
               <div className="w-full bg-slate-100 dark:bg-zinc-800 h-1.5 rounded-full overflow-hidden">
                 <div
-                  className="bg-[#1B4FD8] h-full transition-all duration-300"
+                  className="bg-teal-700 h-full transition-all duration-300"
                   style={{
                     width: processingStep === 1 ? '35%' : processingStep === 2 ? '75%' : '100%'
                   }}
@@ -1203,7 +1172,7 @@ export default function NewProduct() {
             type="button"
             onClick={handleSubmit}
             disabled={isProcessing || limitReached}
-            className="flex-2 py-2.5 rounded-xl bg-[#1B4FD8] hover:bg-[#163FBF] text-white text-xs font-bold flex items-center justify-center gap-1.5 shadow-sm shadow-blue-600/30 cursor-pointer disabled:opacity-60"
+            className="flex-2 py-2.5 rounded-xl bg-teal-700 hover:bg-teal-800 text-white text-xs font-bold flex items-center justify-center gap-1.5 shadow-sm shadow-teal-600/30 cursor-pointer disabled:opacity-60"
           >
             <Check size={16} strokeWidth={2.5} />
             <span>{isEditing ? 'Guardar Cambios' : 'Crear Producto'}</span>

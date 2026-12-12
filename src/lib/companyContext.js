@@ -1,112 +1,36 @@
-import { supabase, isSupabaseConfigured } from './supabaseClient'
+// El perfil confirmado es la única fuente de la empresa activa. Cada cambio
+// invalida la referencia que conservan las solicitudes de la cuenta anterior.
+let scope = Object.freeze({ userId: null, companyId: null })
 
-const STORAGE_KEY = 'cya_cached_company_id'
-
-// Función auxiliar para leer inmediatamente en 0ms de cualquier almacenamiento local
-export function getSynchronousCompanyId() {
-  try {
-    const direct = sessionStorage.getItem(STORAGE_KEY) || localStorage.getItem(STORAGE_KEY)
-    if (direct) return direct
-
-    // Fallback 1: desde el caché de configuración de la empresa guardada
-    const compRaw = localStorage.getItem('cya_company_cache')
-    if (compRaw) {
-      const parsed = JSON.parse(compRaw)
-      if (parsed?.id) {
-        sessionStorage.setItem(STORAGE_KEY, parsed.id)
-        localStorage.setItem(STORAGE_KEY, parsed.id)
-        return parsed.id
-      }
-    }
-
-    // Fallback 2: desde el perfil cacheado
-    const profRaw = localStorage.getItem('cya_cached_profile')
-    if (profRaw) {
-      const parsed = JSON.parse(profRaw)
-      if (parsed?.company_id) {
-        sessionStorage.setItem(STORAGE_KEY, parsed.company_id)
-        localStorage.setItem(STORAGE_KEY, parsed.company_id)
-        return parsed.company_id
-      }
-    }
-  } catch {}
-  return null
-}
-
-let cachedCompanyId = getSynchronousCompanyId()
-let inFlightPromise = null
-
-export async function getCurrentCompanyId() {
-  if (!isSupabaseConfigured || !supabase) return null
-
-  // Lectura directa síncrona en 0ms
-  const stored = cachedCompanyId || getSynchronousCompanyId()
-  if (stored) {
-    cachedCompanyId = stored
-    return stored
+export function setAccountScope(profile) {
+  const userId = profile?.id || null
+  const companyId = userId && profile.active !== false && !profile.is_platform_admin
+    ? profile.company_id || null : null
+  if (scope.userId !== userId || scope.companyId !== companyId) {
+    scope = Object.freeze({ userId, companyId })
   }
-
-  // Deduplicación de peticiones concurrentes
-  if (inFlightPromise) return inFlightPromise
-
-  inFlightPromise = (async () => {
-    try {
-      const fetchPromise = (async () => {
-        try {
-          const { data: sessionData } = await supabase.auth.getSession()
-          const user = sessionData?.session?.user
-          if (!user) return null
-          const { data, error } = await supabase
-            .from('profiles')
-            .select('company_id')
-            .eq('id', user.id)
-            .maybeSingle()
-          if (!error && data?.company_id) {
-            setCompanyCache(data.company_id)
-            return data.company_id
-          }
-          if (!error && !data?.company_id) {
-            clearCompanyCache()
-            return null
-          }
-
-          return getSynchronousCompanyId()
-        } catch {
-          return getSynchronousCompanyId()
-        }
-      })()
-
-      // Timeout ágil de 4s para no bloquear la interfaz
-      const timeoutPromise = new Promise((resolve) => setTimeout(() => resolve(null), 4000))
-      const result = await Promise.race([fetchPromise, timeoutPromise])
-      return result || getSynchronousCompanyId() || cachedCompanyId || null
-    } catch {
-      return getSynchronousCompanyId() || cachedCompanyId || null
-    } finally {
-      inFlightPromise = null
-    }
-  })()
-
-  return inFlightPromise
+  return scope
 }
 
-export function setCompanyCache(companyId) {
-  cachedCompanyId = companyId || null
-  try {
-    if (companyId) {
-      sessionStorage.setItem(STORAGE_KEY, companyId)
-      localStorage.setItem(STORAGE_KEY, companyId)
-    } else {
-      sessionStorage.removeItem(STORAGE_KEY)
-      localStorage.removeItem(STORAGE_KEY)
-    }
-  } catch {}
+export const getAccountScope = () => scope
+export const getSynchronousCompanyId = () => scope.companyId
+export const getCurrentCompanyId = async () => scope.companyId
+
+export function requireCompany(expected = scope) {
+  if (expected !== scope || !scope.companyId) {
+    throw new Error('La empresa activa cambió o no está disponible. Vuelve a cargar la pantalla.')
+  }
+  return scope.companyId
 }
 
-export function clearCompanyCache() {
-  cachedCompanyId = null
-  try {
-    sessionStorage.removeItem(STORAGE_KEY)
-    localStorage.removeItem(STORAGE_KEY)
-  } catch {}
+export function companyKey(key) {
+  return key + ':' + requireCompany()
+}
+
+export function userKey(key) {
+  return companyKey(key) + ':' + scope.userId
+}
+
+export function personalKey(key) {
+  return key + ':' + (scope.companyId || 'platform') + ':' + (scope.userId || 'guest')
 }

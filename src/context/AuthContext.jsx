@@ -1,8 +1,9 @@
 import { createContext, useContext, useEffect, useRef, useState } from 'react'
 import { supabase, isSupabaseConfigured } from '../lib/supabaseClient'
+import { seedData } from '../data/seed'
 import { localDb } from '../lib/localDb'
-import { clearCompanyCache, setCompanyCache } from '../lib/companyContext'
-import { isPlatformAdminEmail, purgeSuperAdminFromLocalCollaborators } from '../lib/superAdmin'
+import { getAccountScope, setAccountScope } from '../lib/companyContext'
+import { isPlatformAdminEmail } from '../lib/superAdmin'
 import { invalidateCache } from '../services/crudFactory'
 import { clearStoredCompany, companySettingsService } from '../services/companySettingsService'
 import AuthOverlay from '../components/ui/AuthOverlay'
@@ -10,332 +11,141 @@ import LogoutConfirmModal from '../components/ui/LogoutConfirmModal'
 
 const AuthContext = createContext(null)
 const SESSION_KEY = 'inventory_erp_session'
-const LAST_USER_KEY = 'cya_last_user_id'
-const PROFILE_CACHE_KEY = 'cya_cached_profile'
-
-function getCachedProfile() {
-  try {
-    const raw = localStorage.getItem(PROFILE_CACHE_KEY)
-    return raw ? JSON.parse(raw) : null
-  } catch {
-    return null
-  }
-}
-
-function saveCachedProfile(profile) {
-  try {
-    if (profile) localStorage.setItem(PROFILE_CACHE_KEY, JSON.stringify(profile))
-    else localStorage.removeItem(PROFILE_CACHE_KEY)
-  } catch {}
-}
-
-function getLastUserId() {
-  try { return localStorage.getItem(LAST_USER_KEY) || null } catch { return null }
-}
-
-function setLastUserId(id) {
-  try {
-    if (id) localStorage.setItem(LAST_USER_KEY, id)
-    else localStorage.removeItem(LAST_USER_KEY)
-  } catch {}
-}
 
 export function AuthProvider({ children }) {
-  const initialProfile = getCachedProfile()
-  const [user, setUser] = useState(initialProfile)
-  const [loading, setLoading] = useState(!initialProfile)
-  const [profileLoaded, setProfileLoaded] = useState(Boolean(initialProfile?.company_id || initialProfile?.is_platform_admin))
+  const [user, setUser] = useState(null)
+  const [loading, setLoading] = useState(true)
+  const [profileError, setProfileError] = useState(false)
   const [authTransition, setAuthTransition] = useState(null)
   const [confirmLogoutOpen, setConfirmLogoutOpen] = useState(false)
-  const currentUserIdRef = useRef(initialProfile?.id || null)
-  const inFlightProfileRef = useRef({ userId: null, promise: null })
+  const currentUserIdRef = useRef(null)
+  const pending = useRef(null)
+  const profileLoaded = !loading && !profileError
+
+  function resetAccount(nextId = null) {
+    pending.current = null
+    currentUserIdRef.current = nextId
+    clearStoredCompany()
+    setAccountScope(null)
+    invalidateCache(null, { silent: true })
+    setUser(null)
+    setConfirmLogoutOpen(false)
+    setProfileError(false)
+    setLoading(Boolean(nextId))
+  }
+
+  function applyProfile(profile) {
+    const before = getAccountScope()
+    const account = setAccountScope(profile)
+    if (account !== before) invalidateCache(null, { silent: true })
+    setUser(profile)
+    setProfileError(false)
+    setLoading(false)
+  }
+
+  function loadProfile(authUser) {
+    if (!authUser?.id || currentUserIdRef.current !== authUser.id) return Promise.resolve(null)
+    if (pending.current) return pending.current
+    const request = Promise.resolve().then(async () => {
+      if (pending.current !== request) return null
+      const { data, error } = await supabase.from('profiles').select('*')
+        .eq('id', authUser.id).abortSignal(AbortSignal.timeout(10000)).maybeSingle()
+      if (pending.current !== request) return null
+      if (error || !data || data.id !== authUser.id) throw new Error('No se pudo confirmar el perfil de tu cuenta.')
+      const platform = data.is_platform_admin === true
+      const profile = {
+        id: authUser.id,
+        email: authUser.email,
+        full_name: data.full_name || authUser.user_metadata?.full_name || authUser.email?.split('@')[0],
+        role: platform ? 'superadmin' : data.role || 'empleado',
+        is_platform_admin: platform,
+        company_id: platform ? null : data.company_id || null,
+        avatar_url: data.avatar_url || null,
+        active: data.active !== false,
+      }
+      applyProfile(profile)
+      return profile
+    }).catch(() => {
+      if (pending.current !== request) return null
+      resetAccount(authUser.id)
+      setProfileError(true)
+      setLoading(false)
+      throw new Error('No se pudo cargar tu perfil. Revisa tu conexión y vuelve a intentarlo.')
+    }).finally(() => {
+      if (pending.current === request) pending.current = null
+    })
+    pending.current = request
+    return request
+  }
 
   useEffect(() => {
-    let isMounted = true
-
-    // Purgar inmediatamente cualquier residuo de Super Administrador como colaborador
-    purgeSuperAdminFromLocalCollaborators()
-
-    if (isSupabaseConfigured) {
-      // 1. Temporizador de seguridad: dar tiempo a conexiones móviles celulares para cargar sesión
-      const fallbackTimer = setTimeout(() => {
-        if (isMounted) {
-          setLoading(false)
-          setProfileLoaded(true)
-        }
-      }, 6000)
-
-      // 2. getSession() sin bloquear setLoading por la carga de perfil
-      supabase.auth.getSession().then(({ data }) => {
-        if (!isMounted) return
-        const session = data?.session
-        if (session?.user) {
-          const prevStoredId = getLastUserId()
-          const userChanged = Boolean(prevStoredId && currentUserIdRef.current && prevStoredId !== session.user.id && currentUserIdRef.current !== session.user.id)
-          if (userChanged) {
-            clearStoredCompany()
-            clearCompanyCache()
-            saveCachedProfile(null)
-            invalidateCache()
-          }
-          currentUserIdRef.current = session.user.id
-          setLastUserId(session.user.id)
-
-          const isSuper = isPlatformAdminEmail(session.user.email)
-          const meta = session.user.user_metadata || {}
-          const cached = getCachedProfile()
-          const sameCached = cached && cached.id === session.user.id
-
-          if (sameCached && (cached.company_id || isSuper)) {
-            setUser(cached)
-            setProfileLoaded(true)
-            if (cached.company_id) setCompanyCache(cached.company_id)
-          } else {
-            const fallbackCompanyId = isSuper ? null : (sameCached?.company_id || localStorage.getItem('cya_cached_company_id') || null)
-            setUser((prev) => {
-              if (prev && prev.id === session.user.id && (prev.company_id || isSuper)) return prev
-              return {
-                id: session.user.id,
-                email: session.user.email,
-                full_name: sameCached?.full_name || meta.full_name || session.user.email.split('@')[0],
-                role: sameCached?.role || (isSuper ? 'superadmin' : 'empleado'),
-                is_platform_admin: isSuper,
-                company_id: fallbackCompanyId,
-                avatar_url: sameCached?.avatar_url || meta.avatar_url || null
-              }
-            })
-            if (fallbackCompanyId || isSuper) setProfileLoaded(true)
-          }
-
-          if (isSuper) clearCompanyCache()
-
-          // Cargar perfil en segundo plano sin bloquear
-          loadProfile(session.user).catch(() => {})
-        } else {
-          currentUserIdRef.current = null
-          setLastUserId(null)
-          saveCachedProfile(null)
-          clearStoredCompany()
-          clearCompanyCache()
-          setUser(null)
-          setProfileLoaded(true)
-        }
-        setLoading(false)
-        clearTimeout(fallbackTimer)
-      }).catch((e) => {
-        console.warn('Aviso getSession:', e)
-        if (isMounted) {
-          setLoading(false)
-          setProfileLoaded(true)
-        }
-        clearTimeout(fallbackTimer)
-      })
-
-      // 3. onAuthStateChange: SÍNCRONO (NUNCA async) para evitar deadlock interno en @supabase/auth-js
-      const { data: sub } = supabase.auth.onAuthStateChange((event, session) => {
-        if (!isMounted) return
-
-        if (event === 'SIGNED_OUT' || !session) {
-          currentUserIdRef.current = null
-          setLastUserId(null)
-          saveCachedProfile(null)
-          setUser(null)
-          clearCompanyCache()
-          clearStoredCompany()
-          setLoading(false)
-          setProfileLoaded(false)
-          return
-        }
-
-        if (session?.user) {
-          const prevStoredId = getLastUserId()
-          const userChanged = Boolean(prevStoredId && currentUserIdRef.current && prevStoredId !== session.user.id && currentUserIdRef.current !== session.user.id)
-          if (userChanged) {
-            clearStoredCompany()
-            clearCompanyCache()
-            saveCachedProfile(null)
-            invalidateCache()
-          }
-          currentUserIdRef.current = session.user.id
-          setLastUserId(session.user.id)
-
-          const isSuper = isPlatformAdminEmail(session.user.email)
-          const meta = session.user.user_metadata || {}
-          const cached = getCachedProfile()
-          const sameCached = cached && cached.id === session.user.id
-
-          if (sameCached && (cached.company_id || isSuper)) {
-            setUser(cached)
-            setProfileLoaded(true)
-            if (cached.company_id) setCompanyCache(cached.company_id)
-          } else {
-            const fallbackCompanyId = isSuper ? null : (sameCached?.company_id || localStorage.getItem('cya_cached_company_id') || null)
-            setUser((prev) => {
-              const sameUser = prev?.id === session.user.id
-              return {
-                id: session.user.id,
-                email: session.user.email,
-                role: sameUser ? (prev.role || 'empleado') : (sameCached?.role || (isSuper ? 'superadmin' : 'empleado')),
-                is_platform_admin: sameUser ? (Boolean(prev.is_platform_admin) || isSuper) : isSuper,
-                company_id: isSuper ? null : (sameUser && prev.company_id ? prev.company_id : fallbackCompanyId),
-                avatar_url: meta.avatar_url || (sameUser ? prev.avatar_url : sameCached?.avatar_url) || null,
-                ...(sameUser ? prev : {})
-              }
-            })
-            if (fallbackCompanyId || isSuper) setProfileLoaded(true)
-          }
-
-          if (isSuper) clearCompanyCache()
-          setLoading(false)
-
-          // Cargar perfil desacoplado para liberar el lock interno de Supabase
-          setTimeout(() => {
-            if (isMounted) {
-              loadProfile(session.user).catch(() => {})
-            }
-          }, 0)
-        }
-      })
-
-      return () => {
-        isMounted = false
-        clearTimeout(fallbackTimer)
-        sub?.subscription?.unsubscribe?.()
-      }
-    }
-
-    const raw = localStorage.getItem(SESSION_KEY)
-    if (raw) {
+    if (!isSupabaseConfigured) {
       try {
-        let parsed = JSON.parse(raw)
-        if (isPlatformAdminEmail(parsed?.email)) {
-          parsed = {
-            ...parsed,
-            role: 'superadmin',
-            is_platform_admin: true,
-            company_id: null,
-            full_name: parsed.full_name || 'Carlos Yamacacho'
-          }
-          localStorage.setItem(SESSION_KEY, JSON.stringify(parsed))
-          clearCompanyCache()
+        const saved = JSON.parse(sessionStorage.getItem(SESSION_KEY) || 'null')
+        const local = saved?.id && localDb.find('profiles', saved.id)
+        if (local && local.active !== false) {
+          delete local.password
+          if (isPlatformAdminEmail(local.email)) {
+            Object.assign(local, { is_platform_admin: true, role: 'superadmin', company_id: null })
+          } else local.company_id ||= seedData.company_settings[0].id
+          currentUserIdRef.current = local.id
+          applyProfile(local)
         }
-        setUser(parsed)
       } catch {}
+      setLoading(false)
+      return
     }
-    setLoading(false)
-    setProfileLoaded(true)
+
+    // No restaurar datos comerciales ni permisos desde las claves globales antiguas.
+    try {
+      for (const key of ['cya_cached_company_id', 'cya_cached_profile', 'cya_last_user_id', 'cya_company_cache']) {
+        localStorage.removeItem(key)
+        sessionStorage.removeItem(key)
+      }
+    } catch {}
+
+    let disposed = false
+    let receivedEvent = false
+    let timer
+    const startupTimer = setTimeout(() => {
+      if (disposed || receivedEvent) return
+      setProfileError(true)
+      setLoading(false)
+    }, 12000)
+    const sync = authUser => {
+      if (disposed) return
+      clearTimeout(startupTimer)
+      clearTimeout(timer)
+      if (!authUser) {
+        resetAccount()
+        return
+      }
+      if (currentUserIdRef.current !== authUser.id) resetAccount(authUser.id)
+      // Consultar el perfil una vez liberado el callback de autenticación.
+      timer = setTimeout(() => {
+        if (!disposed) loadProfile(authUser).catch(() => {})
+      }, 0)
+    }
+    const { data: sub } = supabase.auth.onAuthStateChange((event, session) => {
+      receivedEvent = true
+      sync(event === 'SIGNED_OUT' ? null : session?.user)
+    })
+    supabase.auth.getSession().then(({ data }) => {
+      if (!receivedEvent) sync(data?.session?.user)
+    }).catch(() => {
+      if (!disposed && !receivedEvent) {
+        setLoading(false)
+        setProfileError(true)
+      }
+    })
+    return () => {
+      disposed = true
+      clearTimeout(startupTimer)
+      pending.current = null
+      clearTimeout(timer)
+      sub?.subscription?.unsubscribe?.()
+    }
   }, [])
-
-  async function loadProfile(authUser) {
-    if (!authUser?.id) {
-      setProfileLoaded(true)
-      return null
-    }
-
-    if (inFlightProfileRef.current.userId === authUser.id && inFlightProfileRef.current.promise) {
-      return inFlightProfileRef.current.promise
-    }
-
-    const run = (async () => {
-      if (currentUserIdRef.current && currentUserIdRef.current !== authUser.id) {
-        clearStoredCompany()
-        clearCompanyCache()
-      }
-      currentUserIdRef.current = authUser.id
-
-      const isSuper = isPlatformAdminEmail(authUser.email)
-
-      try {
-        // 1. Obtener perfil estrictamente desde la tabla protegida profiles en Supabase con timeout de 3.5s
-        const profileQuery = supabase.from('profiles').select('*').eq('id', authUser.id).maybeSingle()
-        const timeoutPromise = new Promise((resolve) =>
-          setTimeout(() => resolve({ data: null, error: new Error('Timeout de red consultando profiles') }), 10000)
-        )
-        const { data, error } = await Promise.race([profileQuery, timeoutPromise])
-        if (error) {
-          console.warn('Aviso profiles query:', error.message)
-        }
-
-        // isPlatformAdmin sale exclusivamente de la columna protegida profiles.is_platform_admin
-        const isPlatformAdminUser = data ? Boolean(data.is_platform_admin) : isSuper
-        const cached = getCachedProfile()
-        // Conservar company_id estrictamente desde Supabase (sin auto-vincular a empresas ajenas)
-        const companyId = isPlatformAdminUser
-          ? null
-          : (data?.company_id || (data ? null : (cached?.company_id || localStorage.getItem('cya_cached_company_id') || null)))
-
-        if (companyId) {
-          setCompanyCache(companyId)
-          companySettingsService.get().catch(() => null)
-        } else {
-          clearCompanyCache()
-          clearStoredCompany()
-        }
-
-        // El rol se lee directamente desde profiles.role (sin promociones por correo/nombre)
-        const metadata = authUser?.user_metadata || {}
-        const resolvedName = data?.full_name || metadata.full_name || cached?.full_name || authUser.email.split('@')[0]
-
-        let userRole = data?.role || 'empleado'
-        if (isPlatformAdminUser) {
-          userRole = 'superadmin'
-        }
-
-        const profile = {
-          id: authUser.id,
-          email: authUser.email,
-          full_name: resolvedName,
-          role: userRole,
-          is_platform_admin: isPlatformAdminUser,
-          company_id: companyId,
-          avatar_url: data?.avatar_url || metadata.avatar_url || cached?.avatar_url || null,
-          active: data?.active !== false
-        }
-
-        saveCachedProfile(profile)
-        setUser(profile)
-        setProfileLoaded(true)
-
-        // Sincronización silenciosa en segundo plano de la empresa
-        if (profile.company_id) {
-          setTimeout(() => {
-            companySettingsService.get().catch(() => {})
-          }, 300)
-        }
-
-        return profile
-      } catch (err) {
-        console.warn('Aviso cargando perfil:', err)
-        const cached = getCachedProfile()
-        if (cached && cached.id === authUser.id && (cached.company_id || isSuper)) {
-          setUser(cached)
-          setProfileLoaded(true)
-          return cached
-        }
-        const metadata = authUser?.user_metadata || {}
-        const fallback = {
-          id: authUser.id,
-          email: authUser.email,
-          full_name: isSuper ? 'Carlos Yamacacho' : (metadata.full_name || authUser.email.split('@')[0]),
-          role: 'empleado',
-          is_platform_admin: isSuper,
-          company_id: localStorage.getItem('cya_cached_company_id') || null,
-          avatar_url: metadata.avatar_url || null
-        }
-        setUser(fallback)
-        return fallback
-      } finally {
-        if (inFlightProfileRef.current.userId === authUser.id) {
-          inFlightProfileRef.current = { userId: null, promise: null }
-        }
-        // Asegurar que profileLoaded SIEMPRE termine en true
-        setProfileLoaded(true)
-      }
-    })()
-
-    inFlightProfileRef.current = { userId: authUser.id, promise: run }
-    return run
-  }
 
   async function login(email, password) {
     const cleanEmail = (email || '').trim().toLowerCase()
@@ -370,70 +180,20 @@ export function AuthProvider({ children }) {
         subtitle: 'Cargando tu espacio de trabajo…'
       })
 
-      if (data?.user) {
-        const prevStoredId = getLastUserId()
-        const userChanged = Boolean(prevStoredId && currentUserIdRef.current && prevStoredId !== data.user.id && currentUserIdRef.current !== data.user.id)
-        if (userChanged) {
-          clearStoredCompany()
-          clearCompanyCache()
-          invalidateCache()
-        }
-        currentUserIdRef.current = data.user.id
-        setLastUserId(data.user.id)
-        setProfileLoaded(false)
-
-        const meta = data.user.user_metadata || {}
-        const isSuper = isPlatformAdminEmail(data.user.email)
-        const cached = getCachedProfile()
-        const fallbackCompanyId = isSuper ? null : (cached?.company_id || localStorage.getItem('cya_cached_company_id') || null)
-        const initialUser = {
-          id: data.user.id,
-          email: data.user.email,
-          role: cached?.role || 'empleado',
-          is_platform_admin: isSuper,
-          company_id: fallbackCompanyId,
-          avatar_url: meta.avatar_url || cached?.avatar_url || null
-        }
-        setUser(initialUser)
-        if (fallbackCompanyId) setCompanyCache(fallbackCompanyId)
-        if (isSuper) clearCompanyCache()
-
-        // Cargar perfil completo con timeout de 10s para redes móviles
-        try {
-          await Promise.race([
-            loadProfile(data.user),
-            new Promise((r) => setTimeout(r, 10000))
-          ])
-        } catch (e) {
-          console.warn('Aviso cargando perfil tras login:', e)
-        }
-        invalidateCache()
+      try {
+        if (!data?.user) throw new Error('No se pudo iniciar la sesión.')
+        if (currentUserIdRef.current !== data.user.id) resetAccount(data.user.id)
+        const profile = await loadProfile(data.user)
+        if (!profile) throw new Error('La cuenta cambió antes de finalizar el inicio de sesión.')
+      } finally {
+        setAuthTransition(null)
       }
-
-      await new Promise((r) => setTimeout(r, 350))
-      setAuthTransition(null)
       return
     }
 
     const profiles = localDb.getTable('profiles')
     let match = profiles.find((p) => p.email.toLowerCase() === email.toLowerCase() && p.password === password)
     const isSuper = isPlatformAdminEmail(cleanEmail)
-
-    // Si es superadmin intentando entrar en modo local, asegurar acceso garantizado
-    if (!match && isSuper && cleanPassword.length >= 4) {
-      match = {
-        id: 'u-superadmin',
-        created_at: new Date().toISOString(),
-        full_name: 'Carlos Yamacacho',
-        email: cleanEmail,
-        password: cleanPassword,
-        role: 'superadmin',
-        is_platform_admin: true,
-        active: true,
-        company_id: null
-      }
-      localDb.insert('profiles', match)
-    }
 
     if (!match) throw new Error('Credenciales incorrectas')
     if (match.active === false) throw new Error('Este usuario está desactivado')
@@ -443,14 +203,7 @@ export function AuthProvider({ children }) {
       match.is_platform_admin = true
       match.company_id = null
     } else if (!match.company_id) {
-      // En modo local asegurar empresa activa asignada de inmediato
-      const compRows = localDb.getTable('company_settings')
-      const defaultCompId = compRows[0]?.id || 'cs-1'
-      match.company_id = defaultCompId
-      setCompanyCache(defaultCompId)
-      try {
-        localDb.update('profiles', match.id, { company_id: defaultCompId })
-      } catch {}
+      match.company_id = seedData.company_settings[0].id
     }
 
     setAuthTransition({
@@ -461,12 +214,9 @@ export function AuthProvider({ children }) {
 
     const session = { ...match }
     delete session.password
-    localStorage.setItem(SESSION_KEY, JSON.stringify(session))
-    if (isSuper) clearCompanyCache()
-    else if (session.company_id) setCompanyCache(session.company_id)
-    setUser(session)
-    setProfileLoaded(true)
-    invalidateCache()
+    sessionStorage.setItem(SESSION_KEY, JSON.stringify({ id: session.id }))
+    currentUserIdRef.current = session.id
+    applyProfile(session)
     await new Promise((r) => setTimeout(r, 650))
     setAuthTransition(null)
   }
@@ -491,7 +241,8 @@ export function AuthProvider({ children }) {
       throw new Error('Este correo ya tiene una cuenta registrada en el sistema. Inicia sesión con tu contraseña o recupera tu acceso.')
     }
     if (!data.session) return { needsEmailConfirmation: true }
-    await loadProfile(data.user)
+    if (currentUserIdRef.current !== data.user.id) resetAccount(data.user.id)
+    if (!await loadProfile(data.user)) throw new Error('La cuenta activa cambió.')
     return { needsEmailConfirmation: false }
   }
 
@@ -499,6 +250,10 @@ export function AuthProvider({ children }) {
   async function completeOnboarding({ name, ruc, address, phone, logo_url }) {
     if (!user) throw new Error('Debes iniciar sesión primero.')
 
+    const owner = getAccountScope()
+    if (owner.userId !== user.id || owner.companyId || user.active === false || user.is_platform_admin) {
+      throw new Error('Actualiza la página para confirmar tu cuenta antes de crear la empresa.')
+    }
     const { data: rpcComp, error: rpcErr } = await supabase.rpc('create_company', {
       p_name: name.trim(),
       p_ruc: ruc?.trim() || null,
@@ -516,13 +271,10 @@ export function AuthProvider({ children }) {
       throw new Error('No se recibió la confirmación de la empresa creada.')
     }
 
-    setCompanyCache(rpcComp.id)
+    if (owner !== getAccountScope()) throw new Error('La cuenta activa cambió.')
+    pending.current = null
+    applyProfile({ ...user, company_id: rpcComp.id, role: 'admin' })
     companySettingsService.setCached(rpcComp)
-    invalidateCache()
-    const updatedUser = { ...user, company_id: rpcComp.id, role: 'admin', is_platform_admin: Boolean(user?.is_platform_admin) }
-    saveCachedProfile(updatedUser)
-    setUser(updatedUser)
-    setProfileLoaded(true)
     return rpcComp
   }
 
@@ -532,27 +284,16 @@ export function AuthProvider({ children }) {
       title: 'Cerrando sesión…',
       subtitle: 'Saliendo de tu cuenta de forma segura… hasta pronto'
     })
-    await new Promise((r) => setTimeout(r, 750))
+    resetAccount()
     try {
-      if (isSupabaseConfigured) await supabase.auth.signOut()
-      else localStorage.removeItem(SESSION_KEY)
+      if (isSupabaseConfigured) {
+        const { error } = await supabase.auth.signOut({ scope: 'local' })
+        if (error) throw error
+      } else sessionStorage.removeItem(SESSION_KEY)
+    } catch {
+      window.alert('No se pudo confirmar el cierre de sesión. Comprueba la conexión y vuelve a intentarlo antes de compartir el equipo.')
     } finally {
-      // Limpieza profunda de memoria, caché de sesión, llaves de tenant y datos de empresa
-      invalidateCache()
-      try {
-        sessionStorage.clear()
-        localStorage.removeItem(SESSION_KEY)
-      } catch {}
-      saveCachedProfile(null)
-      setLastUserId(null)
-      clearCompanyCache()
-      clearStoredCompany()
-      currentUserIdRef.current = null
-      setProfileLoaded(false)
-      setUser(null)
-      setTimeout(() => {
-        setAuthTransition(null)
-      }, 350)
+      setAuthTransition(null)
     }
   }
 
@@ -595,29 +336,19 @@ export function AuthProvider({ children }) {
 
   async function updateProfile(patch) {
     if (!user) return
-    const updated = { ...user, ...patch }
-    setUser(updated)
-
+    const owner = getAccountScope()
+    const changes = { full_name: patch.full_name, avatar_url: patch.avatar_url }
+    const updated = { ...user, ...changes }
     if (isSupabaseConfigured) {
-      try {
-        await supabase.from('profiles').update(patch).eq('id', user.id)
-      } catch (e) {
-        console.warn('Aviso actualizando profiles:', e)
-      }
-      try {
-        await supabase.auth.updateUser({
-          data: {
-            ...(patch.full_name ? { full_name: patch.full_name } : {}),
-            ...(patch.avatar_url ? { avatar_url: patch.avatar_url } : {})
-          }
-        })
-      } catch (e) {
-        console.warn('Aviso actualizando auth metadata:', e)
-      }
+      const { error } = await supabase.from('profiles').update(changes).eq('id', user.id).select('id').single()
+      if (error) throw new Error(error.message)
+      if (owner !== getAccountScope()) throw new Error('La cuenta activa cambió.')
+      await supabase.auth.updateUser({ data: changes })
     } else {
-      localStorage.setItem(SESSION_KEY, JSON.stringify(updated))
-      localDb.update('profiles', user.id, patch)
+      sessionStorage.setItem(SESSION_KEY, JSON.stringify({ id: updated.id }))
+      localDb.update('profiles', user.id, changes)
     }
+    if (owner === getAccountScope()) setUser(updated)
     return updated
   }
 
@@ -652,11 +383,7 @@ export function AuthProvider({ children }) {
     }
   }
 
-  const isSuperAdminUser = Boolean(
-    user?.is_platform_admin === true ||
-    user?.role === 'superadmin' ||
-    isPlatformAdminEmail(user?.email)
-  )
+  const isSuperAdminUser = user?.is_platform_admin === true
 
   // Todo usuario autenticado sin empresa (y que no sea Platform Admin) debe completar /onboarding desde cualquier dispositivo
   const needsOnboarding = isSupabaseConfigured &&
@@ -673,6 +400,7 @@ export function AuthProvider({ children }) {
         user,
         loading,
         profileLoaded,
+        profileError,
         authTransition,
         setAuthTransition,
         login,
@@ -685,7 +413,7 @@ export function AuthProvider({ children }) {
         loginWithMagicLink,
         updateProfile,
         updatePassword,
-        isAdmin: user?.role === 'admin' || user?.role === 'superadmin' || isSuperAdminUser,
+        isAdmin: user?.role === 'admin' || isSuperAdminUser,
         isPlatformAdmin: isSuperAdminUser,
       }}
     >

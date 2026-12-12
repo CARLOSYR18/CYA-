@@ -113,6 +113,23 @@ describe('create_sale_atomic — PostgreSQL desde cero (todas las migraciones)',
     if (db) await db.close()
   })
 
+  it('incorpora las notas a instalaciones anteriores sin reemplazar clientes ni proveedores', async () => {
+    // Solo en la instancia desechable de PGlite, reproducir la versión sin notas.
+    await db.exec(`
+      alter table public.clients drop column notes;
+      alter table public.suppliers drop column notes;
+      insert into public.suppliers (company_id, name) values ('${COMPANY_A}', 'Proveedor de prueba');
+    `)
+    const file = path.join(migrationsDir, '20261212_01_contact_notes.sql')
+    await execMigrationFile(db, file)
+    await db.exec("update public.clients set notes = 'Nota conservada' where name = 'Cliente Prueba A'")
+    await execMigrationFile(db, file)
+    const clients = await db.query('select name, notes from public.clients')
+    const suppliers = await db.query('select name, notes from public.suppliers')
+    expect(clients.rows).toContainEqual({ name: 'Cliente Prueba A', notes: 'Nota conservada' })
+    expect(suppliers.rows).toContainEqual({ name: 'Proveedor de prueba', notes: null })
+  })
+
   it('1. la venta funciona en una instalación limpia (incluyendo combo/kit)', async () => {
     await setAuthUser(db, USER_ADMIN_A)
     const items = [{ product_id: PROD_KIT_A, quantity: 1, unit_price: 45 }]
@@ -281,5 +298,53 @@ describe('create_sale_atomic — PostgreSQL desde cero (todas las migraciones)',
         [CLIENT_A, JSON.stringify(items)]
       )
     ).rejects.toThrow(/no pertenece a tu empresa/i)
+  })
+
+  it('cada fundador empieza sin empresa y conserva su propia empresa al volver', async () => {
+    const accounts = ['cccccccc-cccc-4ccc-8ccc-ccccccccccc1', 'cccccccc-cccc-4ccc-8ccc-ccccccccccc2']
+    const companies = []
+    const current = async () => (await db.query('select public.current_company_id() as id')).rows[0].id
+    for (const [index, id] of accounts.entries()) {
+      await db.query('insert into auth.users (id, email) values ($1, $2)', [id, 'fundador' + index + '@demo.test'])
+      await setAuthUser(db, id)
+      expect(await current()).toBeNull()
+      const { rows } = await db.query('select public.create_company($1) as company', ['Empresa ' + index])
+      const company = rows[0].company
+      expect(company.created_by).toBe(id)
+      expect(await current()).toBe(company.id)
+      companies.push(company.id)
+    }
+    expect(companies[0]).not.toBe(companies[1])
+    await setAuthUser(db, accounts[0])
+    expect(await current()).toBe(companies[0])
+  })
+
+  it('muestra a cada equipo su empresa y su catálogo al abrir el ERP', async () => {
+    await db.exec(`
+      begin;
+      grant usage on schema public, auth to authenticated;
+      grant select on public.companies, public.profiles, public.products to authenticated;
+      set local role authenticated;
+    `)
+    try {
+      for (const [user, company, products] of [
+        [USER_ADMIN_A, COMPANY_A, [PROD_BASE_A, PROD_KIT_A, PROD_LAST_A]],
+        [USER_ADMIN_B, COMPANY_B, [PROD_B]],
+        [USER_SELLER_A, COMPANY_A, [PROD_BASE_A, PROD_KIT_A, PROD_LAST_A]],
+      ]) {
+        await setAuthUser(db, user)
+        expect((await db.query('select id, email from public.companies')).rows).toEqual([{ id: company, email: null }])
+        const catalog = await db.query('select id from public.products order by id')
+        expect(catalog.rows.map(row => row.id)).toEqual(products)
+      }
+    } finally {
+      await db.exec('rollback')
+    }
+  })
+  it('el informe de revisión lista las membresías y no modifica los datos', async () => {
+    const sql = fs.readFileSync(path.join(migrationsDir, '..', 'check_company_data.sql'), 'utf8')
+    const [, members, differences] = await db.exec(sql)
+    expect(members.rows).toContainEqual(expect.objectContaining({ perfil_id: USER_SELLER_A, empresa_id: COMPANY_A }))
+    expect(differences.rows).toEqual([])
   })
 })

@@ -1,5 +1,5 @@
 import { supabase, isSupabaseConfigured } from '../lib/supabaseClient'
-import { getCurrentCompanyId } from '../lib/companyContext'
+import { getAccountScope, requireCompany, getSynchronousCompanyId, userKey } from '../lib/companyContext'
 
 const STORAGE_KEY = 'cya_company_payment_methods'
 
@@ -40,7 +40,8 @@ export const DEFAULT_PAYMENT_CONFIG = {
 export const paymentMethodsService = {
   get() {
     try {
-      const raw = localStorage.getItem(STORAGE_KEY)
+      if (!getSynchronousCompanyId()) return structuredClone(DEFAULT_PAYMENT_CONFIG)
+      const raw = sessionStorage.getItem(userKey(STORAGE_KEY))
       if (!raw) return structuredClone(DEFAULT_PAYMENT_CONFIG)
       const parsed = JSON.parse(raw)
       return {
@@ -53,7 +54,7 @@ export const paymentMethodsService = {
         card: { ...DEFAULT_PAYMENT_CONFIG.card, ...(parsed.card || {}) },
       }
     } catch (e) {
-      console.warn('Error reading payment methods from localStorage:', e)
+      console.warn('Error al leer los medios de pago de la sesión.', e)
       return structuredClone(DEFAULT_PAYMENT_CONFIG)
     }
   },
@@ -62,8 +63,8 @@ export const paymentMethodsService = {
    * Synchronizes data loaded from Supabase `companies` table into local state
    */
   hydrateFromCompany(companyRow) {
-    if (!companyRow) return this.get()
-    const current = this.get()
+    if (!companyRow?.id || companyRow.id !== getSynchronousCompanyId()) return this.get()
+    const current = structuredClone(DEFAULT_PAYMENT_CONFIG)
     const fromJson = companyRow.payment_methods || {}
 
     const synced = {
@@ -91,7 +92,7 @@ export const paymentMethodsService = {
     }
 
     try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(synced))
+      sessionStorage.setItem(userKey(STORAGE_KEY), JSON.stringify(synced))
       window.dispatchEvent(new CustomEvent('cya-payment-methods-updated', { detail: synced }))
     } catch (e) {
       console.warn('Error caching payment methods from Supabase:', e)
@@ -99,46 +100,8 @@ export const paymentMethodsService = {
     return synced
   },
 
-  async save(config) {
-    try {
-      const current = this.get()
-      const merged = {
-        ...current,
-        ...config,
-        yape: { ...current.yape, ...(config.yape || {}) },
-        plin: { ...current.plin, ...(config.plin || {}) },
-        transfer: { ...current.transfer, ...(config.transfer || {}) },
-        cash: { ...current.cash, ...(config.cash || {}) },
-        card: { ...current.card, ...(config.card || {}) },
-      }
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(merged))
-      window.dispatchEvent(new CustomEvent('cya-payment-methods-updated', { detail: merged }))
-
-      // Sincronizar en Supabase si está conectado
-      if (isSupabaseConfigured) {
-        try {
-          const companyId = await getCurrentCompanyId().catch(() => null)
-          if (companyId) {
-            await supabase.from('companies').update({
-              yape_qr: merged.yape?.qr_image || null,
-              yape_phone: merged.yape?.phone || null,
-              yape_holder: merged.yape?.holder || null,
-              plin_qr: merged.plin?.qr_image || null,
-              plin_phone: merged.plin?.phone || null,
-              plin_holder: merged.plin?.holder || null,
-              payment_methods: merged
-            }).eq('id', companyId)
-          }
-        } catch (dbErr) {
-          console.warn('Nota: Guardado local exitoso. Si falta la columna en Supabase, ejecuta el script SQL:', dbErr)
-        }
-      }
-
-      return merged
-    } catch (e) {
-      console.error('Error saving payment methods:', e)
-      throw e
-    }
+  clearCached() {
+    if (getSynchronousCompanyId()) sessionStorage.removeItem(userKey(STORAGE_KEY))
   },
 
   /**
@@ -152,6 +115,7 @@ export const paymentMethodsService = {
    * - Sube a Supabase Storage 'company-assets' o retorna Base64 optimizado.
    */
   async processImageFile(file, methodKey = 'qr') {
+    const owner = getAccountScope()
     if (!file || !file.type.startsWith('image/')) {
       throw new Error('El archivo seleccionado no es una imagen válida')
     }
@@ -254,16 +218,16 @@ export const paymentMethodsService = {
 
     // 1. Intento de subida a Supabase Storage (Bucket 'company-assets')
     if (isSupabaseConfigured) {
+      const companyId = requireCompany(owner)
       try {
-        const companyId = await getCurrentCompanyId().catch(() => null)
         const fileExt = isPng ? 'png' : 'jpg'
-        const fileName = `${companyId || 'company'}_${methodKey}_${Date.now()}.${fileExt}`
+        const fileName = `${companyId}_${methodKey}_${Date.now()}.${fileExt}`
         const filePath = `qrs/${fileName}`
 
         const uploadFile = blob || file
         const { data, error } = await supabase.storage
           .from('company-assets')
-          .upload(filePath, uploadFile, { upsert: true, contentType: isPng ? 'image/png' : 'image/jpeg' })
+          .upload(filePath, uploadFile, { upsert: false, contentType: isPng ? 'image/png' : 'image/jpeg' })
 
         if (!error && data) {
           const { data: publicUrlData } = supabase.storage

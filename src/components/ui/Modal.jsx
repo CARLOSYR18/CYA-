@@ -21,16 +21,16 @@ export default function Modal({ open, onClose, title, children, width = 'max-w-l
       style={{ background: 'rgba(10,15,30,0.55)' }}
       onClick={e => { if (e.target === e.currentTarget) onClose() }}
     >
-      <div className={`
+      <div role="dialog" aria-modal="true" aria-label={typeof title === 'string' ? title : undefined} className={`
         w-full ${width} bg-white dark:bg-[#141417] text-ink-primary dark:text-zinc-100
-        rounded-t-3xl sm:rounded-2xl
+        rounded-t-2xl sm:rounded-[14px]
         shadow-card-hover border border-base-border dark:border-zinc-800
         max-h-[92dvh] sm:max-h-[88dvh] flex flex-col
         animate-scale-in origin-bottom sm:origin-center
       `}>
         {/* Header */}
         <div className="flex items-center justify-between px-5 sm:px-6 py-4 border-b border-base-border dark:border-zinc-800 shrink-0">
-          <h2 className="font-display font-bold text-ink-primary dark:text-white text-base tracking-tight truncate">
+          <h2 className="font-semibold text-ink-primary dark:text-white text-[16px] tracking-tight break-words min-w-0">
             {title}
           </h2>
           <button

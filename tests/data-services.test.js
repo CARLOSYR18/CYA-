@@ -1,0 +1,240 @@
+import { processStockCommand } from '../src/lib/stockFlow'
+import { companySettingsService } from '../src/services/companySettingsService'
+import { paymentMethodsService } from '../src/services/paymentMethodsService'
+import { usersService } from '../src/services/usersService'
+import { closeShift, getShiftStatus } from '../src/lib/cashShift'
+import { isNotificationRead, markNotificationAsRead } from '../src/lib/notifications'
+import { beforeEach, afterEach, describe, expect, it, vi } from 'vitest'
+import { clientsService } from '../src/services/clientsService'
+import { salesService } from '../src/services/salesService'
+import { invalidateCache } from '../src/services/crudFactory'
+import { readContactNotes, saveContact } from '../src/utils/contactDetails'
+import { localDb } from '../src/lib/localDb'
+
+const http = vi.hoisted(() => vi.fn())
+vi.mock('../src/lib/supabaseClient', async () => {
+  const { createClient } = await import('@supabase/supabase-js')
+  return {
+    isSupabaseConfigured: true,
+    supabase: createClient('https://test.invalid', 'test', {
+      auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
+      global: { fetch: http },
+    }),
+  }
+})
+import { setAccountScope } from '../src/lib/companyContext'
+
+function response(data, status = 200, headers = {}) {
+  return new Response(JSON.stringify(data), { status, headers: { 'Content-Type': 'application/json', ...headers } })
+}
+
+const customer = { id: 'c1', name: 'Tienda', ruc: '12345678', phone: '123456789' }
+const missingNotes = () => response({ code: 'PGRST204', message: "Could not find the 'notes' column of 'clients' in the schema cache" }, 400)
+
+beforeEach(() => {
+  setAccountScope({ id: 'u1', company_id: 'company1' })
+  invalidateCache()
+  http.mockReset()
+})
+afterEach(() => vi.unstubAllGlobals())
+
+describe('Servicios con respuestas simuladas de Supabase', () => {
+  it('obtiene la ficha del cliente para edición', async () => {
+    http.mockResolvedValue(response([customer]))
+    expect(await clientsService.get('c1')).toEqual(customer)
+    const url = new URL(http.mock.calls[0][0])
+    expect(url.searchParams.get('id')).toBe('eq.c1')
+    expect(url.searchParams.get('company_id')).toBe('eq.company1')
+  })
+
+  it('recorre las páginas aun cuando el servidor limita cada respuesta', async () => {
+    http.mockResolvedValueOnce(response([customer, { id: 'c2' }], 206, { 'content-range': '0-1/3' }))
+      .mockResolvedValueOnce(response([{ id: 'c3' }]))
+    const results = await clientsService.list()
+    expect(results.map(row => row.id)).toEqual(['c1', 'c2', 'c3'])
+    const next = new URL(http.mock.calls[1][0])
+    expect(next.searchParams.get('offset')).toBe('2')
+    expect(next.searchParams.get('order')).toBe('name.asc,id.asc')
+  })
+
+  it('vacía la caché al eliminarse el último registro', async () => {
+    http.mockResolvedValueOnce(response([customer])).mockResolvedValueOnce(response([]))
+    await clientsService.list()
+    expect(clientsService.getCached('company1')).toEqual([customer])
+    expect(await clientsService.list({ forceRefresh: true })).toEqual([])
+    expect(clientsService.getCached('company1')).toBeNull()
+  })
+
+  it('no confunde una consulta fallida con un directorio vacío al crear clientes', async () => {
+    http.mockResolvedValue(response({ message: 'Error de lectura' }, 400))
+    await expect(clientsService.findOrCreateByName('Tienda')).rejects.toThrow('Error de lectura')
+    expect(http).toHaveBeenCalledTimes(1)
+  })
+
+  it('no descarta notas sin consentimiento ni escribe en la demo si el servidor falla', async () => {
+    const write = vi.fn()
+    vi.stubGlobal('localStorage', { getItem: () => null, setItem: write })
+    http.mockResolvedValueOnce(missingNotes())
+    const confirm = vi.fn(() => false)
+    await expect(saveContact(clientsService, null, { ...customer, notes: 'Crédito' }, confirm)).rejects.toThrow('No se guardaron')
+    expect(confirm).toHaveBeenCalledOnce()
+    expect(http).toHaveBeenCalledOnce()
+    expect(write).not.toHaveBeenCalled()
+  })
+
+  it('permite guardar solo los datos básicos si se acepta y faltan las columnas', async () => {
+    http.mockResolvedValueOnce(missingNotes()).mockResolvedValueOnce(response(customer))
+    expect(await saveContact(clientsService, null, { ...customer, notes: 'Crédito' }, () => true)).toEqual(customer)
+    const data = JSON.parse(http.mock.calls[1][1].body)
+    expect(data.company_id).toBe('company1')
+    expect(data).not.toHaveProperty('notes')
+  })
+
+  it('no informa éxito si el servidor no confirma la eliminación', async () => {
+    http.mockResolvedValueOnce(response(null))
+    await expect(clientsService.remove('c1')).rejects.toThrow('no confirmó')
+  })
+
+  it('reasigna una venta mediante client_id sin inventar columnas en ventas', async () => {
+    http.mockResolvedValueOnce(response([customer])).mockResolvedValueOnce(response({ id: 's1', client_id: 'c1' }))
+    await salesService.correct('s1', { client_name: customer.name, client_phone: customer.phone })
+    expect(JSON.parse(http.mock.calls[1][1].body)).toEqual({ client_id: 'c1' })
+  })
+
+  it('distingue clientes homónimos con documentos diferentes', async () => {
+    http.mockResolvedValueOnce(response([customer])).mockResolvedValueOnce(response({ id: 'c2' }))
+    expect(await clientsService.findOrCreateByName(customer.name, '', '87654321')).toEqual({ id: 'c2' })
+  })
+})
+
+describe('Persistencia de contactos y datos locales', () => {
+  beforeEach(() => setAccountScope(null))
+  it('separa las etiquetas comerciales del texto escrito a mano', () => {
+    const parsed = readContactNotes('[Tipo: DISTRIBUIDOR] - [Moneda: USD] - [Límite: S/ 200] - Entrega - martes')
+    expect(parsed).toEqual({ fields: { Tipo: 'DISTRIBUIDOR', Moneda: 'USD', Límite: 'S/ 200' }, limit: '200', notes: 'Entrega - martes' })
+    expect(readContactNotes('[Tipo: Persona Natural] | [Segmento: VIP] | Contactar por correo').notes).toBe('Contactar por correo')
+  })
+
+  it.each([[[]], [[{ sku: 'LAP-001', name: 'Laptop' }]]])('conserva el historial aunque cambie el catálogo %j', (products) => {
+    const state = { products, sales: [{ id: 's1' }] }
+    const write = vi.fn()
+    vi.stubGlobal('localStorage', { getItem: () => JSON.stringify(state), setItem: write })
+    expect(localDb.getTable('sales')).toEqual(state.sales)
+    expect(write).not.toHaveBeenCalled()
+  })
+
+  it('no sobrescribe una copia local dañada', () => {
+    const write = vi.fn()
+    vi.stubGlobal('localStorage', { getItem: () => '{', setItem: write })
+    expect(() => localDb.getTable('products')).toThrow('Se conservó')
+    expect(write).not.toHaveBeenCalled()
+  })
+})
+
+describe('Cambios de cuenta y empresa', () => {
+  const accountB = { id: 'u2', company_id: 'company2' }
+
+  beforeEach(() => {
+    for (const name of ['localStorage', 'sessionStorage']) {
+      const storage = new Map()
+      vi.stubGlobal(name, {
+        get length() { return storage.size },
+        key: i => Array.from(storage.keys())[i],
+        getItem: key => storage.get(key) ?? null,
+        setItem: (key, value) => storage.set(key, value),
+        removeItem: key => storage.delete(key),
+      })
+    }
+    vi.stubGlobal('window', { dispatchEvent: vi.fn() })
+    vi.stubGlobal('CustomEvent', class {})
+  })
+
+  it('espera una empresa confirmada antes de consultar o vender', async () => {
+    await expect(clientsService.list({ companyId: 'company2' })).rejects.toThrow(/empresa/)
+    for (const profile of [null, { id: 'u1' }, { ...accountB, active: false }, { ...accountB, is_platform_admin: true }]) {
+      setAccountScope(profile)
+      await expect(clientsService.list()).rejects.toThrow(/empresa/)
+      await expect(salesService.create({ client_id: 'c1', items: [{}] })).rejects.toThrow(/empresa/)
+    }
+    expect(http).not.toHaveBeenCalled()
+  })
+
+  it('descarta una lista tardía y mantiene el directorio de la cuenta nueva', async () => {
+    let finish
+    http.mockImplementationOnce(() => new Promise(resolve => { finish = resolve }))
+    const first = clientsService.list()
+    await vi.waitFor(() => expect(finish).toBeTypeOf('function'))
+    setAccountScope(accountB)
+    const second = { id: 'c2', name: 'Local B', company_id: 'company2' }
+    http.mockResolvedValueOnce(response([second]))
+    expect(await clientsService.list()).toEqual([second])
+    finish(response([customer]))
+    await expect(first).rejects.toThrow(/empresa/)
+    expect(clientsService.getCached()).toEqual([second])
+    expect(clientsService.getCached('company1')).toBeNull()
+  })
+
+  it('ignora los datos de cobro de una empresa que terminó de cargar tarde', async () => {
+    let finish
+    http.mockImplementationOnce(() => new Promise(resolve => { finish = resolve }))
+    const pending = companySettingsService.get()
+    await vi.waitFor(() => expect(finish).toBeTypeOf('function'))
+    setAccountScope(accountB)
+    finish(response([{ id: 'company1', yape_qr: 'qr-a' }]))
+    expect(await pending).toBeNull()
+    expect(companySettingsService.getCached()).toBeNull()
+    expect(paymentMethodsService.get().yape.qr_image).toBe('')
+  })
+
+  it('separa los QR y la caja por empresa y los avisos leídos por usuario', () => {
+    paymentMethodsService.hydrateFromCompany({ id: 'company1', yape_qr: 'qr-a' })
+    expect(paymentMethodsService.get().yape.qr_image).toBe('qr-a')
+    closeShift('2026-12-12')
+    markNotificationAsRead('aviso', 'company1')
+    expect(isNotificationRead('aviso', 'company1')).toBe(true)
+    setAccountScope({ id: 'u3', company_id: 'company1' })
+    expect(isNotificationRead('aviso', 'company1')).toBe(false)
+    expect(getShiftStatus('2026-12-12').isClosed).toBe(true)
+    setAccountScope(accountB)
+    expect(getShiftStatus('2026-12-12').isClosed).toBe(false)
+    paymentMethodsService.hydrateFromCompany({ id: 'company1', yape_qr: 'qr-a' })
+    expect(paymentMethodsService.get().yape.qr_image).toBe('')
+  })
+
+  it('consulta colaboradores sin realizar escrituras ni modificar perfiles', async () => {
+    const person = { id: 'u1', company_id: 'company1', full_name: 'Ana' }
+    http.mockResolvedValueOnce(response([person]))
+    expect(await usersService.list()).toEqual([person])
+    expect(http).toHaveBeenCalledOnce()
+    expect(http.mock.calls[0][1].method).toBe('GET')
+    expect(new URL(http.mock.calls[0][0]).searchParams.get('company_id')).toBe('eq.company1')
+  })
+
+  it('incluye la empresa en ediciones y eliminaciones', async () => {
+    http.mockResolvedValueOnce(response(customer)).mockResolvedValueOnce(response({ id: 'c1' }))
+    await clientsService.update('c1', { name: 'Local' })
+    await clientsService.remove('c1')
+    expect(http).toHaveBeenCalledTimes(2)
+    for (const [url] of http.mock.calls) expect(new URL(url).searchParams.get('company_id')).toBe('eq.company1')
+  })
+
+  it('mantiene separados los productos de la demo local', () => {
+    const a = localDb.insert('products', { name: 'A' })
+    setAccountScope(accountB)
+    const b = localDb.insert('products', { name: 'B' })
+    expect(localDb.getTable('products')).toEqual([b])
+    setAccountScope({ id: 'u1', company_id: 'company1' })
+    expect(localDb.getTable('products')).toEqual([a])
+  })
+
+  it('completa la reposición del asistente con el catálogo de la cuenta activa', async () => {
+    const product = { id: 'p1', company_id: 'company1', name: 'Monitor', stock: 3 }
+    http.mockResolvedValueOnce(response([product]))
+      .mockResolvedValueOnce(response({ id: 'm1' }))
+      .mockResolvedValueOnce(response([{ ...product, stock: 5 }]))
+    const result = await processStockCommand('2', { step: 'awaiting_quantity', pendingProductId: 'p1' })
+    expect(result.completed).toBe(true)
+    expect(result.productId).toBe('p1')
+    expect(new URL(http.mock.calls[2][0]).searchParams.get('company_id')).toBe('eq.company1')
+  })
+})

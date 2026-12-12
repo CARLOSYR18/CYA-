@@ -1,17 +1,19 @@
+import { getAccountScope, requireCompany } from '../lib/companyContext'
+import {
+  User, Phone, Mail, MapPin, Building2, FileText, Check, CheckCircle2, AlertTriangle,
+  CreditCard, Search, Tag, Briefcase, ChevronDown
+} from 'lucide-react'
+import { readContactNotes, saveContact } from '../utils/contactDetails'
+import ModuleHeader from '../components/ui/ModuleHeader'
 import { useState, useEffect, useMemo, useCallback } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
-import {
-  ArrowLeft, User, Phone, Mail, MapPin, Building2,
-  FileText, Check, ShieldCheck, CheckCircle2, AlertTriangle,
-  CreditCard, Search, Tag, Briefcase, DollarSign,
-  Shield, CheckCircle, ExternalLink, HelpCircle, ChevronDown
-} from 'lucide-react'
 import AppLayout from '../components/layout/AppLayout'
 import CustomSelect from '../components/ui/CustomSelect'
 import { useFormLeaveGuard } from '../hooks/useFormLeaveGuard'
 import { clientsService } from '../services/clientsService'
 
 export default function NewClient() {
+  const formAccount = getAccountScope()
   const navigate = useNavigate()
   const { id } = useParams()
   const isEditing = Boolean(id)
@@ -122,25 +124,33 @@ export default function NewClient() {
       try {
         setLoadingInitial(true)
         const data = await clientsService.get(id)
-        if (data) {
-          setName(data.name || '')
-          setPhone(data.phone || '')
-          const doc = data.ruc || data.document_number || ''
-          setDocNumber(doc)
-          if (doc?.length === 11) {
-            setDocType('RUC')
-            setClientType(doc.startsWith('20') ? 'JURIDICA' : 'NATURAL')
-          } else if (doc?.length === 8) {
-            setDocType('DNI')
-            setClientType('NATURAL')
-          }
-          setEmail(data.email || '')
-          setAddress(data.address || '')
-          setContactName(data.contact_name || '')
-          setNotes(data.notes || '')
-          if (data.address || data.district || data.reference) setMobileDeliveryOpen(true)
-          if (data.notes || data.credit_limit || (data.payment_term && data.payment_term !== 'CONTADO')) setMobileCreditOpen(true)
+        if (!data) {
+          setError('No se encontró el cliente solicitado.')
+          return
         }
+        setName(data.name || '')
+        setPhone(data.phone || '')
+        const doc = data.ruc || data.document_number || ''
+        setDocNumber(doc)
+        if (doc?.length === 11) {
+          setDocType('RUC')
+          setClientType(doc.startsWith('20') ? 'JURIDICA' : 'NATURAL')
+        } else if (doc?.length === 8) {
+          setDocType('DNI')
+          setClientType('NATURAL')
+        }
+        setEmail(data.email || '')
+        setAddress(data.address || '')
+        setContactName(data.contact_name || '')
+        const details = readContactNotes(data.notes)
+        setNotes(details.notes)
+        if (details.fields.Tipo) setClientType(details.fields.Tipo === 'Persona Jurídica' ? 'JURIDICA' : 'NATURAL')
+        setSuggestedSegment(details.fields.Segmento || 'NUEVO')
+        setPaymentTerm(details.fields.Condición || 'CONTADO')
+        setPriceList(details.fields.Tarifa || 'ESTANDAR')
+        setCreditLimit(details.limit)
+        if (data.address || data.district || data.reference) setMobileDeliveryOpen(true)
+        if (data.notes || data.credit_limit || (data.payment_term && data.payment_term !== 'CONTADO')) setMobileCreditOpen(true)
       } catch (err) {
         setError('No se pudo cargar la información del expediente del cliente.')
       } finally {
@@ -210,11 +220,8 @@ export default function NewClient() {
         notes: finalNotes || null
       }
 
-      if (isEditing) {
-        await clientsService.update(id, payload)
-      } else {
-        await clientsService.create(payload)
-      }
+      requireCompany(formAccount)
+      await saveContact(clientsService, id, payload, message => window.confirm(message))
 
       setProcessingStep(3)
       await new Promise((r) => setTimeout(r, 450))
@@ -250,51 +257,15 @@ export default function NewClient() {
   }, [handleSubmit, isProcessing, requestLeave])
 
   return (
-    <AppLayout title={isEditing ? 'Editar Ficha Comercial' : 'Alta de Cliente'}>
-      <div className="max-w-[1440px] mx-auto space-y-3.5 pb-32 sm:pb-40 animate-fade-in">
+    <AppLayout title={isEditing ? 'Editar cliente' : 'Nuevo cliente'}>
+      <div className="module-page module-form mx-auto pb-32 sm:pb-40">
 
-        {/* ═════════════════════════════════════════════════════════
-            0. INSTITUTIONAL HEADER & AUDIT SCOPE
-           ═════════════════════════════════════════════════════════ */}
-        <div className="bg-white dark:bg-[#141417] rounded-2xl border border-slate-200/80 dark:border-zinc-800 px-3.5 sm:px-5 py-3 sm:py-3.5 shadow-xs flex flex-wrap items-center justify-between gap-3 sm:gap-3.5">
-          <div className="flex items-center gap-2.5 sm:gap-3">
+        <ModuleHeader title={isEditing ? 'Editar cliente' : 'Nuevo cliente'} description="Datos de identificación y contacto." onBack={() => requestLeave('/clientes')}>
+          <div className="module-actions flex">
             <button
               type="button"
               onClick={() => requestLeave('/clientes')}
-              className="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-slate-50 hover:bg-slate-100 dark:bg-zinc-800 dark:hover:bg-zinc-700 border border-slate-200/80 dark:border-zinc-700 flex items-center justify-center text-slate-600 dark:text-zinc-200 transition-colors cursor-pointer shrink-0 shadow-2xs"
-              title="Volver a la Cartera de Clientes"
-            >
-              <ArrowLeft size={16} />
-            </button>
-
-            <div>
-              <div className="hidden sm:flex items-center gap-1.5 text-[11px] font-bold text-slate-400 dark:text-zinc-500 uppercase tracking-wider">
-                <span>MÓDULO COMERCIAL</span>
-                <span>/</span>
-                <span className="text-slate-600 dark:text-zinc-400">CARTERA Y DIRECTORIO</span>
-                <span>/</span>
-                <span className="text-[#1B4FD8] dark:text-blue-400">
-                  {isEditing ? 'MODIFICACIÓN DE FICHA' : 'ALTA DE CUENTA COMERCIAL'}
-                </span>
-              </div>
-              <div className="flex items-center gap-2 sm:gap-2.5 mt-0.5">
-                <h1 className="text-base sm:text-xl font-bold text-slate-900 dark:text-white tracking-tight leading-none">
-                  {isEditing ? `Modificar — ${name || 'Cliente'}` : 'Registrar Nuevo Cliente'}
-                </h1>
-                <span className="hidden sm:inline-flex items-center gap-1 text-[10px] font-mono font-semibold px-2 py-0.5 rounded-md bg-blue-50 text-blue-700 dark:bg-blue-950/40 dark:text-blue-300 border border-blue-200/80 dark:border-blue-900/40">
-                  <span className="w-1.5 h-1.5 rounded-full bg-blue-600" />
-                  EXPEDIENTE CRM
-                </span>
-              </div>
-            </div>
-          </div>
-
-          {/* Action buttons on top bar */}
-          <div className="flex items-center gap-2">
-            <button
-              type="button"
-              onClick={() => requestLeave('/clientes')}
-              className="px-2.5 sm:px-3.5 py-1.5 sm:py-2 rounded-xl border border-slate-200 dark:border-zinc-700 bg-white dark:bg-zinc-800 text-slate-700 dark:text-zinc-200 text-xs font-semibold hover:bg-slate-50 dark:hover:bg-zinc-700 transition-colors cursor-pointer"
+              className="module-button inline-flex"
             >
               Cancelar
             </button>
@@ -302,14 +273,14 @@ export default function NewClient() {
               type="button"
               onClick={handleSubmit}
               disabled={isProcessing}
-              className="px-3 sm:px-4 py-1.5 sm:py-2 rounded-xl bg-[#1B4FD8] hover:bg-[#163FBF] active:scale-95 text-white text-xs font-bold flex items-center gap-1.5 sm:gap-2 shadow-xs transition-all cursor-pointer disabled:opacity-60"
+              className="module-button inline-flex module-primary"
             >
               <Check size={14} strokeWidth={2.5} />
               <span>{isEditing ? 'Guardar' : 'Guardar Cliente'}</span>
-              <kbd className="hidden sm:inline-block px-1.5 py-0.2 rounded bg-blue-700/60 text-[10px] font-mono">F2</kbd>
+              <kbd className="hidden sm:inline-block px-1.5 py-0.2 rounded bg-teal-700/60 text-[10px] font-mono">F2</kbd>
             </button>
           </div>
-        </div>
+        </ModuleHeader>
 
         {/* Global Error Banner */}
         {error && (
@@ -324,20 +295,20 @@ export default function NewClient() {
            ═════════════════════════════════════════════════════════ */}
         {loadingInitial ? (
           <div className="bg-white dark:bg-[#141417] rounded-2xl border border-slate-200/80 dark:border-zinc-800 p-16 flex flex-col items-center justify-center text-center">
-            <div className="w-9 h-9 rounded-full border-2 border-[#1B4FD8] border-t-transparent animate-spin mb-3" />
+            <div className="w-9 h-9 rounded-full border-2 border-teal-700 border-t-transparent animate-spin mb-3" />
             <p className="text-xs font-semibold text-slate-600 dark:text-zinc-400">Cargando expediente comercial…</p>
           </div>
         ) : (
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
-            
+
             {/* ─── LEFT COLUMN: CORE BUSINESS INFORMATION (7 COLS) ─── */}
             <div className="lg:col-span-7 space-y-3.5">
-              
+
               {/* SECTION 1: Identificación Fiscal & Razón Social */}
-              <div className="bg-white dark:bg-[#141417] rounded-2xl border border-slate-200/80 dark:border-zinc-800 p-3.5 sm:p-5 shadow-xs space-y-3.5 sm:space-y-4">
+              <div className="module-surface bg-white dark:bg-[#141417] rounded-2xl border border-slate-200/80 dark:border-zinc-800 p-3.5 sm:p-5 shadow-xs space-y-3.5 sm:space-y-4">
                 <div className="flex items-center justify-between pb-2.5 sm:pb-3 border-b border-slate-100 dark:border-zinc-800">
                   <div className="flex items-center gap-2 sm:gap-2.5">
-                    <div className="w-7 h-7 sm:w-8 sm:h-8 rounded-xl bg-blue-50 dark:bg-blue-950/50 text-[#1B4FD8] dark:text-blue-400 flex items-center justify-center shrink-0">
+                    <div className="w-7 h-7 sm:w-8 sm:h-8 rounded-xl bg-teal-50 dark:bg-teal-950/50 text-teal-700 dark:text-teal-300 flex items-center justify-center shrink-0">
                       <Building2 size={15} />
                     </div>
                     <div>
@@ -357,7 +328,7 @@ export default function NewClient() {
                       onClick={() => setClientType('NATURAL')}
                       className={`px-2.5 py-1 rounded-md transition-all cursor-pointer ${
                         clientType === 'NATURAL'
-                          ? 'bg-white dark:bg-zinc-700 text-[#1B4FD8] dark:text-blue-400 shadow-2xs'
+                          ? 'bg-white dark:bg-zinc-700 text-teal-700 dark:text-teal-300 shadow-xs'
                           : 'text-slate-500 hover:text-slate-900 dark:hover:text-white'
                       }`}
                     >
@@ -368,7 +339,7 @@ export default function NewClient() {
                       onClick={() => setClientType('JURIDICA')}
                       className={`px-2.5 py-1 rounded-md transition-all cursor-pointer ${
                         clientType === 'JURIDICA'
-                          ? 'bg-white dark:bg-zinc-700 text-[#1B4FD8] dark:text-blue-400 shadow-2xs'
+                          ? 'bg-white dark:bg-zinc-700 text-teal-700 dark:text-teal-300 shadow-xs'
                           : 'text-slate-500 hover:text-slate-900 dark:hover:text-white'
                       }`}
                     >
@@ -401,7 +372,7 @@ export default function NewClient() {
                             }}
                             className={`py-1 sm:py-0.5 px-2 rounded-lg cursor-pointer transition-all text-center active:scale-95 ${
                               docType === t.id
-                                ? 'bg-[#1B4FD8] text-white shadow-2xs font-bold'
+                                ? 'bg-teal-700 text-white shadow-xs font-bold'
                                 : 'bg-slate-100 dark:bg-zinc-800 text-slate-500 hover:text-slate-800 dark:hover:text-zinc-200'
                             }`}
                           >
@@ -426,7 +397,7 @@ export default function NewClient() {
                           }
                           value={docNumber}
                           onChange={(e) => handleDocNumberChange(e.target.value)}
-                          className="w-full pl-10 pr-4 py-2 rounded-xl border border-slate-200/90 dark:border-zinc-700 bg-slate-50/60 dark:bg-zinc-800/60 text-xs sm:text-sm font-mono font-medium text-slate-900 dark:text-white placeholder:text-slate-400 focus:bg-white dark:focus:bg-zinc-800 focus:border-[#1B4FD8] focus:ring-2 focus:ring-blue-500/10 outline-none transition-all"
+                          className="w-full pl-10 pr-4 py-2 rounded-xl border border-slate-200/90 dark:border-zinc-700 bg-slate-50/60 dark:bg-zinc-800/60 text-xs sm:text-sm font-mono font-medium text-slate-900 dark:text-white placeholder:text-slate-400 focus:bg-white dark:focus:bg-zinc-800 focus:border-teal-700 focus:ring-2 focus:ring-teal-500/10 outline-none transition-all"
                         />
                       </div>
 
@@ -435,7 +406,7 @@ export default function NewClient() {
                         type="button"
                         onClick={handleValidateDocument}
                         disabled={validatingDoc || !docNumber}
-                        className="px-3.5 py-2 rounded-xl border border-slate-200 dark:border-zinc-700 bg-white dark:bg-zinc-800 hover:bg-slate-50 dark:hover:bg-zinc-700 text-slate-700 dark:text-zinc-200 text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer disabled:opacity-50 shrink-0 shadow-2xs"
+                        className="px-3.5 py-2 rounded-xl border border-slate-200 dark:border-zinc-700 bg-white dark:bg-zinc-800 hover:bg-slate-50 dark:hover:bg-zinc-700 text-slate-700 dark:text-zinc-200 text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer disabled:opacity-50 shrink-0 shadow-xs"
                         title={docType === 'RUC' ? 'Consultar padrón SUNAT' : 'Validar documento'}
                       >
                         <Search size={13} className={validatingDoc ? 'animate-spin' : 'text-slate-400'} />
@@ -478,7 +449,7 @@ export default function NewClient() {
                         }
                         value={name}
                         onChange={(e) => setName(e.target.value)}
-                        className="w-full pl-10 pr-4 py-2 rounded-xl border border-slate-200/90 dark:border-zinc-700 bg-slate-50/60 dark:bg-zinc-800/60 text-xs sm:text-sm font-medium text-slate-900 dark:text-white placeholder:text-slate-400 focus:bg-white dark:focus:bg-zinc-800 focus:border-[#1B4FD8] focus:ring-2 focus:ring-blue-500/10 outline-none transition-all"
+                        className="w-full pl-10 pr-4 py-2 rounded-xl border border-slate-200/90 dark:border-zinc-700 bg-slate-50/60 dark:bg-zinc-800/60 text-xs sm:text-sm font-medium text-slate-900 dark:text-white placeholder:text-slate-400 focus:bg-white dark:focus:bg-zinc-800 focus:border-teal-700 focus:ring-2 focus:ring-teal-500/10 outline-none transition-all"
                       />
                     </div>
                   </div>
@@ -495,7 +466,7 @@ export default function NewClient() {
                         placeholder="Ej. Ing. Marco Aurelio (Jefe de Logística y Abastecimiento)"
                         value={contactName}
                         onChange={(e) => setContactName(e.target.value)}
-                        className="w-full pl-10 pr-4 py-2 rounded-xl border border-slate-200/90 dark:border-zinc-700 bg-slate-50/60 dark:bg-zinc-800/60 text-xs sm:text-sm font-medium text-slate-900 dark:text-white placeholder:text-slate-400 focus:bg-white dark:focus:bg-zinc-800 focus:border-[#1B4FD8] focus:ring-2 focus:ring-blue-500/10 outline-none transition-all"
+                        className="w-full pl-10 pr-4 py-2 rounded-xl border border-slate-200/90 dark:border-zinc-700 bg-slate-50/60 dark:bg-zinc-800/60 text-xs sm:text-sm font-medium text-slate-900 dark:text-white placeholder:text-slate-400 focus:bg-white dark:focus:bg-zinc-800 focus:border-teal-700 focus:ring-2 focus:ring-teal-500/10 outline-none transition-all"
                       />
                     </div>
                   </div>
@@ -503,7 +474,7 @@ export default function NewClient() {
               </div>
 
               {/* SECTION 2: Vías de Comunicación & Facturación Electrónica */}
-              <div className="bg-white dark:bg-[#141417] rounded-2xl border border-slate-200/80 dark:border-zinc-800 p-3.5 sm:p-5 shadow-xs space-y-3.5 sm:space-y-4">
+              <div className="module-surface bg-white dark:bg-[#141417] rounded-2xl border border-slate-200/80 dark:border-zinc-800 p-3.5 sm:p-5 shadow-xs space-y-3.5 sm:space-y-4">
                 <div className="flex items-center gap-2 sm:gap-2.5 pb-2.5 sm:pb-3 border-b border-slate-100 dark:border-zinc-800">
                   <div className="w-7 h-7 sm:w-8 sm:h-8 rounded-xl bg-emerald-50 dark:bg-emerald-950/50 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0">
                     <Phone size={15} />
@@ -534,7 +505,7 @@ export default function NewClient() {
                         placeholder="987 654 321"
                         value={phone}
                         onChange={(e) => setPhone(e.target.value)}
-                        className="w-full pl-[82px] pr-4 py-2 rounded-xl border border-slate-200/90 dark:border-zinc-700 bg-slate-50/60 dark:bg-zinc-800/60 text-xs sm:text-sm font-mono font-medium text-slate-900 dark:text-white placeholder:text-slate-400 focus:bg-white dark:focus:bg-zinc-800 focus:border-[#1B4FD8] focus:ring-2 focus:ring-blue-500/10 outline-none transition-all"
+                        className="w-full pl-[82px] pr-4 py-2 rounded-xl border border-slate-200/90 dark:border-zinc-700 bg-slate-50/60 dark:bg-zinc-800/60 text-xs sm:text-sm font-mono font-medium text-slate-900 dark:text-white placeholder:text-slate-400 focus:bg-white dark:focus:bg-zinc-800 focus:border-teal-700 focus:ring-2 focus:ring-teal-500/10 outline-none transition-all"
                       />
                     </div>
                     <span className="text-[10px] text-slate-400 mt-1 block">
@@ -554,7 +525,7 @@ export default function NewClient() {
                         placeholder="facturacion@empresa.com"
                         value={email}
                         onChange={(e) => setEmail(e.target.value)}
-                        className="w-full pl-10 pr-4 py-2 rounded-xl border border-slate-200/90 dark:border-zinc-700 bg-slate-50/60 dark:bg-zinc-800/60 text-xs sm:text-sm font-medium text-slate-900 dark:text-white placeholder:text-slate-400 focus:bg-white dark:focus:bg-zinc-800 focus:border-[#1B4FD8] focus:ring-2 focus:ring-blue-500/10 outline-none transition-all"
+                        className="w-full pl-10 pr-4 py-2 rounded-xl border border-slate-200/90 dark:border-zinc-700 bg-slate-50/60 dark:bg-zinc-800/60 text-xs sm:text-sm font-medium text-slate-900 dark:text-white placeholder:text-slate-400 focus:bg-white dark:focus:bg-zinc-800 focus:border-teal-700 focus:ring-2 focus:ring-teal-500/10 outline-none transition-all"
                       />
                     </div>
                     <span className="text-[10.5px] text-slate-400 mt-1 block">
@@ -565,7 +536,7 @@ export default function NewClient() {
               </div>
 
               {/* SECTION 3: Domicilio Fiscal & Logística de Despacho (Colapsable en móvil) */}
-              <div className="bg-white dark:bg-[#141417] rounded-2xl border border-slate-200/80 dark:border-zinc-800 shadow-xs overflow-hidden">
+              <div className="module-surface bg-white dark:bg-[#141417] rounded-2xl border border-slate-200/80 dark:border-zinc-800 shadow-xs overflow-hidden">
                 <button
                   type="button"
                   onClick={() => setMobileDeliveryOpen((prev) => !prev)}
@@ -590,7 +561,7 @@ export default function NewClient() {
                     </div>
                   </div>
                   <div className="text-slate-400 lg:hidden pl-2 shrink-0">
-                    <ChevronDown size={16} className={`transition-transform duration-200 ${mobileDeliveryOpen ? 'rotate-180 text-[#1B4FD8]' : ''}`} />
+                    <ChevronDown size={16} className={`transition-transform duration-200 ${mobileDeliveryOpen ? 'rotate-180 text-teal-700' : ''}`} />
                   </div>
                 </button>
 
@@ -607,7 +578,7 @@ export default function NewClient() {
                           placeholder="Ej. Av. Javier Prado Este 2450, Piso 4"
                           value={address}
                           onChange={(e) => setAddress(e.target.value)}
-                          className="w-full pl-10 pr-4 py-2 rounded-xl border border-slate-200/90 dark:border-zinc-700 bg-slate-50/60 dark:bg-zinc-800/60 text-xs sm:text-sm font-medium text-slate-900 dark:text-white placeholder:text-slate-400 focus:bg-white dark:focus:bg-zinc-800 focus:border-[#1B4FD8] focus:ring-2 focus:ring-blue-500/10 outline-none transition-all"
+                          className="w-full pl-10 pr-4 py-2 rounded-xl border border-slate-200/90 dark:border-zinc-700 bg-slate-50/60 dark:bg-zinc-800/60 text-xs sm:text-sm font-medium text-slate-900 dark:text-white placeholder:text-slate-400 focus:bg-white dark:focus:bg-zinc-800 focus:border-teal-700 focus:ring-2 focus:ring-teal-500/10 outline-none transition-all"
                         />
                       </div>
                     </div>
@@ -621,7 +592,7 @@ export default function NewClient() {
                         placeholder="Ej. San Isidro, Lima"
                         value={district}
                         onChange={(e) => setDistrict(e.target.value)}
-                        className="w-full px-3.5 py-2 rounded-xl border border-slate-200/90 dark:border-zinc-700 bg-slate-50/60 dark:bg-zinc-800/60 text-xs sm:text-sm font-medium text-slate-900 dark:text-white placeholder:text-slate-400 focus:bg-white dark:focus:bg-zinc-800 focus:border-[#1B4FD8] focus:ring-2 focus:ring-blue-500/10 outline-none transition-all"
+                        className="w-full px-3.5 py-2 rounded-xl border border-slate-200/90 dark:border-zinc-700 bg-slate-50/60 dark:bg-zinc-800/60 text-xs sm:text-sm font-medium text-slate-900 dark:text-white placeholder:text-slate-400 focus:bg-white dark:focus:bg-zinc-800 focus:border-teal-700 focus:ring-2 focus:ring-teal-500/10 outline-none transition-all"
                       />
                     </div>
                   </div>
@@ -635,7 +606,7 @@ export default function NewClient() {
                       placeholder="Ej. Frente a almacén central, portón plomo. Recepción de 8:00 a 13:00 hrs."
                       value={reference}
                       onChange={(e) => setReference(e.target.value)}
-                      className="w-full px-3.5 py-2 rounded-xl border border-slate-200/90 dark:border-zinc-700 bg-slate-50/60 dark:bg-zinc-800/60 text-xs sm:text-sm font-medium text-slate-900 dark:text-white placeholder:text-slate-400 focus:bg-white dark:focus:bg-zinc-800 focus:border-[#1B4FD8] focus:ring-2 focus:ring-blue-500/10 outline-none transition-all"
+                      className="w-full px-3.5 py-2 rounded-xl border border-slate-200/90 dark:border-zinc-700 bg-slate-50/60 dark:bg-zinc-800/60 text-xs sm:text-sm font-medium text-slate-900 dark:text-white placeholder:text-slate-400 focus:bg-white dark:focus:bg-zinc-800 focus:border-teal-700 focus:ring-2 focus:ring-teal-500/10 outline-none transition-all"
                     />
                   </div>
                 </div>
@@ -645,16 +616,16 @@ export default function NewClient() {
 
             {/* ─── RIGHT COLUMN: ENTERPRISE COMMERCIAL CONTROLS (5 COLS) ─── */}
             <div className="lg:col-span-5 space-y-3.5">
-              
+
               {/* PANEL 1: Perfil Comercial & Condiciones Financieras (Colapsable en móvil) */}
-              <div className="bg-white dark:bg-[#141417] rounded-2xl border border-slate-200/80 dark:border-zinc-800 shadow-xs overflow-hidden">
+              <div className="module-surface bg-white dark:bg-[#141417] rounded-2xl border border-slate-200/80 dark:border-zinc-800 shadow-xs overflow-hidden">
                 <button
                   type="button"
                   onClick={() => setMobileCreditOpen((prev) => !prev)}
                   className="w-full p-3.5 sm:p-5 flex items-center justify-between text-left cursor-pointer transition-colors hover:bg-slate-50/50 dark:hover:bg-zinc-800/40"
                 >
                   <div className="flex items-center gap-2 sm:gap-2.5 min-w-0">
-                    <div className="w-7 h-7 sm:w-8 sm:h-8 rounded-xl bg-blue-50 dark:bg-blue-950/50 text-[#1B4FD8] dark:text-blue-400 flex items-center justify-center shrink-0">
+                    <div className="w-7 h-7 sm:w-8 sm:h-8 rounded-xl bg-teal-50 dark:bg-teal-950/50 text-teal-700 dark:text-teal-300 flex items-center justify-center shrink-0">
                       <CreditCard size={15} />
                     </div>
                     <div className="min-w-0">
@@ -662,7 +633,7 @@ export default function NewClient() {
                         <h3 className="text-xs sm:text-sm font-bold text-slate-900 dark:text-white truncate">
                           4. Condiciones Comerciales & Crédito
                         </h3>
-                        <span className="text-[10px] font-semibold px-1.5 py-0.2 rounded bg-blue-50 dark:bg-blue-950/40 text-[#1B4FD8] dark:text-blue-300 lg:hidden shrink-0">
+                        <span className="text-[10px] font-semibold px-1.5 py-0.2 rounded bg-teal-50 dark:bg-teal-950/40 text-teal-700 dark:text-teal-300 lg:hidden shrink-0">
                           Opcional
                         </span>
                       </div>
@@ -676,7 +647,7 @@ export default function NewClient() {
                       POLÍTICA ERP
                     </span>
                     <div className="text-slate-400 lg:hidden">
-                      <ChevronDown size={16} className={`transition-transform duration-200 ${mobileCreditOpen ? 'rotate-180 text-[#1B4FD8]' : ''}`} />
+                      <ChevronDown size={16} className={`transition-transform duration-200 ${mobileCreditOpen ? 'rotate-180 text-teal-700' : ''}`} />
                     </div>
                   </div>
                 </button>
@@ -702,7 +673,7 @@ export default function NewClient() {
                             onClick={() => setSuggestedSegment(seg.id)}
                             className={`p-2 sm:p-2.5 rounded-xl border text-left transition-all cursor-pointer ${
                               active
-                                ? 'bg-blue-50/70 dark:bg-blue-950/30 border-[#1B4FD8] text-[#1B4FD8] dark:text-blue-300 shadow-2xs font-semibold'
+                                ? 'bg-teal-50/70 dark:bg-teal-950/30 border-teal-700 text-teal-700 dark:text-teal-300 shadow-xs font-semibold'
                                 : 'bg-slate-50/50 dark:bg-zinc-800/40 border-slate-200/80 dark:border-zinc-700 text-slate-600 dark:text-zinc-400 hover:bg-slate-100 dark:hover:bg-zinc-800'
                             }`}
                           >
@@ -746,7 +717,7 @@ export default function NewClient() {
                           placeholder="0.00"
                           value={creditLimit}
                           onChange={(e) => setCreditLimit(e.target.value)}
-                          className="w-full pl-8 pr-3 py-2 rounded-xl border border-slate-200/90 dark:border-zinc-700 bg-slate-50/60 dark:bg-zinc-800/60 text-xs font-mono font-bold text-slate-900 dark:text-white outline-none focus:border-[#1B4FD8]"
+                          className="w-full pl-8 pr-3 py-2 rounded-xl border border-slate-200/90 dark:border-zinc-700 bg-slate-50/60 dark:bg-zinc-800/60 text-xs font-mono font-bold text-slate-900 dark:text-white outline-none focus:border-teal-700"
                         />
                       </div>
                     </div>
@@ -778,22 +749,22 @@ export default function NewClient() {
                       placeholder="Ej. Requiere orden de compra impresa para entregar comprobante..."
                       value={notes}
                       onChange={(e) => setNotes(e.target.value)}
-                      className="w-full p-2.5 rounded-xl border border-slate-200/90 dark:border-zinc-700 bg-slate-50/60 dark:bg-zinc-800/60 text-xs text-slate-900 dark:text-white placeholder:text-slate-400 outline-none focus:border-[#1B4FD8] resize-none"
+                      className="w-full p-2.5 rounded-xl border border-slate-200/90 dark:border-zinc-700 bg-slate-50/60 dark:bg-zinc-800/60 text-xs text-slate-900 dark:text-white placeholder:text-slate-400 outline-none focus:border-teal-700 resize-none"
                     />
                   </div>
                 </div>
               </div>
 
               {/* PANEL 2: Resumen Ejecutivo de la Ficha Comercial (Desktop ONLY) */}
-              <div className="hidden lg:block bg-white dark:bg-[#141417] rounded-2xl border border-slate-200/80 dark:border-zinc-800 p-5 shadow-xs space-y-4">
+              <div className="module-surface hidden lg:block bg-white dark:bg-[#141417] rounded-2xl border border-slate-200/80 dark:border-zinc-800 p-5 shadow-xs space-y-4">
                 <div className="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-zinc-800">
                   <div className="flex items-center gap-2">
-                    <FileText size={16} className="text-[#1B4FD8] dark:text-blue-400" />
+                    <FileText size={16} className="text-teal-700 dark:text-teal-300" />
                     <h4 className="text-xs font-bold uppercase tracking-wider text-slate-800 dark:text-zinc-200">
                       Resumen de Expediente
                     </h4>
                   </div>
-                  <span className="text-[10px] font-mono font-semibold px-2 py-0.5 rounded-full bg-blue-50 text-[#1B4FD8] dark:bg-blue-950/40 dark:text-blue-300 border border-blue-200/80 dark:border-blue-900/40">
+                  <span className="text-[10px] font-mono font-semibold px-2 py-0.5 rounded-full bg-teal-50 text-teal-700 dark:bg-teal-950/40 dark:text-teal-300 border border-teal-200/80 dark:border-teal-900/40">
                     {clientType === 'JURIDICA' ? 'PERSONA JURÍDICA' : 'PERSONA NATURAL'}
                   </span>
                 </div>
@@ -819,7 +790,7 @@ export default function NewClient() {
 
                   <div className="flex items-center justify-between gap-3 pt-2 border-t border-slate-200/60 dark:border-zinc-700/60">
                     <span className="text-slate-400 dark:text-zinc-500 font-medium shrink-0">Segmento:</span>
-                    <span className="font-bold text-[#1B4FD8] dark:text-blue-400">
+                    <span className="font-bold text-teal-700 dark:text-teal-300">
                       {suggestedSegment === 'VIP' ? 'VIP Corporativo' : suggestedSegment === 'RECURRENTE' ? 'Cliente Frecuente' : suggestedSegment === 'MINORISTA' ? 'Minorista / Público' : 'Nuevo / Prospecto'}
                     </span>
                   </div>
@@ -856,11 +827,11 @@ export default function NewClient() {
                     type="button"
                     onClick={handleSubmit}
                     disabled={isProcessing}
-                    className="w-full py-3 rounded-xl bg-[#1B4FD8] hover:bg-[#163FBF] active:scale-98 text-white font-bold text-xs sm:text-sm shadow-xs transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60"
+                    className="w-full py-3 rounded-xl bg-teal-700 hover:bg-teal-800 active:scale-98 text-white font-bold text-xs sm:text-sm shadow-xs transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60"
                   >
                     <Check size={16} strokeWidth={2.5} />
                     <span>{isEditing ? 'Guardar Cambios de la Ficha' : 'Guardar y Registrar Cliente'}</span>
-                    <kbd className="px-1.5 py-0.5 rounded bg-blue-700/60 text-[10px] font-mono">F2</kbd>
+                    <kbd className="px-1.5 py-0.5 rounded bg-teal-700/60 text-[10px] font-mono">F2</kbd>
                   </button>
 
                   <button
@@ -878,14 +849,11 @@ export default function NewClient() {
           </div>
         )}
 
-        {/* ═════════════════════════════════════════════════════════
-            OVERLAY: TELEMETRY SAVE SPINNER
-           ═════════════════════════════════════════════════════════ */}
         {isProcessing && (
           <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/70 backdrop-blur-xs p-4 animate-fade-in">
-            <div className="bg-white dark:bg-[#18181b] rounded-3xl border border-slate-200 dark:border-zinc-700 p-6 max-w-sm w-full text-center shadow-2xl space-y-4 animate-scale-in">
-              <div className="w-12 h-12 rounded-full border-3 border-[#1B4FD8] border-t-transparent animate-spin mx-auto flex items-center justify-center">
-                <Check size={20} className="text-[#1B4FD8]" />
+            <div className="module-surface bg-white dark:bg-[#18181b] rounded-3xl border border-slate-200 dark:border-zinc-700 p-6 max-w-sm w-full text-center shadow-2xl space-y-4 animate-scale-in">
+              <div className="w-12 h-12 rounded-full border-3 border-teal-700 border-t-transparent animate-spin mx-auto flex items-center justify-center">
+                <Check size={20} className="text-teal-700" />
               </div>
 
               <div>
@@ -901,7 +869,7 @@ export default function NewClient() {
 
               <div className="w-full bg-slate-100 dark:bg-zinc-800 h-1.5 rounded-full overflow-hidden">
                 <div
-                  className="bg-[#1B4FD8] h-full transition-all duration-300"
+                  className="bg-teal-700 h-full transition-all duration-300"
                   style={{
                     width: processingStep === 1 ? '40%' : processingStep === 2 ? '80%' : '100%'
                   }}
@@ -927,7 +895,7 @@ export default function NewClient() {
             type="button"
             onClick={handleSubmit}
             disabled={isProcessing}
-            className="flex-1 h-11 px-4 rounded-xl bg-gradient-to-r from-[#1B4FD8] to-blue-600 hover:from-blue-700 hover:to-blue-800 text-white font-bold text-xs shadow-md shadow-blue-600/30 transition-all flex items-center justify-center gap-2 active:scale-95 disabled:opacity-60 cursor-pointer"
+            className="flex-1 h-11 px-4 rounded-xl bg-gradient-to-r from-teal-700 to-teal-600 hover:from-teal-700 hover:to-teal-800 text-white font-bold text-xs shadow-md shadow-teal-600/30 transition-all flex items-center justify-center gap-2 active:scale-95 disabled:opacity-60 cursor-pointer"
           >
             <Check size={16} strokeWidth={2.5} />
             <span>{isEditing ? 'Guardar Cambios' : 'Guardar Cliente'}</span>

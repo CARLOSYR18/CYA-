@@ -1,23 +1,10 @@
+import {
+  Search, CheckCircle2, Building2, Calendar, Clock, Sparkles, ToggleLeft, ToggleRight, Edit3,
+  RefreshCw, Crown, AlertCircle, Check, X
+} from 'lucide-react'
+import ModuleHeader from '../components/ui/ModuleHeader'
 import { useState, useEffect, useMemo } from 'react'
 import { Navigate } from 'react-router-dom'
-import {
-  ShieldAlert,
-  Search,
-  CheckCircle2,
-  XCircle,
-  Building2,
-  Calendar,
-  Clock,
-  Sparkles,
-  ToggleLeft,
-  ToggleRight,
-  Edit3,
-  RefreshCw,
-  Crown,
-  AlertCircle,
-  Check,
-  X,
-} from 'lucide-react'
 import AppLayout from '../components/layout/AppLayout'
 import Modal from '../components/ui/Modal'
 import CustomSelect from '../components/ui/CustomSelect'
@@ -194,8 +181,8 @@ export default function PlatformAdmin() {
   }, [companies, searchTerm])
 
   return (
-    <AppLayout title="Panel de Plataforma">
-      <div className="max-w-7xl mx-auto space-y-8 pb-12">
+    <AppLayout title="Panel de plataforma">
+      <div className="module-page max-w-7xl mx-auto pb-12">
 
         {/* ─── Toast Feedback ─── */}
         {toastMessage && (
@@ -210,32 +197,19 @@ export default function PlatformAdmin() {
         )}
 
         {/* ─── Header Principal ─── */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-gradient-to-r from-slate-900 via-slate-800 to-indigo-950 p-6 sm:p-8 rounded-3xl text-white shadow-xl border border-slate-800">
-          <div className="space-y-1.5">
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-indigo-500/20 border border-indigo-400/30 text-indigo-300 text-xs font-bold uppercase tracking-wider">
-              <ShieldAlert size={14} className="text-amber-400" />
-              <span>Super Administrador</span>
-            </div>
-            <h1 className="font-display font-black text-2xl sm:text-3xl text-white tracking-tight">
-              Panel de Plataforma
-            </h1>
-            <p className="text-xs sm:text-sm text-slate-300 max-w-xl leading-relaxed">
-              Supervisión global de empresas suscritas, autorizaciones de planes y control centralizado del ERP CYA STORE.
-            </p>
-          </div>
-
-          <div className="flex items-center gap-3">
+        <ModuleHeader title="Panel de plataforma" description="Gestiona las empresas, suscripciones y solicitudes de activación.">
+          <div className="module-actions flex">
             <button
               type="button"
               onClick={loadData}
               disabled={loading}
-              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 text-white font-bold text-xs uppercase tracking-wider transition cursor-pointer border border-white/10"
+              className="module-button inline-flex module-primary"
             >
               <RefreshCw size={14} className={loading ? 'animate-spin' : ''} />
               <span>Actualizar</span>
             </button>
           </div>
-        </div>
+        </ModuleHeader>
 
         {/* ═════════════════════════════════════════════════════════
             1. SECCIÓN: SOLICITUDES PENDIENTES
@@ -414,7 +388,7 @@ export default function PlatformAdmin() {
         <div className="space-y-4">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div className="flex items-center gap-2.5">
-              <div className="w-8 h-8 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center border border-blue-200">
+              <div className="w-8 h-8 rounded-xl bg-teal-50 text-teal-600 flex items-center justify-center border border-teal-200">
                 <Building2 size={16} />
               </div>
               <div>
@@ -438,7 +412,7 @@ export default function PlatformAdmin() {
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
                 placeholder="Buscar empresa por nombre o RUC…"
-                className="w-full pl-9 pr-4 py-2 bg-white border border-slate-200 rounded-xl text-xs text-slate-800 placeholder:text-slate-400 focus:outline-none focus:border-blue-500 shadow-2xs"
+                className="w-full pl-9 pr-4 py-2 bg-white border border-slate-200 rounded-xl text-xs text-slate-800 placeholder:text-slate-400 focus:outline-none focus:border-teal-500 shadow-xs"
               />
             </div>
           </div>

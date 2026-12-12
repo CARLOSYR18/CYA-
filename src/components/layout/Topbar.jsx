@@ -1,5 +1,5 @@
 import { useState, useRef, useEffect, useMemo } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { LogOut, Menu, ChevronDown, Bell, CheckCircle2, Sparkles, ShieldAlert, Sun, Moon, PanelLeftClose, PanelLeftOpen, UserCircle, ArrowRight, Check, CheckCheck } from 'lucide-react'
 import { useAuth } from '../../context/AuthContext'
 import { useTheme } from '../../context/ThemeContext'
@@ -156,7 +156,7 @@ export default function Topbar({ title, onOpenSidebar, isCollapsed = false, onTo
   }, [])
 
   return (
-    <header className="h-16 bg-white dark:bg-[#121215] border-b border-slate-200 dark:border-[#27272a] sticky top-0 z-30 flex items-center justify-between px-4 sm:px-6 shadow-xs transition-colors duration-200">
+    <header className="erp-topbar h-16 border-b sticky top-0 z-30 flex items-center justify-between gap-2">
 
       {/* Left */}
       <div className="flex items-center gap-2 sm:gap-3 min-w-0 flex-1 sm:flex-initial">
@@ -174,19 +174,20 @@ export default function Topbar({ title, onOpenSidebar, isCollapsed = false, onTo
           <button
             type="button"
             onClick={onToggleCollapse}
-            className="hidden lg:flex p-2 rounded-xl text-slate-400 hover:text-brand dark:hover:text-blue-400 hover:bg-slate-100 dark:hover:bg-zinc-800 transition-colors cursor-pointer shrink-0"
+            className="hidden lg:flex p-2 rounded-xl text-slate-400 hover:text-brand dark:hover:text-teal-400 hover:bg-slate-100 dark:hover:bg-zinc-800 transition-colors cursor-pointer shrink-0"
             title={isCollapsed ? 'Expandir barra lateral' : 'Contraer barra lateral'}
           >
             {isCollapsed ? <PanelLeftOpen size={19} /> : <PanelLeftClose size={19} />}
           </button>
         )}
 
-        <div className="flex items-center gap-2 sm:gap-2.5 min-w-0">
-          <div className="hidden sm:block w-[3px] h-5 rounded-full bg-blue-600 shrink-0" />
-          <h1 className="font-display font-bold text-[15px] sm:text-[17px] text-slate-800 dark:text-slate-100 tracking-tight truncate max-w-[160px] sm:max-w-none">
-            {title}
-          </h1>
-        </div>
+        <nav aria-label="Ruta de navegación" className="flex items-center gap-2 min-w-0">
+          <Link to={isPlatformAdmin ? '/admin-plataforma' : '/'} className="hidden sm:block truncate hover:underline">
+            {isPlatformAdmin ? 'Plataforma' : company?.name || 'Inicio'}
+          </Link>
+          <ChevronDown size={14} className="hidden sm:block shrink-0 -rotate-90" />
+          <span aria-current="page" className="font-semibold truncate">{title}</span>
+        </nav>
       </div>
 
       {/* Right */}
@@ -209,7 +210,7 @@ export default function Topbar({ title, onOpenSidebar, isCollapsed = false, onTo
               if (next) loadNotifs()
             }}
             className={`relative p-2 rounded-xl transition-all cursor-pointer ${
-              notifOpen ? 'bg-blue-50 text-blue-700 dark:bg-blue-600/20 dark:text-blue-400' : 'text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800/60'
+              notifOpen ? 'bg-teal-50 text-teal-700 dark:bg-teal-600/20 dark:text-teal-400' : 'text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800/60'
             }`}
             title="Notificaciones y alertas"
             aria-label="Notificaciones"
@@ -234,7 +235,7 @@ export default function Topbar({ title, onOpenSidebar, isCollapsed = false, onTo
               />
 
               <div
-                className="fixed inset-x-3 top-[68px] sm:absolute sm:inset-x-auto sm:right-0 sm:top-full sm:mt-2 w-auto sm:w-88 max-w-sm mx-auto sm:mx-0 bg-white dark:bg-[#141417] border border-slate-200 dark:border-[#27272a] rounded-2xl animate-scale-in z-50 overflow-hidden shadow-2xl"
+                className="fixed inset-x-3 top-[68px] sm:absolute sm:inset-x-auto sm:right-0 sm:top-full sm:mt-2 w-auto sm:w-[350px] max-w-sm mx-auto sm:mx-0 bg-white dark:bg-[#141417] border border-slate-200 dark:border-[#27272a] rounded-2xl animate-scale-in z-50 overflow-hidden shadow-2xl"
                 style={{ boxShadow: '0 10px 30px rgba(0,0,0,0.12)' }}
               >
               <div className="px-4 py-3 bg-slate-50 dark:bg-[#18181c] border-b border-slate-100 dark:border-[#27272a] flex items-center justify-between">
@@ -254,7 +255,7 @@ export default function Topbar({ title, onOpenSidebar, isCollapsed = false, onTo
                   <button
                     type="button"
                     onClick={handleMarkAllNotifsRead}
-                    className="text-[10.5px] font-semibold text-blue-600 dark:text-blue-400 hover:text-blue-700 dark:hover:text-blue-300 hover:underline flex items-center gap-1 cursor-pointer transition-colors"
+                    className="text-[10.5px] font-semibold text-teal-600 dark:text-teal-400 hover:text-teal-700 dark:hover:text-teal-300 hover:underline flex items-center gap-1 cursor-pointer transition-colors"
                     title="Marcar todas como leídas"
                   >
                     <CheckCheck size={13} />
@@ -302,7 +303,7 @@ export default function Topbar({ title, onOpenSidebar, isCollapsed = false, onTo
                         />
                         <div className="flex-1 min-w-0">
                           <div className="flex items-center justify-between gap-1">
-                            <p className={`text-xs font-bold truncate group-hover:text-blue-600 dark:group-hover:text-blue-400 transition-colors ${
+                            <p className={`text-xs font-bold truncate group-hover:text-teal-600 dark:group-hover:text-teal-400 transition-colors ${
                               isRead
                                 ? 'text-slate-500 dark:text-slate-400 font-medium'
                                 : isDanger
@@ -330,7 +331,7 @@ export default function Topbar({ title, onOpenSidebar, isCollapsed = false, onTo
                                 title={isRead ? 'Marcar como no leída' : 'Marcar como leída'}
                                 className={`p-1 rounded-md transition-colors cursor-pointer ${
                                   isRead
-                                    ? 'text-slate-400 hover:text-blue-600 hover:bg-slate-200 dark:hover:bg-zinc-700'
+                                    ? 'text-slate-400 hover:text-teal-600 hover:bg-slate-200 dark:hover:bg-zinc-700'
                                     : 'text-slate-400 hover:text-emerald-600 hover:bg-emerald-50 dark:hover:bg-emerald-950/40'
                                 }`}
                               >
@@ -341,7 +342,7 @@ export default function Topbar({ title, onOpenSidebar, isCollapsed = false, onTo
                           <p className={`text-[11px] mt-0.5 line-clamp-2 leading-tight ${isRead ? 'text-slate-400 dark:text-zinc-500' : 'text-slate-500 dark:text-slate-400'}`}>
                             {n.message}
                           </p>
-                          <span className={`text-[10px] font-medium inline-flex items-center gap-0.5 mt-1 group-hover:underline ${isRead ? 'text-slate-400 dark:text-zinc-500' : 'text-blue-500'}`}>
+                          <span className={`text-[10px] font-medium inline-flex items-center gap-0.5 mt-1 group-hover:underline ${isRead ? 'text-slate-400 dark:text-zinc-500' : 'text-teal-500'}`}>
                             Ir al producto / detalle →
                           </span>
                         </div>
@@ -359,7 +360,7 @@ export default function Topbar({ title, onOpenSidebar, isCollapsed = false, onTo
                     setNotifOpen(false)
                     navigate('/notificaciones')
                   }}
-                  className="w-full py-2 px-3 rounded-xl bg-blue-50 hover:bg-blue-100 dark:bg-blue-950/40 dark:hover:bg-blue-900/50 text-blue-700 dark:text-blue-300 font-bold text-xs flex items-center justify-center gap-1.5 transition cursor-pointer"
+                  className="w-full py-2 px-3 rounded-xl bg-teal-50 hover:bg-teal-100 dark:bg-teal-950/40 dark:hover:bg-teal-900/50 text-teal-700 dark:text-teal-300 font-bold text-xs flex items-center justify-center gap-1.5 transition cursor-pointer"
                 >
                   <span>Ver todas las notificaciones y registro</span>
                   <ArrowRight size={13} />
@@ -402,7 +403,7 @@ export default function Topbar({ title, onOpenSidebar, isCollapsed = false, onTo
               setUserOpen(v => !v)
             }}
             className={`flex items-center gap-2.5 px-2.5 py-1.5 rounded-xl border transition-all cursor-pointer ${
-              userOpen ? 'border-blue-200 bg-blue-50 dark:border-blue-500/40 dark:bg-blue-500/10' : 'border-slate-200 dark:border-slate-700/60 hover:bg-slate-50 dark:hover:bg-slate-800/60'
+              userOpen ? 'border-teal-200 bg-teal-50 dark:border-teal-500/40 dark:bg-teal-500/10' : 'border-slate-200 dark:border-slate-700/60 hover:bg-slate-50 dark:hover:bg-slate-800/60'
             }`}>
             <div
               className={`h-8 w-8 rounded-xl flex items-center justify-center text-white text-[12px] font-bold font-display shadow-2xs shrink-0 select-none overflow-hidden ${
@@ -462,7 +463,7 @@ export default function Topbar({ title, onOpenSidebar, isCollapsed = false, onTo
                     setUserOpen(false)
                     navigate('/perfil')
                   }}
-                  className="w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-[13px] text-blue-600 dark:text-blue-400 font-semibold hover:bg-blue-50 dark:hover:bg-blue-950/30 transition-colors cursor-pointer"
+                  className="w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-[13px] text-teal-600 dark:text-teal-400 font-semibold hover:bg-teal-50 dark:hover:bg-teal-950/30 transition-colors cursor-pointer"
                 >
                   <UserCircle size={15} /> Mi Perfil y Cuenta
                 </button>
