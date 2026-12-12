@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import AccessVersion from '../components/ui/AccessVersion'
 import { Link, useNavigate } from 'react-router-dom'
 import {
   AlertCircle, ArrowLeft, Eye, EyeOff, Loader2, Lock,
@@ -206,6 +207,7 @@ export default function Login() {
             <ArrowLeft size={15} aria-hidden="true" /> Volver al inicio de sesión
           </button>
         )}
+        <div className="mt-3"><AccessVersion /></div>
       </main>
     </div>
   )

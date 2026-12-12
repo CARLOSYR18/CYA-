@@ -17,7 +17,7 @@ vi.mock('../src/lib/supabaseClient', async () => {
   const { verificationFetch } = await import('../src/lib/verificationFetch')
   return {
     isSupabaseConfigured: true,
-    supabase: createClient('https://test.invalid', 'test', {
+    supabase: createClient('https://erp-test.supabase.co', 'test', {
       auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
       global: { fetch: verificationFetch },
     }),
@@ -39,7 +39,61 @@ beforeEach(() => {
   http.mockReset()
   vi.stubGlobal('fetch', http)
 })
-afterEach(() => vi.unstubAllGlobals())
+afterEach(() => {
+  vi.unstubAllGlobals()
+  vi.unstubAllEnvs()
+})
+
+describe('Verificación en Vercel', () => {
+  beforeEach(() => {
+    vi.stubEnv('VITE_SUPABASE_URL', 'https://erp-test.supabase.co')
+    vi.stubGlobal('location', new URL('https://erp-test.vercel.app/acceso'))
+    vi.useFakeTimers()
+  })
+  afterEach(() => vi.useRealTimers())
+
+  it.each(['profiles', 'companies'])('el segundo intento de %s conserva el filtro y usa el dominio del ERP', async table => {
+    const profile = table === 'profiles'
+    const row = { id: profile ? 'u1' : 'company1', active: true }
+    http.mockImplementationOnce(() => new Promise(() => {}))
+      .mockResolvedValueOnce(response([row]))
+    const result = profile ? verifyProfile('u1', () => true) : verifyCompany(getAccountScope())
+    await vi.advanceTimersByTimeAsync(10500)
+    expect(await result).toEqual(row)
+    const first = new URL(http.mock.calls[0][0])
+    expect(first.origin).toBe('https://erp-test.supabase.co')
+    const [second, options] = http.mock.calls[1]
+    expect(second).toBe('/erp-verificacion/' + table + first.search)
+    expect(options).toMatchObject({ method: 'GET', cache: 'no-store', credentials: 'omit', redirect: 'error' })
+    const { config } = await import('../vercel.js')
+    expect(config.rewrites.find(route => route.source === second.split('?')[0])?.destination)
+      .toBe(first.origin + first.pathname)
+  })
+
+  it('no vuelve a consultar si Supabase deniega el acceso', async () => {
+    http.mockResolvedValueOnce(response({ message: 'denied' }, 403))
+    await expect(verifyProfile('u1', () => true)).rejects.toThrow(/permiso/)
+    expect(http).toHaveBeenCalledTimes(1)
+  })
+
+  it('no envía el reintento si cambió la cuenta', async () => {
+    http.mockRejectedValueOnce(new TypeError('Load failed'))
+    const result = verifyCompany(getAccountScope())
+    await vi.advanceTimersByTimeAsync(250)
+    setAccountScope({ id: 'u2', company_id: 'company2' })
+    await vi.advanceTimersByTimeAsync(500)
+    expect(await result).toBeNull()
+    expect(http).toHaveBeenCalledTimes(1)
+  })
+
+  it('rechaza el HTML de una versión sin ruta alternativa', async () => {
+    http.mockRejectedValueOnce(new TypeError('Load failed'))
+      .mockResolvedValueOnce(new Response('<html></html>', { headers: { 'Content-Type': 'text/html' } }))
+    const result = expect(verifyProfile('u1', () => true)).rejects.toThrow('P-02')
+    await vi.advanceTimersByTimeAsync(500)
+    await result
+  })
+})
 
 describe('Servicios con respuestas simuladas de Supabase', () => {
   it('obtiene la ficha del cliente para edición', async () => {

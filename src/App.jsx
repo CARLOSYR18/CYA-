@@ -53,6 +53,7 @@ export default function App() {
           >
             <Routes>
               <Route path="/login" element={<Login />} />
+              <Route path="/acceso" element={<Login />} />
               <Route path="/signup" element={<SignUp />} />
               <Route path="/onboarding" element={<ProtectedRoute><Onboarding /></ProtectedRoute>} />
               <Route path="/" element={<ProtectedRoute><Dashboard /></ProtectedRoute>} />

@@ -1,4 +1,5 @@
 import AuthOverlay from '../ui/AuthOverlay'
+import AccessVersion from '../ui/AccessVersion'
 import Assistant from '../Assistant'
 import { getAccountScope } from '../../lib/companyContext'
 import { verifyCompany, VerificationError } from '../../lib/accountVerification'
@@ -44,6 +45,7 @@ export default function ProtectedRoute({ children, adminOnly = false, platformAd
           setAttempt(value => value + 1)
         }}>Reintentar</button>
         <button onClick={logout}>Cerrar sesión</button>
+        <AccessVersion />
       </div>
     )
   }
