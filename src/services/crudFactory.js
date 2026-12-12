@@ -1,3 +1,4 @@
+import { requestSignal } from '../lib/requestTimeout'
 import { supabase, isSupabaseConfigured } from '../lib/supabaseClient'
 import { localDb } from '../lib/localDb'
 import { getAccountScope, requireCompany } from '../lib/companyContext'
@@ -10,7 +11,7 @@ const PAGE_SIZE = 1000
 
 async function confirmedWrite(query, table) {
   const account = getAccountScope()
-  const { data, error } = await query.abortSignal(AbortSignal.timeout(10000)).single()
+  const { data, error } = await query.abortSignal(requestSignal()).single()
   requireCompany(account)
   if (error) {
     const failure = new Error(error.message || 'No se pudo guardar en ' + table)
@@ -198,7 +199,7 @@ export function createCrudService(table, { orderBy = 'created_at', ascending = f
           .order(orderBy, { ascending }).order('id', { ascending: true })
         query = query.eq('company_id', requireCompany(account))
         const result = await query.range(rows.length, rows.length + PAGE_SIZE - 1)
-          .abortSignal(AbortSignal.timeout(10000))
+          .abortSignal(requestSignal())
         if (result.error || !Array.isArray(result.data)) {
           throw new Error(result.error?.message || 'No se pudo cargar ' + table)
         }
@@ -218,7 +219,7 @@ export function createCrudService(table, { orderBy = 'created_at', ascending = f
       const companyId = requireCompany(account)
       let query = supabase.from(table).select('*').eq('id', id)
       if (companyId) query = query.eq('company_id', companyId)
-      const { data, error } = await query.abortSignal(AbortSignal.timeout(10000)).maybeSingle()
+      const { data, error } = await query.abortSignal(requestSignal()).maybeSingle()
       requireCompany(account)
       if (error) throw new Error(error.message)
       return data

@@ -37,12 +37,16 @@ export const DEFAULT_PAYMENT_CONFIG = {
   }
 }
 
+function defaultPaymentConfig() {
+  return Object.fromEntries(Object.entries(DEFAULT_PAYMENT_CONFIG).map(([key, value]) => [key, { ...value }]))
+}
+
 export const paymentMethodsService = {
   get() {
     try {
-      if (!getSynchronousCompanyId()) return structuredClone(DEFAULT_PAYMENT_CONFIG)
+      if (!getSynchronousCompanyId()) return defaultPaymentConfig()
       const raw = sessionStorage.getItem(userKey(STORAGE_KEY))
-      if (!raw) return structuredClone(DEFAULT_PAYMENT_CONFIG)
+      if (!raw) return defaultPaymentConfig()
       const parsed = JSON.parse(raw)
       return {
         ...DEFAULT_PAYMENT_CONFIG,
@@ -55,7 +59,7 @@ export const paymentMethodsService = {
       }
     } catch (e) {
       console.warn('Error al leer los medios de pago de la sesión.', e)
-      return structuredClone(DEFAULT_PAYMENT_CONFIG)
+      return defaultPaymentConfig()
     }
   },
 
@@ -64,7 +68,7 @@ export const paymentMethodsService = {
    */
   hydrateFromCompany(companyRow) {
     if (!companyRow?.id || companyRow.id !== getSynchronousCompanyId()) return this.get()
-    const current = structuredClone(DEFAULT_PAYMENT_CONFIG)
+    const current = defaultPaymentConfig()
     const fromJson = companyRow.payment_methods || {}
 
     const synced = {

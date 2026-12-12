@@ -2,9 +2,21 @@ import { supabase, isSupabaseConfigured } from '../lib/supabaseClient'
 import { localDb } from '../lib/localDb'
 import { getAccountScope, getSynchronousCompanyId, requireCompany, userKey } from '../lib/companyContext'
 import { paymentMethodsService } from './paymentMethodsService'
+import { requestSignal } from '../lib/requestTimeout'
 
 const EXTRA_SETTINGS_KEY = 'cya_company_extra_settings'
 const COMPANY_CACHE_KEY = 'cya_company_cache'
+const loadingSettings = new WeakMap()
+
+async function fetchSettings(owner) {
+  const { data, error } = await supabase.from('companies').select('*').eq('id', owner.companyId)
+    .abortSignal(requestSignal()).maybeSingle()
+  if (owner !== getAccountScope() || error || data?.id !== owner.companyId) return null
+  const full = { ...getCachedExtraSettings(), ...data }
+  paymentMethodsService.hydrateFromCompany(full)
+  saveStoredCompany(full)
+  return full
+}
 
 function getCachedExtraSettings() {
   try {
@@ -81,15 +93,13 @@ export const companySettingsService = {
     if (isSupabaseConfigured && supabase) {
       const owner = getAccountScope()
       if (!owner.companyId) return null
+      // La barra, el asistente y el módulo pueden solicitar la ficha al mismo tiempo.
+      if (loadingSettings.has(owner)) return loadingSettings.get(owner)
       const cached = this.getCached(owner.companyId)
       if (cached && !forceRefresh) return cached
-      const { data, error } = await supabase.from('companies').select('*').eq('id', owner.companyId)
-        .abortSignal(AbortSignal.timeout(10000)).maybeSingle()
-      if (owner !== getAccountScope() || error || data?.id !== owner.companyId) return null
-      const full = { ...getCachedExtraSettings(), ...data }
-      paymentMethodsService.hydrateFromCompany(full)
-      saveStoredCompany(full)
-      return full
+      const pending = fetchSettings(owner).finally(() => loadingSettings.delete(owner))
+      loadingSettings.set(owner, pending)
+      return pending
     }
 
     const extra = getCachedExtraSettings()

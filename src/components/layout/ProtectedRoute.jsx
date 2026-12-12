@@ -1,6 +1,7 @@
 import AuthOverlay from '../ui/AuthOverlay'
 import Assistant from '../Assistant'
 import { getAccountScope } from '../../lib/companyContext'
+import { verifyCompany, VerificationError } from '../../lib/accountVerification'
 import { Fragment, useEffect, useState } from 'react'
 import { Navigate, useLocation } from 'react-router-dom'
 import { useAuth } from '../../context/AuthContext'
@@ -12,24 +13,36 @@ export default function ProtectedRoute({ children, adminOnly = false, platformAd
   const location = useLocation()
   const scope = getAccountScope()
   const [company, setCompany] = useState(null)
+  const [attempt, setAttempt] = useState(0)
   const checkCompany = isSupabaseConfigured && !!user?.company_id && user.active !== false && !isPlatformAdmin
 
   useEffect(() => {
     if (!checkCompany) return
     let cancelled = false
-    companySettingsService.get({ forceRefresh: true }).then(row => {
-      if (!cancelled) setCompany({ scope, row })
-    }).catch(() => {
-      if (!cancelled) setCompany({ scope, row: null })
+    verifyCompany(scope).then(row => {
+      if (cancelled || !row || scope !== getAccountScope()) return
+      setCompany({ scope, row })
+      if (row.active && row.id === user.company_id) {
+        companySettingsService.get({ forceRefresh: true }).catch(() => {})
+      }
+    }).catch(error => {
+      if (cancelled || scope !== getAccountScope()) return
+      setCompany({ scope, error: error instanceof VerificationError ? error.message : 'No se pudo verificar tu empresa. Vuelve a intentarlo.' })
     })
     return () => { cancelled = true }
-  }, [checkCompany, scope])
+  }, [checkCompany, scope, user?.company_id, attempt])
 
-  if (profileError || (checkCompany && company?.scope === scope && company.row?.id !== user.company_id)) {
+  const companyError = checkCompany && company?.scope === scope && company.row?.id !== user.company_id
+  if (profileError || companyError) {
     return (
-      <div className="min-h-screen flex items-center justify-center flex-col gap-4 text-center p-6 dark:text-white">
-        <p role="alert">No se pudo confirmar tu cuenta y empresa. Comprueba tu conexión.</p>
-        <button className="module-button module-primary" onClick={() => window.location.reload()}>Reintentar</button>
+      <div className="erp-shell min-h-screen flex items-center justify-center flex-col gap-4 text-center p-6">
+        <h1 className="font-semibold text-xl">No pudimos abrir tu espacio de trabajo</h1>
+        <p role="alert" className="max-w-md text-base">{profileError || company?.error || 'La empresa no coincide con tu perfil. Vuelve a iniciar sesión.'}</p>
+        <button className="module-button module-primary" onClick={() => {
+          if (profileError) return window.location.reload()
+          setCompany(null)
+          setAttempt(value => value + 1)
+        }}>Reintentar</button>
         <button onClick={logout}>Cerrar sesión</button>
       </div>
     )

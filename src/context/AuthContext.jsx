@@ -1,5 +1,6 @@
 import { createContext, useContext, useEffect, useRef, useState } from 'react'
 import { supabase, isSupabaseConfigured } from '../lib/supabaseClient'
+import { verifyProfile, VerificationError } from '../lib/accountVerification'
 import { seedData } from '../data/seed'
 import { localDb } from '../lib/localDb'
 import { getAccountScope, setAccountScope } from '../lib/companyContext'
@@ -49,10 +50,8 @@ export function AuthProvider({ children }) {
     if (pending.current) return pending.current
     const request = Promise.resolve().then(async () => {
       if (pending.current !== request) return null
-      const { data, error } = await supabase.from('profiles').select('*')
-        .eq('id', authUser.id).abortSignal(AbortSignal.timeout(10000)).maybeSingle()
-      if (pending.current !== request) return null
-      if (error || !data || data.id !== authUser.id) throw new Error('No se pudo confirmar el perfil de tu cuenta.')
+      const data = await verifyProfile(authUser.id, () => pending.current === request)
+      if (pending.current !== request || !data) return null
       const platform = data.is_platform_admin === true
       const profile = {
         id: authUser.id,
@@ -66,12 +65,13 @@ export function AuthProvider({ children }) {
       }
       applyProfile(profile)
       return profile
-    }).catch(() => {
+    }).catch(error => {
       if (pending.current !== request) return null
+      const message = error instanceof VerificationError ? error.message : 'No se pudo cargar tu perfil. Vuelve a intentarlo.'
       resetAccount(authUser.id)
-      setProfileError(true)
+      setProfileError(message)
       setLoading(false)
-      throw new Error('No se pudo cargar tu perfil. Revisa tu conexión y vuelve a intentarlo.')
+      throw new Error(message)
     }).finally(() => {
       if (pending.current === request) pending.current = null
     })
@@ -110,7 +110,7 @@ export function AuthProvider({ children }) {
     let timer
     const startupTimer = setTimeout(() => {
       if (disposed || receivedEvent) return
-      setProfileError(true)
+      setProfileError('La sesión tardó demasiado en responder. Vuelve a intentarlo.')
       setLoading(false)
     }, 12000)
     const sync = authUser => {
@@ -136,7 +136,7 @@ export function AuthProvider({ children }) {
     }).catch(() => {
       if (!disposed && !receivedEvent) {
         setLoading(false)
-        setProfileError(true)
+        setProfileError('No se pudo recuperar tu sesión. Vuelve a iniciar sesión.')
       }
     })
     return () => {

@@ -22,7 +22,8 @@ vi.mock('../src/lib/supabaseClient', async () => {
     }),
   }
 })
-import { setAccountScope } from '../src/lib/companyContext'
+import { getAccountScope, setAccountScope } from '../src/lib/companyContext'
+import { verifyCompany, verifyProfile } from '../src/lib/accountVerification'
 
 function response(data, status = 200, headers = {}) {
   return new Response(JSON.stringify(data), { status, headers: { 'Content-Type': 'application/json', ...headers } })
@@ -157,6 +158,61 @@ describe('Cambios de cuenta y empresa', () => {
       await expect(salesService.create({ client_id: 'c1', items: [{}] })).rejects.toThrow(/empresa/)
     }
     expect(http).not.toHaveBeenCalled()
+  })
+
+  it('verifica la empresa sin descargar fotos ni depender de la configuración local', async () => {
+    vi.stubGlobal('AbortSignal', {})
+    vi.stubGlobal('structuredClone', undefined)
+    const company = { id: 'company1', active: true }
+    http.mockResolvedValueOnce(response([{ id: 'u1', company_id: 'company1' }]))
+      .mockResolvedValueOnce(response([company]))
+      .mockResolvedValueOnce(response([{ ...company, name: 'Tienda' }]))
+    expect(await verifyProfile('u1', () => true)).toMatchObject({ id: 'u1' })
+    expect(await verifyCompany(getAccountScope())).toEqual(company)
+    const request = new URL(http.mock.calls[1][0])
+    expect(request.searchParams.get('select')).toBe('id,active')
+    expect(request.searchParams.get('id')).toBe('eq.company1')
+    expect(companySettingsService.getCached()).toBeNull()
+    const results = await Promise.all([companySettingsService.get(), companySettingsService.get()])
+    expect(results.map(row => row.name)).toEqual(['Tienda', 'Tienda'])
+    expect(http).toHaveBeenCalledTimes(3)
+  })
+
+  it('recupera una verificación que excedió el tiempo incluso si el transporte no responde al aborto', async () => {
+    vi.useFakeTimers()
+    try {
+      http.mockImplementationOnce(() => new Promise(() => {}))
+        .mockResolvedValueOnce(response([{ id: 'company1', active: true }]))
+      const result = verifyCompany(getAccountScope())
+      await vi.advanceTimersByTimeAsync(10500)
+      expect(await result).toMatchObject({ id: 'company1', active: true })
+      expect(http).toHaveBeenCalledTimes(2)
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it.each([
+    [[], 200, /vinculación/],
+    [[{ id: 'company2', active: true }], 200, /vinculación/],
+    [[{ id: 'company1' }], 200, /estado/],
+    [{ message: 'denied' }, 403, /permiso/],
+    [{ message: 'expired' }, 401, /sesión/],
+  ])('bloquea respuestas no confirmadas sin atribuirlas a internet (%j)', async (rows, status, message) => {
+    companySettingsService.setCached({ id: 'company1', active: true })
+    http.mockResolvedValueOnce(response(rows, status))
+    await expect(verifyCompany(getAccountScope())).rejects.toThrow(message)
+    expect(http).toHaveBeenCalledTimes(1)
+  })
+
+  it('descarta la verificación anterior si el usuario cambia mientras se consulta la empresa', async () => {
+    let finish
+    http.mockImplementationOnce(() => new Promise(resolve => { finish = resolve }))
+    const result = verifyCompany(getAccountScope())
+    await vi.waitFor(() => expect(finish).toBeTypeOf('function'))
+    setAccountScope(accountB)
+    finish(response([{ id: 'company1', active: true }]))
+    expect(await result).toBeNull()
   })
 
   it('descarta una lista tardía y mantiene el directorio de la cuenta nueva', async () => {
