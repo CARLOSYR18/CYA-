@@ -91,6 +91,8 @@ describe('Verificación en Vercel', () => {
 
   it.each([
     ['POST', 'rest/v1/rpc/unknown'], ['PATCH', 'rest/v1/unknown'],
+    ['POST', 'auth/v1/logout?scope=global'], ['POST', 'auth/v1/logout?scope=others'],
+    ['POST', 'auth/v1/token?grant_type=password'],
     ['GET', 'rest/v1/rpc/create_sale_atomic'], ['GET', 'auth/v1/user'], ['GET', 'storage/v1/object/logo'],
   ])('deja intacta una solicitud %s a %s', async (method, path) => {
     const target = 'https://erp-test.supabase.co/' + path
@@ -98,6 +100,33 @@ describe('Verificación en Vercel', () => {
     await verificationFetch(target, { method })
     expect(http).toHaveBeenCalledTimes(1)
     expect(http).toHaveBeenCalledWith(target, { method })
+  })
+
+  it.each(['ok', 'sin respuesta', 'sin conexión', 'página HTML'])('limpia la sesión del SDK al cerrar con resultado %s', async mode => {
+    const { supabase } = await import('../src/lib/supabaseClient')
+    const { config } = await import('../vercel.js')
+    http.mockResolvedValueOnce(response({
+      user: { id: 'u1' }, expires_in: 3600, token_type: 'bearer',
+      access_token: 'local-fixture', refresh_token: 'local-refresh',
+    }))
+    const { error } = await supabase.auth.signInWithPassword({ email: 'demo@example.test', password: 'local-only' })
+    expect(error).toBeNull()
+    http.mockReset()
+    if (mode === 'sin respuesta') http.mockImplementationOnce(() => new Promise(() => {}))
+    if (mode === 'sin conexión') http.mockRejectedValueOnce(new TypeError('Load failed'))
+    if (mode === 'página HTML') http.mockResolvedValueOnce(new Response('<html/>', { headers: { 'content-type': 'text/html' } }))
+    if (mode === 'ok') http.mockResolvedValueOnce(new Response(null, { status: 204 }))
+    const closing = supabase.auth.signOut({ scope: 'local' })
+    await vi.advanceTimersByTimeAsync(2100)
+    expect(Boolean((await closing).error)).toBe(mode !== 'ok')
+    expect((await supabase.auth.getSession()).data.session).toBeNull()
+    expect(http).toHaveBeenCalledTimes(1)
+    const [path, options] = http.mock.calls[0]
+    expect(path).toBe('/erp-verificacion/logout')
+    expect(config.rewrites.find(rule => rule.source === path)?.destination)
+      .toBe('https://erp-test.supabase.co/auth/v1/logout?scope=local')
+    expect(options).toMatchObject({ method: 'POST', credentials: 'omit', cache: 'no-store', redirect: 'error' })
+    expect(options.signal.aborted).toBe(mode === 'sin respuesta')
   })
 
 

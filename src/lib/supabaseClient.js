@@ -17,11 +17,14 @@ if (!hasValidConfig && import.meta.env.PROD && !explicitDemoMode) {
 }
 
 export const isSupabaseConfigured = hasValidConfig
+// Misma clave que usa supabase-js por defecto, incluida la de sesiones existentes.
+export const authStorageKey = hasValidConfig ? `sb-${new URL(url).hostname.split('.')[0]}-auth-token` : null
 
 export const supabase = isSupabaseConfigured
   ? createClient(url, anonKey, {
       global: { fetch: verificationFetch },
       auth: {
+        storageKey: authStorageKey,
         persistSession: true,
         autoRefreshToken: true,
         detectSessionInUrl: true,

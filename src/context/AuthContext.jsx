@@ -1,5 +1,5 @@
 import { createContext, useContext, useEffect, useRef, useState } from 'react'
-import { supabase, isSupabaseConfigured } from '../lib/supabaseClient'
+import { supabase, isSupabaseConfigured, authStorageKey } from '../lib/supabaseClient'
 import { verifyProfile, VerificationError } from '../lib/accountVerification'
 import { seedData } from '../data/seed'
 import { localDb } from '../lib/localDb'
@@ -12,12 +12,16 @@ import LogoutConfirmModal from '../components/ui/LogoutConfirmModal'
 
 const AuthContext = createContext(null)
 const SESSION_KEY = 'inventory_erp_session'
+const LOGOUT_NOTICE_KEY = 'inventory_erp_local_logout'
+const LOCAL_LOGOUT = 'Cerraste sesión en este navegador. El servidor no pudo confirmar el cierre.'
 
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(null)
   const [loading, setLoading] = useState(true)
   const [profileError, setProfileError] = useState(false)
   const [authTransition, setAuthTransition] = useState(null)
+  const [logoutNotice, setLogoutNotice] = useState('')
+  const signingOut = useRef(false)
   const [hasUnsavedChanges, setHasUnsavedChanges] = useState(false)
   const [confirmLogoutOpen, setConfirmLogoutOpen] = useState(false)
   const currentUserIdRef = useRef(null)
@@ -129,6 +133,10 @@ export function AuthProvider({ children }) {
 
     // No restaurar datos comerciales ni permisos desde las claves globales antiguas.
     try {
+      if (sessionStorage.getItem(LOGOUT_NOTICE_KEY)) {
+        sessionStorage.removeItem(LOGOUT_NOTICE_KEY)
+        setLogoutNotice(LOCAL_LOGOUT)
+      }
       for (const key of ['cya_cached_company_id', 'cya_cached_profile', 'cya_last_user_id', 'cya_company_cache']) {
         localStorage.removeItem(key)
         sessionStorage.removeItem(key)
@@ -144,6 +152,7 @@ export function AuthProvider({ children }) {
     const sync = authUser => {
       if (disposed) return
       clearTimeout(startupTimer)
+      if (signingOut.current && authUser) return
       clearTimeout(scheduledProfile.current)
       if (!authUser) {
         resetAccount()
@@ -160,8 +169,13 @@ export function AuthProvider({ children }) {
     const { data: sub } = supabase.auth.onAuthStateChange((event, session) => {
       sync(event === 'SIGNED_OUT' ? null : session?.user)
     })
+    const onStorage = event => {
+      if (event.key === authStorageKey && event.newValue === null) sync(null)
+    }
+    window.addEventListener('storage', onStorage)
     return () => {
       disposed = true
+      window.removeEventListener('storage', onStorage)
       clearTimeout(startupTimer)
       pending.current = null
       clearTimeout(scheduledProfile.current)
@@ -173,7 +187,7 @@ export function AuthProvider({ children }) {
     const transition = { type }
     setAuthTransition(transition)
     // La operación empieza de inmediato. El aviso permanece visible incluso si termina al instante.
-    const minimumDisplay = new Promise(resolve => setTimeout(resolve, 800))
+    const minimumDisplay = new Promise(resolve => setTimeout(resolve, type === 'logout' ? 300 : 800))
     try {
       const result = await action()
       await minimumDisplay
@@ -184,6 +198,7 @@ export function AuthProvider({ children }) {
   }
 
   function login(email, password) {
+    setLogoutNotice('')
     return runSessionTransition('login', () => signIn(email, password))
   }
 
@@ -301,18 +316,39 @@ export function AuthProvider({ children }) {
   }
 
   function logout() {
+    if (signingOut.current) return
     return runSessionTransition('logout', signOut)
   }
 
   async function signOut() {
+    signingOut.current = true
+    setLogoutNotice('')
     resetAccount()
+    let timer
     try {
-      if (isSupabaseConfigured) {
-        const { error } = await supabase.auth.signOut({ scope: 'local' })
-        if (error) throw error
-      } else sessionStorage.removeItem(SESSION_KEY)
+      if (!isSupabaseConfigured) {
+        sessionStorage.removeItem(SESSION_KEY)
+        return
+      }
+      // La renovación de una sesión vencida puede bloquear al SDK antes del POST.
+      const result = await Promise.race([
+        supabase.auth.signOut({ scope: 'local' }).catch(error => ({ error })),
+        new Promise(resolve => { timer = setTimeout(() => resolve(null), 3000) }),
+      ])
+      if (!result || result.error) {
+        localStorage.removeItem(authStorageKey)
+        setLogoutNotice(LOCAL_LOGOUT)
+        // Descartar un cliente aún pendiente antes de permitir otra sesión.
+        if (!result) {
+          try { sessionStorage.setItem(LOGOUT_NOTICE_KEY, '1') } catch {}
+          window.location.replace('/login')
+        }
+      }
     } catch {
-      window.alert('No se pudo confirmar el cierre de sesión. Comprueba la conexión y vuelve a intentarlo antes de compartir el equipo.')
+      setLogoutNotice('No se pudo borrar la sesión de este navegador. Borra los datos del sitio antes de compartir el dispositivo.')
+    } finally {
+      clearTimeout(timer)
+      signingOut.current = false
     }
   }
 
@@ -428,6 +464,7 @@ export function AuthProvider({ children }) {
         profileLoaded,
         profileError,
         authTransition,
+        logoutNotice,
         setAuthTransition,
         login,
         logout,

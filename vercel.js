@@ -8,7 +8,10 @@ const dataRoutes = /^https:\/\/[a-z0-9-]+\.supabase\.co$/i.test(origin || '')
   ? resources.map(resource => ({
       source: '/erp-verificacion/' + resource,
       destination: origin + '/rest/v1/' + resource,
-    }))
+    })).concat({
+      source: '/erp-verificacion/logout',
+      destination: origin + '/auth/v1/logout?scope=local',
+    })
   : []
 
 export const config = {

@@ -19,7 +19,7 @@ function GoogleIcon() {
 }
 
 export default function Login() {
-  const { login, loginWithGoogle, loginWithMagicLink } = useAuth()
+  const { login, loginWithGoogle, loginWithMagicLink, logoutNotice } = useAuth()
   const navigate = useNavigate()
   const [mode, setMode] = useState('password')
   const [email, setEmail] = useState('')
@@ -163,6 +163,11 @@ export default function Login() {
               {mode === 'help' && (
                 <p className="text-xs text-slate-600 leading-relaxed bg-slate-50 p-3 rounded-lg">
                   El enlace te permite entrar sin cambiar tu contraseña. Si necesitas restablecerla, contacta al administrador de CYA Store.
+                </p>
+              )}
+              {!error && !busy && logoutNotice && (
+                <p role="status" className="text-xs text-amber-900 bg-amber-50 rounded-lg p-3">
+                  {logoutNotice}
                 </p>
               )}
               {error && (
