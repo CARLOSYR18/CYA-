@@ -1,11 +1,6 @@
 import { supabase } from './supabaseClient'
-import { getAccountScope, requireCompany } from './companyContext'
+import { executeCompanyWrite } from '../services/crudFactory'
 
-// Una operación pendiente solo puede actualizar la pantalla de la cuenta que la inició.
-export async function companyRpc(name, args) {
-  const owner = getAccountScope()
-  requireCompany(owner)
-  const result = await supabase.rpc(name, args)
-  requireCompany(owner)
-  return result
+export function companyRpc(name, args) {
+  return executeCompanyWrite(supabase.rpc(name, args), { stock: name === 'adjust_product_stock' })
 }

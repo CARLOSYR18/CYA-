@@ -99,7 +99,7 @@ export const salesService = {
     const normalizedDiscount = Number(discount) || 0
 
     if (isSupabaseConfigured && supabase) {
-      const rpcPromise = companyRpc('create_sale_atomic', {
+      const { data, error } = await companyRpc('create_sale_atomic', {
         p_client_id: client?.id || null,
         p_status: status || 'pagado',
         p_items: items,
@@ -114,10 +114,6 @@ export const salesService = {
         p_idempotency_key: idempotency_key || null,
         p_quote_id: quote_id || null,
       })
-      const timeoutPromise = new Promise((_, reject) =>
-        setTimeout(() => reject(new Error('Tiempo de espera agotado al registrar la venta.')), 10000)
-      )
-      const { data, error } = await Promise.race([rpcPromise, timeoutPromise])
       if (error) {
         throw new Error(error.message || 'No se pudo registrar la venta en el servidor.')
       }
@@ -192,14 +188,10 @@ export const salesService = {
     const cleanReason = (reason || 'Anulación de venta').trim()
 
     if (isSupabaseConfigured && supabase) {
-      const rpcPromise = companyRpc('void_sale_atomic', {
+      const { data, error } = await companyRpc('void_sale_atomic', {
         p_sale_id: saleId,
         p_reason: cleanReason,
       })
-      const timeoutPromise = new Promise((_, reject) =>
-        setTimeout(() => reject(new Error('Tiempo de espera agotado al anular la venta.')), 10000)
-      )
-      const { data, error } = await Promise.race([rpcPromise, timeoutPromise])
       if (error) {
         throw new Error(error.message || 'No se pudo anular la venta.')
       }

@@ -27,17 +27,13 @@ export const inventoryMovementsService = {
     if (qty <= 0) throw new Error('La cantidad debe ser mayor a 0')
 
     if (isSupabaseConfigured && supabase) {
-      const rpcPromise = companyRpc('create_movement_atomic', {
+      const { data, error } = await companyRpc('create_movement_atomic', {
         p_product_id: product_id,
         p_type: type,
         p_quantity: qty,
         p_reason: reason || null,
         p_reference: reference || null,
       })
-      const timeoutPromise = new Promise((_, reject) =>
-        setTimeout(() => reject(new Error('Tiempo de espera agotado al registrar movimiento.')), 10000)
-      )
-      const { data, error } = await Promise.race([rpcPromise, timeoutPromise])
       if (error) throw new Error(error.message || 'No se pudo registrar el movimiento.')
       base.invalidate()
       productsService.invalidate()
@@ -79,13 +75,9 @@ export const inventoryMovementsService = {
   // Borra el movimiento Y revierte su efecto sobre el stock.
   async remove(movement) {
     if (isSupabaseConfigured && supabase) {
-      const rpcPromise = companyRpc('delete_movement_atomic', {
+      const { error } = await companyRpc('delete_movement_atomic', {
         p_movement_id: movement.id,
       })
-      const timeoutPromise = new Promise((_, reject) =>
-        setTimeout(() => reject(new Error('Tiempo de espera agotado al eliminar movimiento.')), 10000)
-      )
-      const { error } = await Promise.race([rpcPromise, timeoutPromise])
       if (error) throw new Error(error.message || 'No se pudo eliminar el movimiento.')
       base.invalidate()
       productsService.invalidate()
@@ -104,7 +96,7 @@ export const inventoryMovementsService = {
     if (qty <= 0) throw new Error('La cantidad debe ser mayor a 0')
 
     if (isSupabaseConfigured && supabase) {
-      const rpcPromise = companyRpc('update_movement_atomic', {
+      const { data, error } = await companyRpc('update_movement_atomic', {
         p_movement_id: original.id,
         p_product_id: updated.product_id,
         p_type: updated.type,
@@ -112,10 +104,6 @@ export const inventoryMovementsService = {
         p_reason: updated.reason || null,
         p_reference: updated.reference || null,
       })
-      const timeoutPromise = new Promise((_, reject) =>
-        setTimeout(() => reject(new Error('Tiempo de espera agotado al actualizar movimiento.')), 10000)
-      )
-      const { data, error } = await Promise.race([rpcPromise, timeoutPromise])
       if (error) throw new Error(error.message || 'No se pudo actualizar el movimiento.')
       base.invalidate()
       productsService.invalidate()

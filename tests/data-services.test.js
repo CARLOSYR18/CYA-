@@ -6,6 +6,7 @@ import { closeShift, getShiftStatus } from '../src/lib/cashShift'
 import { isNotificationRead, markNotificationAsRead } from '../src/lib/notifications'
 import { beforeEach, afterEach, describe, expect, it, vi } from 'vitest'
 import { clientsService } from '../src/services/clientsService'
+import { quotesService } from '../src/services/quotesService'
 import { salesService } from '../src/services/salesService'
 import { invalidateCache } from '../src/services/crudFactory'
 import { readContactNotes, saveContact } from '../src/utils/contactDetails'
@@ -89,14 +90,100 @@ describe('Verificación en Vercel', () => {
   })
 
   it.each([
-    ['POST', 'rest/v1/rpc/create_sale_atomic'], ['PATCH', 'rest/v1/products'],
-    ['DELETE', 'rest/v1/clients'], ['GET', 'auth/v1/user'], ['GET', 'storage/v1/object/logo'],
+    ['POST', 'rest/v1/rpc/unknown'], ['PATCH', 'rest/v1/unknown'],
+    ['GET', 'rest/v1/rpc/create_sale_atomic'], ['GET', 'auth/v1/user'], ['GET', 'storage/v1/object/logo'],
   ])('deja intacta una solicitud %s a %s', async (method, path) => {
     const target = 'https://erp-test.supabase.co/' + path
     http.mockResolvedValueOnce(response({}))
     await verificationFetch(target, { method })
     expect(http).toHaveBeenCalledTimes(1)
     expect(http).toHaveBeenCalledWith(target, { method })
+  })
+
+
+  it.each([
+    'create_sale_atomic', 'void_sale_atomic', 'create_purchase_atomic', 'receive_purchase_atomic',
+    'create_movement_atomic', 'update_movement_atomic', 'delete_movement_atomic', 'adjust_product_stock',
+    'create_company', 'check_email_registered', 'add_user_to_my_company', 'remove_user_from_my_company',
+  ])('envía la función %s una sola vez a través del ERP', async name => {
+    const { supabase } = await import('../src/lib/supabaseClient')
+    const { config } = await import('../vercel.js')
+    const args = { p_id: 'registro' }
+    http.mockResolvedValueOnce(response({ id: 'registro' }))
+    expect((await supabase.rpc(name, args)).error).toBeNull()
+    expect(http).toHaveBeenCalledTimes(1)
+    const [path, options] = http.mock.calls[0]
+    expect(path).toBe('/erp-verificacion/rpc/' + name)
+    expect(options).toMatchObject({ method: 'POST', body: JSON.stringify(args), redirect: 'error', cache: 'no-store' })
+    expect(config.rewrites.find(rule => rule.source === path)?.destination)
+      .toBe('https://erp-test.supabase.co/rest/v1/rpc/' + name)
+  })
+
+  const items = [{ product_id: 'prod', quantity: 2, unit_price: 60 }]
+  const sale = () => salesService.create({ client_id: 'c1', items, idempotency_key: 'venta-unica' })
+
+  it('emite una cotización con la empresa activa y conserva los filtros al editar y eliminar', async () => {
+    const quote = { id: 'q1', company_id: 'company1', total: 120 }
+    http.mockImplementation(async () => response(quote))
+    expect(await quotesService.createQuote({ items })).toEqual(quote)
+    await quotesService.update('q1', { notes: 'Actualizada' })
+    await quotesService.remove('q1')
+    expect(http.mock.calls.map(([, options]) => options.method)).toEqual(['POST', 'PATCH', 'DELETE'])
+    const [path, options] = http.mock.calls[0]
+    expect(path).toBe('/erp-verificacion/quotes?select=*')
+    expect(JSON.parse(options.body)).toMatchObject({ company_id: 'company1', total: 120, items })
+    expect(new Headers(options.headers).get('prefer')).toContain('return=representation')
+    for (const [url] of http.mock.calls.slice(1)) {
+      const target = new URL(url, location.origin)
+      expect(target.pathname).toBe('/erp-verificacion/quotes')
+      expect(target.searchParams.get('company_id')).toBe('eq.company1')
+      expect(target.searchParams.get('id')).toBe('eq.q1')
+    }
+  })
+
+  it('espera una venta de más de diez segundos sin perder su identificador', async () => {
+    http.mockImplementationOnce(() => new Promise(resolve =>
+      setTimeout(() => resolve(response({ id: 's1', total: 120 })), 12000)))
+    const result = sale()
+    await vi.advanceTimersByTimeAsync(12000)
+    expect(await result).toMatchObject({ id: 's1', total: 120 })
+    expect(http).toHaveBeenCalledTimes(1)
+    expect(JSON.parse(http.mock.calls[0][1].body)).toMatchObject({ p_items: items, p_idempotency_key: 'venta-unica' })
+  })
+
+  it('cancela el envío al vencer el plazo y pide verificar antes de repetir', async () => {
+    http.mockImplementationOnce(() => new Promise(() => {}))
+    const check = expect(sale()).rejects.toThrow(/antes de repetirla/)
+    await vi.advanceTimersByTimeAsync(26000)
+    await check
+    expect(http).toHaveBeenCalledTimes(1)
+    expect(http.mock.calls[0][1].signal.aborted).toBe(true)
+  })
+
+  it.each([
+    () => Promise.reject(new DOMException('Fetch is aborted', 'AbortError')),
+    () => new Response('<html></html>', { headers: { 'content-type': 'text/html' } }),
+    () => response(null),
+    () => response({ message: 'Gateway timeout' }, 504),
+  ])('no confirma ni reenvía una escritura con respuesta incierta', async reply => {
+    http.mockImplementationOnce(async () => reply())
+    await expect(quotesService.createQuote({ items })).rejects.toThrow(/antes de repetirla/)
+    expect(http).toHaveBeenCalledTimes(1)
+  })
+
+  it('conserva el rechazo de la base sin reenviar la venta', async () => {
+    http.mockResolvedValueOnce(response({ message: 'Stock insuficiente' }, 400))
+    await expect(sale()).rejects.toThrow('Stock insuficiente')
+    expect(http).toHaveBeenCalledTimes(1)
+  })
+
+  it('descarta la respuesta de una venta si se cambia de empresa durante el envío', async () => {
+    http.mockImplementationOnce(async () => {
+      setAccountScope({ id: 'u2', company_id: 'company2' })
+      return response({ id: 's1' })
+    })
+    await expect(sale()).rejects.toThrow(/empresa activa/)
+    expect(http).toHaveBeenCalledTimes(1)
   })
 
   it('no vuelve a consultar si Supabase deniega el acceso', async () => {

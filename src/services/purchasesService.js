@@ -18,16 +18,12 @@ export const purchasesService = {
     if (!items?.length) throw new Error('La compra necesita al menos un producto')
 
     if (isSupabaseConfigured && supabase) {
-      const rpcPromise = companyRpc('create_purchase_atomic', {
+      const { data, error } = await companyRpc('create_purchase_atomic', {
         p_supplier_id: supplier_id || null,
         p_status: status || 'pendiente',
         p_items: items,
         p_notes: notes || null,
       })
-      const timeoutPromise = new Promise((_, reject) =>
-        setTimeout(() => reject(new Error('Tiempo de espera agotado al registrar la compra.')), 10000)
-      )
-      const { data, error } = await Promise.race([rpcPromise, timeoutPromise])
       if (error) throw new Error(error.message || 'No se pudo registrar la compra.')
       base.invalidate()
       productsService.invalidate()
@@ -45,13 +41,9 @@ export const purchasesService = {
   // Moves a pending purchase to "recibido" and enters stock for each item.
   async markReceived(purchase) {
     if (isSupabaseConfigured && supabase) {
-      const rpcPromise = companyRpc('receive_purchase_atomic', {
+      const { data, error } = await companyRpc('receive_purchase_atomic', {
         p_purchase_id: purchase.id,
       })
-      const timeoutPromise = new Promise((_, reject) =>
-        setTimeout(() => reject(new Error('Tiempo de espera agotado al recibir la compra.')), 10000)
-      )
-      const { data, error } = await Promise.race([rpcPromise, timeoutPromise])
       if (error) throw new Error(error.message || 'No se pudo recibir la compra.')
       base.invalidate()
       productsService.invalidate()

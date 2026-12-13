@@ -105,13 +105,10 @@ export const productsService = {
       if (!isUuid) {
         throw new Error('ID de producto inválido.')
       }
-      const { data: rpcStock, error: rpcErr } = await Promise.race([
-        companyRpc('adjust_product_stock', {
-          p_product_id: productId,
-          p_delta: delta,
-        }),
-        new Promise((_, reject) => setTimeout(() => reject(new Error('Tiempo de espera agotado al actualizar stock.')), 8000))
-      ])
+      const { data: rpcStock, error: rpcErr } = await companyRpc('adjust_product_stock', {
+        p_product_id: productId,
+        p_delta: delta,
+      })
       if (rpcErr) {
         throw new Error(rpcErr.message || 'Error al ajustar stock en el servidor')
       }

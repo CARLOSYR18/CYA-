@@ -270,6 +270,7 @@ export default function NewProduct() {
   // Submission with 3-phase loading animation
   const handleSubmit = useCallback(async (e) => {
     if (e && e.preventDefault) e.preventDefault()
+    if (isProcessing) return
     setError('')
 
     if (!form.name.trim()) {
@@ -316,45 +317,38 @@ export default function NewProduct() {
         ...(!form.is_kit && !isEditing ? { stock: isSupabaseConfigured ? 0 : (Number(form.stock) || 0) } : {})
       }
 
-      const savePromise = (async () => {
-        if (isEditing && originalProduct) {
-          requireCompany(formAccount)
-          await productsService.update(originalProduct.id, payload)
-          // Si cambió el stock manualmente, pasar por la RPC atómica de movimientos
-          if (!form.is_kit) {
-            const oldStock = Number(originalProduct.stock) || 0
-            const newStock = Number(form.stock) || 0
-            const delta = newStock - oldStock
-            if (delta !== 0) {
-              requireCompany(formAccount)
-              await inventoryMovementsService.register({
-                product_id: originalProduct.id,
-                type: delta > 0 ? 'entrada' : 'salida',
-                quantity: Math.abs(delta),
-                reason: 'Ajuste manual desde edición de producto',
-                user_id: user?.id || null,
-              })
-            }
-          }
-        } else {
-          requireCompany(formAccount)
-          const created = await productsService.create(payload)
-          if (!form.is_kit && Number(form.stock) > 0 && created?.id) {
+      if (isEditing && originalProduct) {
+        requireCompany(formAccount)
+        await productsService.update(originalProduct.id, payload)
+        // Si cambió el stock manualmente, pasar por la RPC atómica de movimientos
+        if (!form.is_kit) {
+          const oldStock = Number(originalProduct.stock) || 0
+          const newStock = Number(form.stock) || 0
+          const delta = newStock - oldStock
+          if (delta !== 0) {
             requireCompany(formAccount)
-            await inventoryMovementsService.recordInitialStock({
-              product_id: created.id,
-              quantity: Number(form.stock),
-              reason: 'Stock inicial al registrar producto',
+            await inventoryMovementsService.register({
+              product_id: originalProduct.id,
+              type: delta > 0 ? 'entrada' : 'salida',
+              quantity: Math.abs(delta),
+              reason: 'Ajuste manual desde edición de producto',
               user_id: user?.id || null,
             })
           }
         }
-      })()
-
-      await Promise.race([
-        savePromise,
-        new Promise((_, reject) => setTimeout(() => reject(new Error('Tiempo de espera agotado al guardar en base de datos.')), 6000))
-      ])
+      } else {
+        requireCompany(formAccount)
+        const created = await productsService.create(payload)
+        if (!form.is_kit && Number(form.stock) > 0 && created?.id) {
+          requireCompany(formAccount)
+          await inventoryMovementsService.recordInitialStock({
+            product_id: created.id,
+            quantity: Number(form.stock),
+            reason: 'Stock inicial al registrar producto',
+            user_id: user?.id || null,
+          })
+        }
+      }
 
       setProcessingStep(3) // 100%
       await new Promise((r) => setTimeout(r, 350))
@@ -373,7 +367,7 @@ export default function NewProduct() {
       console.error(err)
       setError(err.message || 'Error al guardar el producto en la base de datos')
     }
-  }, [form, imageFile, isEditing, originalProduct, user, navigate])
+  }, [form, imageFile, isEditing, originalProduct, user, navigate, isProcessing])
 
   // Global keyboard shortcuts (F2: Guardar, Esc: Cancelar)
   useEffect(() => {

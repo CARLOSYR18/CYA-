@@ -9,16 +9,44 @@ const inFlightRequests = new Map() // key -> Promise
 const CACHE_TTL_MS = 60 * 1000
 const PAGE_SIZE = 1000
 
-async function confirmedWrite(query, table) {
+// Al vencer el plazo se detiene la petición, pero la base ya pudo confirmar el cambio.
+// Nunca reenviar una escritura ni mostrar un éxito sin la respuesta esperada.
+export async function executeCompanyWrite(query, { stock = false } = {}) {
   const account = getAccountScope()
-  const { data, error } = await query.abortSignal(requestSignal()).single()
   requireCompany(account)
+  const controller = new AbortController()
+  query.abortSignal(controller.signal).retry(false)
+  let timer
+  try {
+    const result = await Promise.race([
+      query,
+      new Promise(resolve => {
+        timer = setTimeout(() => {
+          resolve({ status: 0 })
+          controller.abort()
+        }, 25000)
+      }),
+    ])
+    requireCompany(account)
+    const confirmed = stock ? Number.isFinite(result.data) : Boolean(result.data?.id)
+    if (result.status === 0 || result.status === 408 || result.status >= 500 || (!result.error && !confirmed)) {
+      // La siguiente consulta del historial debe salir al servidor, sin usar datos anteriores.
+      invalidateCache(null, { silent: true })
+      throw new Error('El servidor no confirmó la operación. Actualiza la lista y comprueba si se guardó antes de repetirla.')
+    }
+    return result
+  } finally {
+    clearTimeout(timer)
+  }
+}
+
+async function confirmedWrite(query, table) {
+  const { data, error } = await executeCompanyWrite(query.single())
   if (error) {
     const failure = new Error(error.message || 'No se pudo guardar en ' + table)
     failure.code = error.code
     throw failure
   }
-  if (!data?.id) throw new Error('El servidor no confirmó el cambio en ' + table)
   return data
 }
 
